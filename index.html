@@ -138,6 +138,17 @@ input[type=text],input[type=tel],input[type=email],input[type=number],select,tex
 footer{background:#fff!important;border-color:var(--line)!important}
 footer a{color:#678c20!important}
 @media(max-width:640px){.header-inner{padding:12px 14px!important}main{padding:18px 12px!important;gap:14px!important}.wivolta-steps{grid-template-columns:1fr}.wivolta-steps>div{padding:15px}.hero-trust{gap:10px 16px}.hero-cta{width:100%;justify-content:space-between}.wivolta-hero{border-radius:20px!important}}
+
+/* Contraste melhorado para o bloco AutoSwitch, incluindo overrides anteriores */
+#auto-switch.autoswitch-card{background:linear-gradient(135deg,#102a43,#173e58)!important;color:#fff!important}
+#auto-switch.autoswitch-card>p{color:#e2e8f0!important}
+#auto-switch .as-step{background:#fff!important;border:1px solid #cbd5e1!important}
+#auto-switch .as-step strong{color:#102a43!important}
+#auto-switch .as-step p,#auto-switch .as-step div,#auto-switch .as-step span{color:#334155!important}
+#auto-switch .as-step strong[style]{color:#102a43!important}
+#auto-switch .as-step *{color:#334155!important}
+#auto-switch .as-step strong{color:#102a43!important}
+#auto-switch h2{color:#fff!important}
 </style>
 
 <style id="wivolta-identidade-final">
@@ -218,7 +229,7 @@ footer{background:var(--white)!important;border-color:var(--line)!important}
 <button type="button" id="wivolta-btn-pedir-gemini" disabled style="padding:11px 14px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:700">Pedir segunda leitura ao Gemini</button>
 <div id="wivolta-gemini-status" role="status" aria-live="polite" style="margin-top:8px;font-size:.92em"></div>
 <div id="wivolta-gemini-results" style="display:none;margin-top:10px"></div>
-</div></details><p style="font-size:12px;color:#64748b;margin-top:10px">O OCR é experimental. Valores, códigos e períodos devem ser confirmados manualmente. No gás, esta versão só identifica consumos expressos em kWh; não converte m³ automaticamente. Esta versão não envia a fatura nem calcula uma mudança de contrato.</p><button type="button" onclick="limparLeitura()" style="margin-top:10px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff">Limpar leitura</button></div></section>
+</div></details><p style="font-size:12px;color:#64748b;margin-top:10px">A leitura automática é assistida e pode conter erros. Confirme manualmente valores, códigos e períodos na fatura. No gás, esta versão só identifica consumos expressos em kWh; não converte m³ automaticamente. A leitura local não envia a fatura. A análise visual opcional por IA só envia texto filtrado e imagens à Groq após consentimento explícito. A Wivolta não executa mudanças de contrato automaticamente.</p><button type="button" onclick="limparLeitura()" style="margin-top:10px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff">Limpar leitura</button></div></section>
 
         <!-- 2. Análise de ofertas -->
         <section id="simulador" class="card"><h2>Vamos encontrar uma opção adequada ao teu consumo</h2><p class="subtitle">Consulta ofertas de eletricidade disponíveis para particulares e empresas. Usamos os dados de consumo e potência para comparar condições; depois explicamos-te os resultados e ajudamos-te a decidir. Não é uma adesão automática.</p><div class="ocr-grid"><div class="ocr-field"><label for="of-segmento">Tipo de cliente</label><select id="of-segmento"><option value="residencial">Particular</option><option value="empresarial">Empresa</option></select></div><div class="ocr-field"><label for="of-consumo">Consumo anual (kWh)</label><input id="of-consumo" type="number" min="0" value="3500"></div><div class="ocr-field"><label for="of-potencia">Potência contratada (kVA)</label><select id="of-potencia"><option value="1.15">1,15</option><option value="2.3">2,30</option><option value="3.45">3,45</option><option value="4.6">4,60</option><option value="5.75">5,75</option><option value="6.9" selected>6,90</option><option value="10.35">10,35</option><option value="13.8">13,80</option><option value="17.25">17,25</option><option value="20.7">20,70</option></select></div><div class="ocr-field"><label for="of-ciclo">Ciclo horário</label><select id="of-ciclo"><option value="simples">Simples</option><option value="bi-horario">Bi-horário</option></select></div><div class="ocr-field" id="of-vazio-wrap" style="display:none"><label for="of-vazio">Consumo em vazio (%)</label><input id="of-vazio" type="number" min="0" max="100" step="1" placeholder="Indique a percentagem real (0–100)"></div></div><button id="of-comparar" type="button" class="btn-primary" style="margin-top:12px;background:#0d9488">Ver ofertas para o meu consumo</button><div id="of-resultados" style="margin-top:16px" aria-live="polite"></div><p style="font-size:12px;color:#64748b;margin-top:12px">Valores sem IVA. Os descontos dependem das condições indicadas em cada campanha. O custo de serviços opcionais não está incluído. Estimativa de energia + termo fixo; não inclui impostos, taxas ou outros encargos. Confirme sempre a proposta contratual.</p></section>
