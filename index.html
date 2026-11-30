@@ -762,6 +762,8 @@ function extrairTextoPdf(page){
  });
 }
 function resetInvoiceSession(){
+ // Incrementa a versão da sessão para invalidar qualquer leitura assíncrona anterior.
+ window.wivoltaInvoiceSessionId=(window.wivoltaInvoiceSessionId||0)+1;
  window.wivoltaOcrImages=[];
  window.wivoltaOcrText="";
  window.wivoltaInvoiceNeedsConfirmation=true;
@@ -783,6 +785,7 @@ async function processarFatura(event){
  const file=event.target.files?.[0];if(!file)return;
  // Isola cada documento: nenhum texto, imagem, campo ou consentimento transita entre faturas.
  resetInvoiceSession();
+ const sessionId=window.wivoltaInvoiceSessionId;
  const isPdf=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");
  if(!window.Tesseract&&!isPdf&&!$("ocr-groq-consent")?.checked){alert("A biblioteca OCR não carregou. Autorize a análise visual Groq ou tente mais tarde.");return;}
  const status=$("ocr-status");status.style.display="flex";status.textContent="A preparar leitura local…";
@@ -836,6 +839,8 @@ async function processarFatura(event){
    const result=await worker.recognize(file);text=result.data.text;
   }
   if(worker){await worker.terminate();worker=null;}
+  // Uma fatura mais recente pode ter sido selecionada enquanto esta leitura aguardava PDF.js/OCR.
+  if(sessionId!==window.wivoltaInvoiceSessionId)return;
   if(!text.trim()&&!$("ocr-groq-consent")?.checked)throw new Error("Não foi possível extrair texto desta fatura. Autorize a análise visual Groq ou confirme os campos manualmente.");
   window.wivoltaOcrText=text;
   const parsed=parseFaturaText(text);mostrarCampos(parsed,text);
@@ -843,7 +848,9 @@ async function processarFatura(event){
   try{
    // Preparação local apenas: não envia nada à Groq nem altera o consentimento.
    if(isPdf&&!pdf)throw new Error("O PDF não ficou disponível para preparar as páginas visuais.");
-   window.wivoltaOcrImages=await prepararImagensParaGroq(file,isPdf,pdf);
+   const preparedImages=await prepararImagensParaGroq(file,isPdf,pdf);
+   if(sessionId!==window.wivoltaInvoiceSessionId)return;
+   window.wivoltaOcrImages=preparedImages;
   }catch(imageError){
    window.wivoltaOcrImages=[];
    imagePreparationWarning=imageError?.message||"Não foi possível preparar imagens para análise visual.";
@@ -855,6 +862,7 @@ async function processarFatura(event){
   status.textContent=(found?"Leitura concluída: "+found+" campo(s) de consumo detetado(s). Confirme os valores antes de utilizar.":"Texto extraído, mas não foram detetados consumos com segurança. Consulte o texto reconhecido e confirme os campos manualmente.")+(imagePreparationWarning?" Aviso da preparação visual: "+imagePreparationWarning:"");
  }catch(e){
   if(worker)await worker.terminate();
+  if(sessionId!==window.wivoltaInvoiceSessionId)return;
   status.textContent="Falha de leitura: "+(e?.message||e);
   alert("Não foi possível ler esta fatura. Pode confirmar os campos manualmente.");
  }
