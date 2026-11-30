@@ -265,3 +265,21 @@ test("Gate de comparação: exige confirmação manual e condições de risco ex
   assert.equal(gate.isComparisonAllowed(), false);
   assert.equal(gate.canProceedToCompare(), false);
 });
+
+
+test("Goldenergy oficial: deteta Tarifa Social sem presumir ausência de fidelização", () => {
+  const start = html.indexOf("function detectarCondicoesContrato(text){");
+  const end = html.indexOf("function mostrarCampos", start);
+  assert.ok(start >= 0 && end > start, "Detetor de condições encontrado");
+  const detectorContext = vm.createContext({});
+  vm.runInContext(html.slice(start, end), detectorContext);
+  const detected = detectorContext.detectarCondicoesContrato([
+    "Encargo Tarifa Social (DL 104/2023, 17/11) medido",
+    "Encargo Tarifa Social (DL 104/2023, 17/11) estimado"
+  ].join("\\n"));
+  assert.equal(detected.tarifaSocial, true);
+  assert.equal(detected.fidelizacao, false);
+  const unknown = detectorContext.detectarCondicoesContrato("Condições específicas do serviço");
+  assert.equal(unknown.tarifaSocial, false);
+  assert.equal(unknown.fidelizacao, false);
+});
