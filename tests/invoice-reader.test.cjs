@@ -283,3 +283,48 @@ test("Goldenergy oficial: deteta Tarifa Social sem presumir ausência de fideliz
   assert.equal(unknown.tarifaSocial, false);
   assert.equal(unknown.fidelizacao, false);
 });
+
+
+test("Isolamento entre faturas: limpa imagens, texto, campos e autorização Groq", () => {
+  const start = html.indexOf("function resetInvoiceSession(){");
+  const end = html.indexOf("async function processarFatura", start);
+  assert.ok(start >= 0 && end > start, "Reset de sessão de fatura encontrado");
+  const values = new Map();
+  const ids = [
+    "ocr-fornecedor","ocr-titular","ocr-morada","ocr-nif","ocr-cpe","ocr-cui",
+    "ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias",
+    "ocr-ponta","ocr-gas","ocr-texto","ocr-tarifa-social","ocr-fidelizacao",
+    "ocr-confirmar","ocr-groq-consent","ocr-groq-consent-record","ocr-groq-status",
+    "ocr-groq-button","ocr-resultados","ocr-validacao"
+  ];
+  for (const id of ids) values.set(id, {
+    value: "DADO_ANTERIOR",
+    checked: true,
+    textContent: "Estado anterior",
+    disabled: true,
+    classList: { add(name) { this.added = name; } }
+  });
+  const resetContext = vm.createContext({
+    window: { wivoltaOcrImages: ["imagem-antiga"], wivoltaOcrText: "texto antigo" },
+    $: id => values.get(id) || null
+  });
+  vm.runInContext(html.slice(start, end), resetContext);
+  resetContext.resetInvoiceSession();
+  assert.deepEqual(Array.from(resetContext.window.wivoltaOcrImages), []);
+  assert.equal(resetContext.window.wivoltaOcrText, "");
+  for (const id of ["ocr-fornecedor","ocr-titular","ocr-morada","ocr-nif","ocr-cpe","ocr-cui",
+    "ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias",
+    "ocr-ponta","ocr-gas","ocr-texto"]) assert.equal(values.get(id).value, "");
+  assert.equal(values.get("ocr-tarifa-social").value, "");
+  assert.equal(values.get("ocr-fidelizacao").value, "");
+  assert.equal(values.get("ocr-confirmar").checked, false);
+  assert.equal(values.get("ocr-groq-consent").checked, false);
+  assert.match(values.get("ocr-groq-consent-record").textContent, /nova autorização para cada fatura/);
+  assert.equal(values.get("ocr-groq-button").disabled, false);
+  assert.equal(values.get("ocr-resultados").classList.added, "hidden");
+});
+
+test("Nova fatura e Limpar leitura chamam o reset integral da sessão", () => {
+  assert.match(html, /async function processarFatura\(event\)\{[\s\S]*?resetInvoiceSession\(\);/);
+  assert.match(html, /function limparLeitura\(\)\{\s*resetInvoiceSession\(\);/);
+});
