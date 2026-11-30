@@ -137,6 +137,31 @@ test("Goldenergy: conflito entre tarifa declarada simples e leituras por períod
   assert.ok(result.warnings.some(w => /estimados/.test(w)));
 });
 
+
+test("Goldenergy oficial: agrega gás medido e estimado sem duplicar impostos e mantém conflito de ciclo por confirmar", () => {
+  const text = [
+    "Goldenergy",
+    "Potência 4,6 kVA/Simples",
+    "Vazio 28/01/2025 273 Real 01/02/2025 275 Real 2",
+    "Ponta 28/01/2025 259 Real 01/02/2025 263 Real 4",
+    "Cheia 28/01/2025 613 Real 01/02/2025 622 Real 9",
+    "Consumo Gás Natural Escalão 1 BP medido 34 KWH",
+    "Consumo Gás Natural Escalão 1 BP estimado 101 KWH",
+    "Imposto Especial de Consumo GN medido 34 KWH",
+    "Imposto Especial de Consumo GN estimado 101 KWH"
+  ].join("\\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.fornecedor, "Goldenergy");
+  assert.equal(result.potencia, "4.6");
+  assert.equal(result.tarifa, "simples/por confirmar");
+  assert.equal(result.simples, "");
+  assert.equal(result.vazio, "");
+  assert.equal(result.ponta, "");
+  assert.equal(result.cheias, "");
+  assert.equal(result.gas, "135");
+  assert.ok(result.warnings.some(w => /diverge dos períodos detetados/.test(w)));
+});
+
 test("Endesa BTE público: reconhece períodos mas não adivinha consumos", () => {
   const f = fixtures["endesa-bte-public-ambiguous"];
   const result = context.parseFaturaText(f.text);
