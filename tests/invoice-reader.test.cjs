@@ -222,3 +222,46 @@ test("Comparador: exclui campanhas sem validade, fonte ou preço-base sem descon
   assert.ok(html.includes("o.validade_inicio&&o.validade_fim&&o.fonte_documental"));
   assert.ok(html.includes("data.length<2"));
 });
+
+
+test("Gate de comparação: exige confirmação manual e condições de risco excluídas", () => {
+  const gateStart = html.indexOf("function createWivoltaConfirmationGate(");
+  const gateEnd = html.indexOf("let wivoltaConfirmationGate=null;", gateStart);
+  assert.ok(gateStart >= 0 && gateEnd > gateStart, "Gate de confirmação encontrado");
+  const values = {
+    "ocr-fornecedor": "Goldenergy",
+    "ocr-tarifa-social": "",
+    "ocr-fidelizacao": "",
+    "ocr-confirmar": ""
+  };
+  const checkbox = { checked: false };
+  const button = { disabled: false, setAttribute() {} };
+  const status = { textContent: "" };
+  const gateContext = vm.createContext({
+    window: {},
+    $: id => values[id] === undefined ? { value: "" } : { value: values[id] }
+  });
+  vm.runInContext(html.slice(gateStart, gateEnd), gateContext);
+  const gate = gateContext.createWivoltaConfirmationGate({
+    confirmCheckboxEl: checkbox,
+    compareButtonEl: button,
+    statusEl: status
+  });
+  assert.equal(gate.isComparisonAllowed(), false);
+  assert.equal(gate.canProceedToCompare(), false);
+
+  values["ocr-tarifa-social"] = "confirmada-nao";
+  values["ocr-fidelizacao"] = "confirmada-nao";
+  checkbox.checked = true;
+  assert.equal(gate.confirmManually(), true);
+  assert.equal(gate.isComparisonAllowed(), true);
+  assert.equal(gate.canProceedToCompare(), true);
+
+  values["ocr-tarifa-social"] = "sim";
+  assert.equal(gate.isComparisonAllowed(), false);
+  assert.equal(gate.canProceedToCompare(), false);
+  values["ocr-tarifa-social"] = "confirmada-nao";
+  values["ocr-fidelizacao"] = "sim";
+  assert.equal(gate.isComparisonAllowed(), false);
+  assert.equal(gate.canProceedToCompare(), false);
+});
