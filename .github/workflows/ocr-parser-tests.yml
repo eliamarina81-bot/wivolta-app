@@ -1,4 +1,4 @@
-name: Wivolta OCR parser tests
+name: Wivolta — Verificações operacionais
 
 on:
   push:
@@ -17,3 +17,6 @@ jobs:
           node-version: 22
       - name: Run OCR parser regression tests
         run: node --test tests/ocr-parser.test.js tests/invoice-reader.test.cjs
+      - name: Confirm operational status
+        if: success()
+        run: echo "WIVOLTA OPERACIONAL — todos os testes automáticos passaram neste ramo de testes."
