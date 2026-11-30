@@ -83,6 +83,35 @@ test("Goldenergy público: extrai leituras tri-horárias e ignora parcelas fatur
   assert.equal(result.simples, "");
 });
 
+
+test("Goldenergy: não infere ciclo horário a partir de palavras dispersas na fatura", () => {
+  const text = [
+    "Goldenergy",
+    "Potência contratada 4,6 kVA",
+    "Tarifa simples",
+    "Histórico de consumo",
+    "Ponta 2 kWh",
+    "Cheias 4 kWh",
+    "Vazio 9 kWh"
+  ].join("\\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.tarifa, "simples");
+  assert.equal(result.simples, "");
+});
+
+test("Goldenergy: reconhece tri-horário quando os três períodos aparecem juntos na tabela", () => {
+  const text = [
+    "Goldenergy",
+    "Potência contratada 4,6 kVA",
+    "Períodos horários",
+    "Ponta",
+    "Cheias",
+    "Vazio"
+  ].join("\\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.tarifa, "tri-horário");
+});
+
 test("Endesa BTE público: reconhece períodos mas não adivinha consumos", () => {
   const f = fixtures["endesa-bte-public-ambiguous"];
   const result = context.parseFaturaText(f.text);
