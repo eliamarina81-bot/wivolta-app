@@ -1,4 +1,4 @@
-name: Invoice reader regression tests
+name: Wivolta — Verificações operacionais
 
 on:
   push:
@@ -28,3 +28,6 @@ jobs:
           node-version: 20
       - name: Run invoice reader tests
         run: node --test tests/ocr-parser.test.js tests/invoice-reader.test.cjs
+      - name: Confirm operational status
+        if: success()
+        run: echo "WIVOLTA OPERACIONAL — todos os testes automáticos passaram neste ramo de testes."
