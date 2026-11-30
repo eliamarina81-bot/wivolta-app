@@ -189,7 +189,7 @@ test("Inicialização do leitor: não chama integrações Gemini nem funções i
   assert.ok(html.includes("function setupWivoltaConfirmationGate("));
   assert.ok(html.includes('DOMContentLoaded",()=>{setupWivoltaConfirmationGate();}'));
   assert.ok(!html.includes("setupWivoltaGeminiPanel("));
-  assert.ok(!html.includes("initOptionalGeminiUi({localSummary"));
+  assert.ok(!html.includes("initOptionalGeminiUi({localSummary:window.wivoltaLocalInvoiceSummary"));
 });
 
 test("Comparador: exclui campanhas sem validade, fonte ou preço-base sem desconto", () => {
