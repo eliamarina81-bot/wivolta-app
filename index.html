@@ -481,7 +481,9 @@ function extractStructuredConsumptions(input){
  return {ciclo,totalKwh,byPeriod,parcels:simple.map(e=>e.value),periodSum,nonPeriodSum,explicitTotal,estimatedCount:estimated.length,entries,warnings,needsManualConfirmation:warnings.length>0||totalKwh===null||ciclo===null,canCompare:false};
 }
 function detectExplicitTariffCycle(text){
- const normalized=normalizeOcrLine(String(text||""));
+ const raw=String(text||"");
+ const normalized=normalizeOcrLine(raw);
+ if(/\b\d+(?:[,.]\d+)?\s*kva\s*\/\s*simples\b/i.test(raw)||/potencia[^\n]{0,50}\bkva\s*\/\s*simples\b/i.test(raw))return "simples";
  if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?tri[- ]?horaria/.test(normalized))return "tri-horário";
  if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?bi[- ]?horaria/.test(normalized))return "bi-horário";
  if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?simples/.test(normalized))return "simples";
@@ -515,7 +517,7 @@ function parseFaturaText(text){
  const legacyRaw=simpleRows?.value;
  const legacyNumber=typeof legacyRaw==="number"?legacyRaw:(typeof legacyRaw==="string"&&legacyRaw.trim()!==""?Number(legacyRaw.replace(",", ".")):NaN);
  const legacySimpleValue=Number.isFinite(legacyNumber)&&legacyNumber>0?legacyNumber:null;
- const detectedTableCycle=hourly?.tarifa||structured?.ciclo||tarifaPorRotulos||null;
+ const detectedTableCycle=hourly?.tarifa||structured?.ciclo||null;
  const tariffConflict=Boolean(tarifaDeclarada&&detectedTableCycle&&tarifaDeclarada!==detectedTableCycle);
  const ignoreHistoricalPeriods=Boolean(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples"));
  const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;const consumoFinalKwh=structuredTotal!==null?structuredTotal:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue);
