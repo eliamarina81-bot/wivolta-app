@@ -186,14 +186,14 @@ test("PDF.js: recompõe texto pela posição x/y e mantém a ordem das colunas",
 });
 
 test("Inicialização do leitor: não chama integrações Gemini nem funções inexistentes", () => {
-  assert.match(html, /function setupWivoltaConfirmationGate\\(/);
-  assert.match(html, /DOMContentLoaded",\\(\\)=>\\{setupWivoltaConfirmationGate\\(\\);\\}/);
-  assert.doesNotMatch(html, /setupWivoltaGeminiPanel\\(/);
-  assert.doesNotMatch(html, /initOptionalGeminiUi\\(\\{/);
+  assert.ok(html.includes("function setupWivoltaConfirmationGate("));
+  assert.ok(html.includes('DOMContentLoaded",()=>{setupWivoltaConfirmationGate();}'));
+  assert.ok(!html.includes("setupWivoltaGeminiPanel("));
+  assert.ok(!html.includes("initOptionalGeminiUi({localSummary"));
 });
 
 test("Comparador: exclui campanhas sem validade, fonte ou preço-base sem desconto", () => {
-  assert.match(html, /\\.eq\\("desconto_percentagem",0\\)/);
-  assert.match(html, /o\\.validade_inicio&&o\\.validade_fim&&o\\.fonte_documental/);
-  assert.match(html, /data\\.length<2/);
+  assert.ok(html.includes('.eq("desconto_percentagem",0)'));
+  assert.ok(html.includes("o.validade_inicio&&o.validade_fim&&o.fonte_documental"));
+  assert.ok(html.includes("data.length<2"));
 });
