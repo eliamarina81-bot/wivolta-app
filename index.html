@@ -509,7 +509,7 @@ function parseFaturaText(text){
  const structured=extractStructuredConsumptions(clean);
  const simpleRows=parseSimpleConsumptionRows(clean);
  const hourly=parseMeterReadingTable(clean)||parseHourlyConsumptionTable(clean);
- const hasHourlyLabels=hasPonta||hasCheias||hasVazio||hasFora;
+ const hasHourlyLabels=Boolean(hourly)||["bi-horário","tri-horário"].includes(tarifaDeclarada||tarifaPorRotulos||structured?.ciclo);
  // Nunca deixar o leitor antigo contornar uma ambiguidade detetada pelo motor genérico.
  const hasAmbiguityOrWarning=Boolean(structured?.needsManualConfirmation)||(Array.isArray(structured?.warnings)&&structured.warnings.length>0);
  const legacyRaw=simpleRows?.value;
