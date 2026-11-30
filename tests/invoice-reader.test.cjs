@@ -184,3 +184,16 @@ test("PDF.js: recompõe texto pela posição x/y e mantém a ordem das colunas",
   assert.match(output, /Data/);
   assert.ok(output.indexOf("Total de consumos") < output.indexOf("Data"));
 });
+
+test("Inicialização do leitor: não chama integrações Gemini nem funções inexistentes", () => {
+  assert.match(html, /function setupWivoltaConfirmationGate\\(/);
+  assert.match(html, /DOMContentLoaded",\\(\\)=>\\{setupWivoltaConfirmationGate\\(\\);\\}/);
+  assert.doesNotMatch(html, /setupWivoltaGeminiPanel\\(/);
+  assert.doesNotMatch(html, /initOptionalGeminiUi\\(\\{/);
+});
+
+test("Comparador: exclui campanhas sem validade, fonte ou preço-base sem desconto", () => {
+  assert.match(html, /\\.eq\\("desconto_percentagem",0\\)/);
+  assert.match(html, /o\\.validade_inicio&&o\\.validade_fim&&o\\.fonte_documental/);
+  assert.match(html, /data\\.length<2/);
+});
