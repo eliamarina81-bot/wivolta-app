@@ -527,7 +527,7 @@ function parseFaturaText(text){
   ...(hasAmbiguityOrWarning&&legacySimpleValue!==null?[`Leitura antiga (${legacySimpleValue} kWh) ignorada por existir ambiguidade/aviso na estrutura; confirme o consumo manualmente.`]:[])
  ];
  const safeSimple=consumoFinalKwh===null?"":String(consumoFinalKwh);
- const gasRows=clean.split(/\r?\n/).filter(line=>/\bconsumo\b/i.test(line)&&/\bg[aá]s\b/i.test(line)&&/\bkwh\b/i.test(line));
+ const gasRows=clean.split(/\r?\n/).filter(line=>/\bg[aá]s\b/i.test(line)&&/\bkwh\b/i.test(line)&&!/(?:imposto|taxa|acesso|iva)/i.test(line));
  const gasEntries=gasRows.map(line=>{const m=line.match(/((?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d{1,3})?)\s*kwh/i);return m?{value:Number(m[1].replace(/[ .]/g,"").replace(",",".")),kind:/estimad[oa]/i.test(line)?"estimado":/medid[oa]/i.test(line)?"medido":"unico"}:null;}).filter(x=>x&&Number.isFinite(x.value));
  const gasKinds=gasEntries.map(x=>x.kind);
  const gasHasDistinctPeriods=gasEntries.length>1&&gasKinds.every(k=>k!=="unico")&&new Set(gasKinds).size===gasKinds.length;
