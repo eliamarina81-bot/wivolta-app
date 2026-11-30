@@ -852,6 +852,7 @@ async function processarFatura(event){
    if(sessionId!==window.wivoltaInvoiceSessionId)return;
    window.wivoltaOcrImages=preparedImages;
   }catch(imageError){
+   if(sessionId!==window.wivoltaInvoiceSessionId)return;
    window.wivoltaOcrImages=[];
    imagePreparationWarning=imageError?.message||"Não foi possível preparar imagens para análise visual.";
   }
