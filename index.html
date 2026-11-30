@@ -651,9 +651,9 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
   tarifaSocial:$("ocr-tarifa-social")?.value||"",
   fidelizacao:$("ocr-fidelizacao")?.value||""
  });
+ const riskClear=()=> $("ocr-tarifa-social")?.value==="confirmada-nao"&&$("ocr-fidelizacao")?.value==="confirmada-nao";
  const sync=()=>{
-  const riskClear=$("ocr-tarifa-social")?.value==="confirmada-nao"&&$("ocr-fidelizacao")?.value==="confirmada-nao";
-  const allowed=!needsConfirmation&&riskClear;
+  const allowed=!needsConfirmation&&riskClear();
   window.wivoltaInvoiceNeedsConfirmation=needsConfirmation;
   window.wivoltaComparisonAllowed=allowed;
   if(compareButtonEl){compareButtonEl.disabled=!allowed;compareButtonEl.setAttribute("aria-disabled",String(!allowed));}
@@ -671,14 +671,14 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
   confirmedSnapshot=JSON.stringify(readSnapshot());needsConfirmation=false;sync();return true;
  };
  const canProceedToCompare=()=>{
-  if(needsConfirmation)return false;
+  if(needsConfirmation||!riskClear())return false;
   if(confirmedSnapshot!==JSON.stringify(readSnapshot())){
    invalidateOnDataChange("Os valores mudaram após a confirmação.");return false;
   }
   return true;
  };
  resetForNewInvoice();
- return {resetForNewInvoice,invalidateOnDataChange,confirmManually,canProceedToCompare,isComparisonAllowed:()=>!needsConfirmation};
+ return {resetForNewInvoice,invalidateOnDataChange,confirmManually,canProceedToCompare,isComparisonAllowed:()=>!needsConfirmation&&riskClear()};
 }
 let wivoltaConfirmationGate=null;
 function setupWivoltaConfirmationGate(){
