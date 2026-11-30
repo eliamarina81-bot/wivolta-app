@@ -93,7 +93,7 @@ test("Goldenergy: não infere ciclo horário a partir de palavras dispersas na f
     "Ponta 2 kWh",
     "Cheias 4 kWh",
     "Vazio 9 kWh"
-  ].join("\\n");
+  ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.tarifa, "simples");
   assert.equal(result.simples, "");
@@ -107,7 +107,7 @@ test("Goldenergy: reconhece tri-horário quando os três períodos aparecem junt
     "Ponta",
     "Cheias",
     "Vazio"
-  ].join("\\n");
+  ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.tarifa, "tri-horário");
 });
