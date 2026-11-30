@@ -112,6 +112,31 @@ test("Goldenergy: reconhece tri-horário quando os três períodos aparecem junt
   assert.equal(result.tarifa, "tri-horário");
 });
 
+test("Goldenergy: conflito entre tarifa declarada simples e leituras por período exige confirmação", () => {
+  const text = [
+    "Goldenergy",
+    "Potência: 4,6 kVA/Simples",
+    "Vazio 28/01/2025 273 Real 01/02/2025 275 Real 2",
+    "Ponta 28/01/2025 259 Real 01/02/2025 263 Real 4",
+    "Cheia 28/01/2025 613 Real 01/02/2025 622 Real 9",
+    "Vazio 01/02/2025 275 Real 28/02/2025 313 Estimado 38",
+    "Ponta 01/02/2025 263 Real 28/02/2025 302 Estimado 39",
+    "Cheia 01/02/2025 622 Real 28/02/2025 705 Estimado 83",
+    "Consumo Eletricidade Vazio medido 2 kWh",
+    "Consumo Eletricidade Ponta medido 4 kWh",
+    "Consumo Eletricidade Cheia medido 9 kWh",
+    "Consumo Eletricidade Vazio estimado 38 kWh",
+    "Consumo Eletricidade Ponta estimado 39 kWh",
+    "Consumo Eletricidade Cheia estimado 83 kWh"
+  ].join("\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.tarifa, "simples/por confirmar");
+  assert.equal(result.simples, "");
+  assert.equal(result.vazio, "");
+  assert.ok(result.warnings.some(w => /diverge dos períodos detetados/.test(w)));
+  assert.ok(result.warnings.some(w => /estimados/.test(w)));
+});
+
 test("Endesa BTE público: reconhece períodos mas não adivinha consumos", () => {
   const f = fixtures["endesa-bte-public-ambiguous"];
   const result = context.parseFaturaText(f.text);
