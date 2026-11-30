@@ -517,7 +517,7 @@ function parseFaturaText(text){
  const legacyRaw=simpleRows?.value;
  const legacyNumber=typeof legacyRaw==="number"?legacyRaw:(typeof legacyRaw==="string"&&legacyRaw.trim()!==""?Number(legacyRaw.replace(",", ".")):NaN);
  const legacySimpleValue=Number.isFinite(legacyNumber)&&legacyNumber>0?legacyNumber:null;
- const detectedTableCycle=hourly?.tarifa||structured?.ciclo||null;
+ const detectedTableCycle=hourly?.tarifa||null;
  const tariffConflict=Boolean(tarifaDeclarada&&detectedTableCycle&&tarifaDeclarada!==detectedTableCycle);
  const ignoreHistoricalPeriods=Boolean(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples"));
  const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;const consumoFinalKwh=structuredTotal!==null?structuredTotal:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue);
