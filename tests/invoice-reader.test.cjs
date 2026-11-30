@@ -149,7 +149,7 @@ test("Goldenergy oficial: agrega gás medido e estimado sem duplicar impostos e 
     "Consumo Gás Natural Escalão 1 BP estimado 101 KWH",
     "Imposto Especial de Consumo GN medido 34 KWH",
     "Imposto Especial de Consumo GN estimado 101 KWH"
-  ].join("\\n");
+  ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "Goldenergy");
   assert.equal(result.potencia, "4.6");
