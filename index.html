@@ -404,23 +404,24 @@ function classifySection(lineText,currentSection="desconhecida"){
 }
 function extractCommercializationSimpleTotal(input){
  const lines=String(input||"").split(/\r?\n/);
- let inCommercialization=false,pending=false,total=0,count=0;
- const stop=/^(?:tarifas?\s+de\s+acesso|acesso\s+as\s+redes|impostos?|taxas?|resumo|total\s+a\s+pagar|dados\s+de\s+pagamento)\b/i;
+ let active=false,pending=false,total=0,count=0;
  for(const raw of lines){
   const line=String(raw||"").replace(/\u00a0/g," ").trim();
   if(!line)continue;
-  const normalized=normalizeOcrLine(line);
-  if(/^(?:comercializacao|energia\s+ativa\s+[-:]?\s*comercializacao)\b/i.test(normalized)){inCommercialization=true;pending=false;continue;}
-  if(inCommercialization&&stop.test(normalized)){inCommercialization=false;pending=false;continue;}
-  if(!inCommercialization)continue;
-  const isSimpleEnergy=/energia\s+simples\s*\(\s*medida\s*\)|consumo\s+simples\s*medido/i.test(line);
-  if(isSimpleEnergy){pending=true;if(/\bk\s*w\s*h\b/i.test(line)){const matches=[...line.matchAll(/(\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d+)?\s*k\s*w\s*h/gi)];if(matches.length!==1)return null;const value=parsePtNumber(matches[0][0].replace(/\s*k\s*w\s*h/i,""));if(value===null)return null;total+=value;count++;pending=false;}continue;}
-  if(pending&&/\bk\s*w\s*h\b/i.test(line)){
-   const matches=[...line.matchAll(/(\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d+)?\s*k\s*w\s*h/gi)];
-   if(matches.length!==1)return null;
-   const value=parsePtNumber(matches[0][0].replace(/\s*k\s*w\s*h/i,""));
-   if(value===null)return null;
-   total+=value;count++;pending=false;
+  const n=normalizeOcrLine(line);
+  if(/^comercializacao\b/.test(n)){active=true;pending=false;continue;}
+  if(active&&/^(?:tarifas? de acesso|acesso as redes|impostos|taxas|resumo|total a pagar|dados de pagamento)\b/.test(n)){active=false;pending=false;continue;}
+  if(!active)continue;
+  const label=/energia simples/.test(n)&&/medid[oa]/.test(n);
+  if(label){
+   pending=true;
+   const m=line.match(/(\d+(?:[.,]\d+)?)\s*kwh\b/i);
+   if(m){const v=parsePtNumber(m[1]);if(v===null)return null;total+=v;count++;pending=false;}
+   continue;
+  }
+  if(pending){
+   const m=line.match(/(\d+(?:[.,]\d+)?)\s*kwh\b/i);
+   if(m){const v=parsePtNumber(m[1]);if(v===null)return null;total+=v;count++;pending=false;}
   }
  }
  return count?Number(total.toFixed(3)):null;
