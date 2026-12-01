@@ -40,6 +40,24 @@ test("Galp real: soma apenas energia simples da comercialização, mesmo com que
   assert.equal(structured.needsManualConfirmation, false);
 });
 
+test("Galp: lê a secção Comercialização quando os kWh aparecem na linha seguinte e ignora repetições posteriores", () => {
+  const text = [
+    "Galp",
+    "Comercialização",
+    "Energia Simples (medida)",
+    "200 kWh 0,10330000 €/kWh",
+    "Energia Simples (medida)",
+    "171 kWh 0,10330000 €/kWh",
+    "Tarifas de Acesso",
+    "Energia Simples (medida) 200 kWh",
+    "Energia Simples (medida) 171 kWh",
+    "Taxas e Impostos",
+    "ISPE 371 kWh"
+  ].join("\\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.fornecedor, "Galp");
+  assert.equal(result.simples, "371");
+});
 test("Motor comum: exclui acesso às redes e impostos sem depender do fornecedor", () => {
   const text = "Comercialização\nEnergia Simples (medida) 200 kWh\nEnergia Simples (medida) 171 kWh\nAcesso às Redes\nEnergia Simples (medida) 200 kWh\nEnergia Simples (medida) 171 kWh\nImpostos e Taxas\nISPE 371 kWh";
   const result = context.extractStructuredConsumptions(text);
