@@ -402,6 +402,29 @@ function classifySection(lineText,currentSection="desconhecida"){
  if(/resumo|sintese|quadro resumo|dados do consumo/.test(text))return "resumo";
  return currentSection;
 }
+function extractCommercializationSimpleTotal(input){
+ const lines=String(input||"").split(/\r?\n/);
+ let inCommercialization=false,pending=false,total=0,count=0;
+ const stop=/^(?:tarifas?\s+de\s+acesso|acesso\s+as\s+redes|impostos?|taxas?|resumo|total\s+a\s+pagar|dados\s+de\s+pagamento)\b/i;
+ for(const raw of lines){
+  const line=String(raw||"").replace(/\u00a0/g," ").trim();
+  if(!line)continue;
+  const normalized=normalizeOcrLine(line);
+  if(/^(?:comercializacao|energia\s+ativa\s+[-:]?\s*comercializacao)\b/i.test(normalized)){inCommercialization=true;pending=false;continue;}
+  if(inCommercialization&&stop.test(normalized)){inCommercialization=false;pending=false;continue;}
+  if(!inCommercialization)continue;
+  const isSimpleEnergy=/energia\s+simples\s*\(\s*medida\s*\)|consumo\s+simples\s*medido/i.test(line);
+  if(isSimpleEnergy){pending=true;if(/\bk\s*w\s*h\b/i.test(line)){const matches=[...line.matchAll(/(\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d+)?\s*k\s*w\s*h/gi)];if(matches.length!==1)return null;const value=parsePtNumber(matches[0][0].replace(/\s*k\s*w\s*h/i,""));if(value===null)return null;total+=value;count++;pending=false;}continue;}
+  if(pending&&/\bk\s*w\s*h\b/i.test(line)){
+   const matches=[...line.matchAll(/(\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d+)?\s*k\s*w\s*h/gi)];
+   if(matches.length!==1)return null;
+   const value=parsePtNumber(matches[0][0].replace(/\s*k\s*w\s*h/i,""));
+   if(value===null)return null;
+   total+=value;count++;pending=false;
+  }
+ }
+ return count?Number(total.toFixed(3)):null;
+}
 function extractStructuredConsumptions(input){
  const lines=Array.isArray(input)?input.flatMap(entry=>typeof entry==="string"?[entry]:Array.isArray(entry?.gridRows)?entry.gridRows.map(row=>row.filter(Boolean).join(" | ")):Array.isArray(entry?.rows)?entry.rows.map(row=>row.text||""):[]):String(input||"").split(/\r?\n/);
  let section="desconhecida";const entries=[],warnings=[];let pendingLabel="";
@@ -509,6 +532,9 @@ function parseFaturaText(text){
  let fornecedor="";for(const n of ["EDP","Endesa","Galp","Iberdrola","Repsol","MEO","Goldenergy","G9","Ibelectra","Luzboa","Plenitude","Eni"])if(new RegExp("\\b"+n+"\\b","i").test(clean)){fornecedor=n;break;}
  // Motor genérico: identifica secções e natureza dos valores, sem regras por fornecedor.
  const structured=extractStructuredConsumptions(clean);
+ // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
+ // O mesmo consumo repete-se em Tarifas de Acesso e no ISPE; usar apenas a secção comercial.
+ const galpCommercialTotal=/\bgalp\b/i.test(clean)?extractCommercializationSimpleTotal(clean):null;
  const simpleRows=parseSimpleConsumptionRows(clean);
  const hourly=parseMeterReadingTable(clean)||parseHourlyConsumptionTable(clean);
  const hasHourlyLabels=Boolean(hourly)||["bi-horário","tri-horário"].includes(tarifaDeclarada||tarifaPorRotulos||structured?.ciclo);
@@ -520,7 +546,8 @@ function parseFaturaText(text){
  const detectedTableCycle=hourly?.tarifa||null;
  const tariffConflict=Boolean(tarifaDeclarada&&detectedTableCycle&&tarifaDeclarada!==detectedTableCycle);
  const ignoreHistoricalPeriods=Boolean(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples"));
- const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;const consumoFinalKwh=structuredTotal!==null?structuredTotal:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue);
+ const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;
+ const resolvedStructuredTotal=galpCommercialTotal!==null?galpCommercialTotal:structuredTotal;const consumoFinalKwh=resolvedStructuredTotal!==null?resolvedStructuredTotal:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue);
  const warnings=[
   ...(Array.isArray(structured?.warnings)?structured.warnings:[]),
   ...(tariffConflict?[`A tarifa declarada (${tarifaDeclarada}) diverge dos períodos detetados na tabela (${detectedTableCycle}); ciclo e consumos por confirmar manualmente.`]:[]),
