@@ -53,7 +53,7 @@ test("Galp: lê a secção Comercialização quando os kWh aparecem na linha seg
     "Energia Simples (medida) 171 kWh",
     "Taxas e Impostos",
     "ISPE 371 kWh"
-  ].join("\\n");
+  ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "Galp");
   assert.equal(result.simples, "371");
