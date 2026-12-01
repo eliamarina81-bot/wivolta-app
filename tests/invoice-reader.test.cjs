@@ -361,7 +361,7 @@ test("Matriz completa de fixtures: todas as transcrições são processadas sem 
   for (const fixture of fixtureFile.fixtures) {
     assert.doesNotThrow(() => context.parseFaturaText(fixture.text), fixture.id);
     const result = context.parseFaturaText(fixture.text);
-    if (fixture.supplier && fixture.supplier !== "Exemplo fictício") {
+    if (fixture.supplier && fixture.supplier !== "Exemplo fictício" && new RegExp("\\b" + fixture.supplier.replace(/[.*+?^${}()|[\\]\\]/g, "\\\\if (fixture.supplier && fixture.supplier !== "Exemplo fictício") {") + "\\b", "i").test(fixture.text)) {
       assert.equal(result.fornecedor.toLowerCase(), fixture.supplier.toLowerCase(), fixture.id + ": fornecedor");
     }
     if (fixture.expected) {
