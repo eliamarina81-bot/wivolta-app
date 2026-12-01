@@ -355,3 +355,32 @@ test("Leitura assíncrona antiga não pode substituir uma fatura mais recente", 
   assert.match(html, /catch\(imageError\)\{\s*if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
   assert.match(html, /catch\(e\)\{\s*if\(worker\)await worker\.terminate\(\);\s*if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
 });
+
+
+test("Matriz completa de fixtures: todas as transcrições são processadas sem exceções", () => {
+  for (const fixture of fixtureFile.fixtures) {
+    assert.doesNotThrow(() => context.parseFaturaText(fixture.text), fixture.id);
+    const result = context.parseFaturaText(fixture.text);
+    if (fixture.supplier && fixture.supplier !== "Exemplo fictício") {
+      assert.equal(result.fornecedor.toLowerCase(), fixture.supplier.toLowerCase(), fixture.id + ": fornecedor");
+    }
+    if (fixture.expected) {
+      for (const [field, expected] of Object.entries(fixture.expected)) {
+        if (expected !== "") assert.equal(result[field], expected, fixture.id + ": " + field);
+        else if (["simples","fora","vazio","cheias","ponta"].includes(field)) {
+          assert.equal(result[field], "", fixture.id + ": não inventar " + field);
+        }
+      }
+    }
+  }
+});
+
+test("Goldenergy: leitura oficial não soma leituras do contador com consumos faturados", () => {
+  const f = fixtures["goldenergy-tri-publico-2025"];
+  const result = context.parseFaturaText(f.text);
+  assert.deepEqual(
+    [result.vazio, result.ponta, result.cheias, result.simples],
+    ["102", "9", "90", ""]
+  );
+  assert.equal(result.tarifa, "tri-horário");
+});
