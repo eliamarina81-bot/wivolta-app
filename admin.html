@@ -118,8 +118,14 @@
   }).catch(error=>{host.textContent=error.message||"Erro ao carregar procedimentos.";});
  }
  function renderReviews(rows){
-  if(!rows.length){$("reviews").innerHTML="<p>Ainda não existem revisões registadas.</p>";return;}
-  $("reviews").innerHTML=rows.map(x=>'<article class="item"><h3>'+esc(x.oferta_comercializador||"Oferta por definir")+' · '+esc(x.oferta_plano||"Sem plano")+'</h3><p><b>Pedido:</b> '+esc(x.pedido_id)+' · <b>Poupança anual estimada:</b> '+esc(x.poupanca_anual_estimada??"—")+' €</p><p><b>Estado:</b> '+esc(x.estado)+' · <b>Próxima revisão:</b> '+esc(x.proxima_revisao||"—")+'</p><p><b>Motivo:</b> '+esc(x.motivo||x.notas||"—")+'</p></article>').join("");
+  if(!rows.length){$("reviews").innerHTML="<p>Ainda não existem revisões ou alertas registados.</p>";return;}
+  $("reviews").innerHTML=rows.map(x=>{
+   const isDiscount=x.tipo==="fim_desconto_15_dias";
+   const title=isDiscount?"Alerta: fim de desconto":"Revisão AutoSwitch";
+   const detail=isDiscount?"Fim de desconto: "+(x.dados_snapshot?.fim_desconto||x.proxima_revisao||"por confirmar"):(x.oferta_comercializador||"Oferta por definir")+" · "+(x.oferta_plano||"Sem plano");
+   const saving=x.poupanca_anual_estimada??x.poupanca_estimada_anual;
+   return '<article class="item"><h3>'+esc(title)+'</h3><p><b>'+esc(detail)+'</b></p><p><b>Pedido:</b> '+esc(x.pedido_id)+'</p><p><b>Estado:</b> '+esc(x.estado)+' · <b>Data:</b> '+esc(date(x.created_at))+'</p>'+(saving!==null&&saving!==undefined?'<p><b>Poupança anual estimada:</b> '+esc(saving)+' €</p>':'')+'<p><b>Motivo:</b> '+esc(x.motivo||x.notas||"—")+'</p></article>';
+  }).join("");
  }
  document.addEventListener("click",async e=>{const b=e.target.closest(".save-request-status");if(!b)return;const id=b.dataset.id,sel=b.parentElement.querySelector(".request-status");if(!sel)return;b.disabled=true;const {error}=await db.from("wivolta_pedidos_autoswitch").update({status:sel.value}).eq("id",id);b.disabled=false;if(error){alert("Não foi possível atualizar o estado: "+error.message);return;}const item=requests.find(x=>x.id===id);if(item)item.status=sel.value;renderRequests();$("count-new").textContent=requests.filter(x=>!["concluido","arquivado"].includes(String(x.status||"").toLowerCase())).length;});
  $("filter").addEventListener("input",renderRequests);$("refresh").addEventListener("click",loadData);
