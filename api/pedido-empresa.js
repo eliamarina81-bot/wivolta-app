@@ -51,7 +51,7 @@ export default async function handler(req, res) {
       headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
         from,
-        to: ["wivolta.parceiros@gmail.com"],
+        to: ["wivolta.energias@gmail.com"],
         subject: "Pedido Wivolta — " + safe(fields.name),
         text,
         attachments: [attachment]
