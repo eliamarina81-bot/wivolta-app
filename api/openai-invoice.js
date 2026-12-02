@@ -32,7 +32,7 @@ export default async function handler(req, res) {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
-      body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-6.2-astra", instructions: "És um extrator técnico de faturas de eletricidade e gás em Portugal. Nunca inventes nem calcules consumos. Se houver ambiguidade deixa o campo vazio e explica em observacoes. Nunca incluas nome, morada, NIF, CPE, CUI, telefone ou email.", input: [{ role: "user", content }], max_output_tokens: 1400, store: false })
+      body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-6.1-terra", instructions: "És um extrator técnico de faturas de eletricidade e gás em Portugal. Nunca inventes nem calcules consumos. Se houver ambiguidade deixa o campo vazio e explica em observacoes. Nunca incluas nome, morada, NIF, CPE, CUI, telefone ou email.", input: [{ role: "user", content }], max_output_tokens: 1400, store: false })
     });
     const raw = await response.text(); let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch {}
     if (!response.ok) {
