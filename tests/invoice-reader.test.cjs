@@ -402,7 +402,7 @@ test("Galp PDF real anonimizado: usa 371 kWh da Comercialização e ignora 280 k
     "TOTAL 64,09€",
     "O Consumo médio de eletricidade é de 280 kWh/mês",
     "Informações de preço Energia Simples: 0,11720000 €/kWh"
-  ].join("\\n");
+  ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "Galp");
   assert.equal(result.potencia, "6.9");
