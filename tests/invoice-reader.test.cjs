@@ -1,0 +1,452 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const html = fs.readFileSync(require("node:path").join(__dirname, "..", "index.html"), "utf8");
+const fixtureFile = JSON.parse(fs.readFileSync(require("node:path").join(__dirname, "fixtures", "invoice-reader-fixtures.json"), "utf8"));
+const fixtures = Object.fromEntries(fixtureFile.fixtures.map(item => [item.id, item]));
+
+const context = vm.createContext({ console });
+
+// Carrega os extratores reais de identificação, titular e morada do próprio index.html.
+const helperStart = html.indexOf("function normCode(s){");
+const helperEnd = html.indexOf("function parseSimpleConsumptionRows(text){", helperStart);
+assert.ok(helperStart >= 0 && helperEnd > helperStart, "Helpers de fatura encontrados");
+vm.runInContext(html.slice(helperStart, helperEnd), context);
+
+
+const simpleParserStart = html.indexOf("function parseSimpleConsumptionRows(text){");
+const meterParserStart = html.indexOf("function parseMeterReadingTable(text){");
+const parserStart = simpleParserStart >= 0 ? simpleParserStart : (meterParserStart >= 0 ? meterParserStart : html.indexOf("function parseHourlyConsumptionTable(text){"));
+const parserEnd = html.indexOf("function mostrarCampos", parserStart);
+assert.ok(parserStart >= 0 && parserEnd > parserStart, "Parser de faturas encontrado no index.html");
+vm.runInContext(html.slice(parserStart, parserEnd), context);
+
+test("Galp real: soma apenas energia simples da comercialização, mesmo com quebras de linha", () => {
+  const f = fixtures["galp-simple-commercial-public-structure"];
+  const result = context.parseFaturaText(f.text);
+  assert.equal(result.fornecedor, "Galp");
+  assert.equal(result.titular, "Cliente Exemplo");
+  assert.equal(result.morada, "Rua Exemplo 56 2305-625 Sabacheira");
+  assert.equal(result.simples, "371");
+  assert.equal(result.fora, "");
+  assert.equal(result.vazio, "");
+  const structured = context.extractStructuredConsumptions(f.text);
+  assert.equal(structured.totalKwh, 371);
+  assert.equal(structured.ciclo, "simples");
+  assert.equal(structured.canCompare, false);
+  assert.equal(structured.needsManualConfirmation, false);
+});
+
+test("Galp: lê a secção Comercialização quando os kWh aparecem na linha seguinte e ignora repetições posteriores", () => {
+  const text = [
+    "Galp",
+    "Comercialização",
+    "Energia Simples (medida)",
+    "200 kWh 0,10330000 €/kWh",
+    "Energia Simples (medida)",
+    "171 kWh 0,10330000 €/kWh",
+    "Tarifas de Acesso",
+    "Energia Simples (medida) 200 kWh",
+    "Energia Simples (medida) 171 kWh",
+    "Taxas e Impostos",
+    "ISPE 371 kWh"
+  ].join("\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.fornecedor, "Galp");
+  assert.equal(result.simples, "371");
+});
+test("Motor comum: exclui acesso às redes e impostos sem depender do fornecedor", () => {
+  const text = "Comercialização\nEnergia Simples (medida) 200 kWh\nEnergia Simples (medida) 171 kWh\nAcesso às Redes\nEnergia Simples (medida) 200 kWh\nEnergia Simples (medida) 171 kWh\nImpostos e Taxas\nISPE 371 kWh";
+  const result = context.extractStructuredConsumptions(text);
+  assert.equal(result.totalKwh, 371);
+  assert.equal(result.ciclo, "simples");
+});
+
+test("Motor comum: não inventa consumo quando há valores simples ambíguos", () => {
+  const text = "Energia simples 200 kWh\\nEnergia simples 171 kWh";
+  const result = context.extractStructuredConsumptions(text);
+  assert.equal(result.totalKwh, null);
+  assert.ok(result.needsManualConfirmation);
+});
+
+test("EDP público: separa os três períodos sem criar consumo simples", () => {
+  const f = fixtures["edp-tri-publico-2025"];
+  const result = context.parseFaturaText(f.text);
+  assert.equal(result.tarifa, "tri-horário");
+  assert.equal(result.vazio, f.expected.vazio);
+  assert.equal(result.ponta, f.expected.ponta);
+  assert.equal(result.cheias, f.expected.cheias);
+  assert.equal(result.simples, "");
+});
+
+test("Iberdrola público: soma subperíodos explicitamente simples", () => {
+  const f = fixtures["iberdrola-simple-public-2025"];
+  const result = context.parseFaturaText(f.text);
+  assert.equal(result.tarifa, "simples");
+  assert.equal(result.simples, f.expected.simples);
+  assert.equal(result.fora, "");
+  assert.equal(result.vazio, "");
+});
+
+test("Goldenergy público: extrai leituras tri-horárias e ignora parcelas faturadas", () => {
+  const f = fixtures["goldenergy-tri-publico-2025"];
+  const result = context.parseFaturaText(f.text);
+  assert.equal(result.tarifa, "tri-horário");
+  assert.equal(result.vazio, f.expected.vazio);
+  assert.equal(result.ponta, f.expected.ponta);
+  assert.equal(result.cheias, f.expected.cheias);
+  assert.equal(result.simples, "");
+});
+
+
+test("Goldenergy: não infere ciclo horário a partir de palavras dispersas na fatura", () => {
+  const text = [
+    "Goldenergy",
+    "Potência contratada 4,6 kVA",
+    "Tarifa simples",
+    "Histórico de consumo",
+    "Ponta 2 kWh",
+    "Cheias 4 kWh",
+    "Vazio 9 kWh"
+  ].join("\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.tarifa, "simples");
+  assert.equal(result.simples, "");
+});
+
+test("Goldenergy: reconhece tri-horário quando os três períodos aparecem juntos na tabela", () => {
+  const text = [
+    "Goldenergy",
+    "Potência contratada 4,6 kVA",
+    "Períodos horários",
+    "Ponta",
+    "Cheias",
+    "Vazio"
+  ].join("\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.tarifa, "tri-horário");
+});
+
+test("Goldenergy: conflito entre tarifa declarada simples e leituras por período exige confirmação", () => {
+  const text = [
+    "Goldenergy",
+    "Potência: 4,6 kVA/Simples",
+    "Vazio 28/01/2025 273 Real 01/02/2025 275 Real 2",
+    "Ponta 28/01/2025 259 Real 01/02/2025 263 Real 4",
+    "Cheia 28/01/2025 613 Real 01/02/2025 622 Real 9",
+    "Vazio 01/02/2025 275 Real 28/02/2025 313 Estimado 38",
+    "Ponta 01/02/2025 263 Real 28/02/2025 302 Estimado 39",
+    "Cheia 01/02/2025 622 Real 28/02/2025 705 Estimado 83",
+    "Consumo Eletricidade Vazio medido 2 kWh",
+    "Consumo Eletricidade Ponta medido 4 kWh",
+    "Consumo Eletricidade Cheia medido 9 kWh",
+    "Consumo Eletricidade Vazio estimado 38 kWh",
+    "Consumo Eletricidade Ponta estimado 39 kWh",
+    "Consumo Eletricidade Cheia estimado 83 kWh"
+  ].join("\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.tarifa, "simples/por confirmar");
+  assert.equal(result.simples, "");
+  assert.equal(result.vazio, "");
+  assert.ok(result.warnings.some(w => /diverge dos períodos detetados/.test(w)));
+  assert.ok(result.warnings.some(w => /estimados/.test(w)));
+});
+
+
+test("Goldenergy oficial: agrega gás medido e estimado sem duplicar impostos e mantém conflito de ciclo por confirmar", () => {
+  const text = [
+    "Goldenergy",
+    "Potência 4,6 kVA/Simples",
+    "Vazio 28/01/2025 273 Real 01/02/2025 275 Real 2",
+    "Ponta 28/01/2025 259 Real 01/02/2025 263 Real 4",
+    "Cheia 28/01/2025 613 Real 01/02/2025 622 Real 9",
+    "Consumo Gás Natural Escalão 1 BP medido 34 KWH",
+    "Consumo Gás Natural Escalão 1 BP estimado 101 KWH",
+    "Imposto Especial de Consumo GN medido 34 KWH",
+    "Imposto Especial de Consumo GN estimado 101 KWH"
+  ].join("\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.fornecedor, "Goldenergy");
+  assert.equal(result.potencia, "4.6");
+  assert.equal(result.tarifa, "simples/por confirmar");
+  assert.equal(result.simples, "");
+  assert.equal(result.vazio, "");
+  assert.equal(result.ponta, "");
+  assert.equal(result.cheias, "");
+  assert.equal(result.gas, "135");
+  assert.ok(result.warnings.some(w => /diverge dos períodos detetados/.test(w)));
+});
+
+test("Endesa BTE público: reconhece períodos mas não adivinha consumos", () => {
+  const f = fixtures["endesa-bte-public-ambiguous"];
+  const result = context.parseFaturaText(f.text);
+  assert.equal(result.tarifa, "tri-horário");
+  assert.equal(result.ponta, "");
+  assert.equal(result.cheias, "");
+  assert.equal(result.vazio, "");
+});
+
+test("Bi-horário: identifica fora de vazio e vazio", () => {
+  const f = fixtures["synthetic-bi-hourly"];
+  const result = context.parseFaturaText(f.text);
+  assert.equal(result.tarifa, "bi-horário");
+  assert.equal(result.fora, f.expected.fora);
+  assert.equal(result.vazio, f.expected.vazio);
+});
+
+test("Simples: lê consumo normal estimado quando não há tabela horária", () => {
+  const f = fixtures["synthetic-simple"];
+  const result = context.parseFaturaText(f.text);
+  assert.equal(result.simples, f.expected.simples);
+  assert.equal(result.tarifa, "simples");
+});
+
+test("Tabela tri-horária ambígua: não escolhe números à sorte", () => {
+  const f = fixtures["synthetic-tri-ambiguous"];
+  assert.equal(context.parseHourlyConsumptionTable(f.text), null);
+});
+
+test("PDF.js: recompõe texto pela posição x/y e mantém a ordem das colunas", async () => {
+  const start = html.indexOf("function extrairTextoPdf(page){");
+  const end = html.indexOf("async function processarFatura", start);
+  assert.ok(start >= 0 && end > start, "Função extrairTextoPdf encontrada");
+  vm.runInContext(html.slice(start, end), context);
+  const items = [
+    { str: "Total de consumos", width: 80, height: 10, transform: [1,0,0,10,10,100] },
+    { str: "kWh", width: 18, height: 10, transform: [1,0,0,10,95,100] },
+    { str: "56", width: 12, height: 10, transform: [1,0,0,10,120,100] },
+    { str: "24", width: 12, height: 10, transform: [1,0,0,10,145,100] },
+    { str: "60", width: 12, height: 10, transform: [1,0,0,10,170,100] },
+    { str: "Data", width: 20, height: 10, transform: [1,0,0,10,10,80] }
+  ];
+  const output = await context.extrairTextoPdf({ getTextContent: async () => ({ items }) });
+  assert.match(output, /Total de consumos kWh 56 24 60/);
+  assert.match(output, /Data/);
+  assert.ok(output.indexOf("Total de consumos") < output.indexOf("Data"));
+});
+
+test("Inicialização do leitor: não chama integrações Gemini nem funções inexistentes", () => {
+  assert.ok(html.includes("function setupWivoltaConfirmationGate("));
+  assert.ok(html.includes('DOMContentLoaded",()=>{setupWivoltaConfirmationGate();}'));
+  assert.ok(!html.includes("setupWivoltaGeminiPanel("));
+  assert.ok(!html.includes("initOptionalGeminiUi({localSummary:window.wivoltaLocalInvoiceSummary"));
+});
+
+test("Comparador: exclui campanhas sem validade, fonte ou preço-base sem desconto", () => {
+  assert.ok(html.includes('.eq("desconto_percentagem",0)'));
+  assert.ok(html.includes("o.validade_inicio&&o.validade_fim&&o.fonte_documental"));
+  assert.ok(html.includes("data.length<2"));
+});
+
+
+test("Gate de comparação: exige confirmação manual e condições de risco excluídas", () => {
+  const gateStart = html.indexOf("function createWivoltaConfirmationGate(");
+  const gateEnd = html.indexOf("let wivoltaConfirmationGate=null;", gateStart);
+  assert.ok(gateStart >= 0 && gateEnd > gateStart, "Gate de confirmação encontrado");
+  const values = {
+    "ocr-fornecedor": "Goldenergy",
+    "ocr-tarifa-social": "",
+    "ocr-fidelizacao": "",
+    "ocr-confirmar": ""
+  };
+  const checkbox = { checked: false };
+  const button = { disabled: false, setAttribute() {} };
+  const status = { textContent: "" };
+  const gateContext = vm.createContext({
+    window: {},
+    $: id => values[id] === undefined ? { value: "" } : { value: values[id] }
+  });
+  vm.runInContext(html.slice(gateStart, gateEnd), gateContext);
+  const gate = gateContext.createWivoltaConfirmationGate({
+    confirmCheckboxEl: checkbox,
+    compareButtonEl: button,
+    statusEl: status
+  });
+  assert.equal(gate.isComparisonAllowed(), false);
+  assert.equal(gate.canProceedToCompare(), false);
+
+  values["ocr-tarifa-social"] = "confirmada-nao";
+  values["ocr-fidelizacao"] = "confirmada-nao";
+  checkbox.checked = true;
+  assert.equal(gate.confirmManually(), true);
+  assert.equal(gate.isComparisonAllowed(), true);
+  assert.equal(gate.canProceedToCompare(), true);
+
+  values["ocr-tarifa-social"] = "sim";
+  assert.equal(gate.isComparisonAllowed(), false);
+  assert.equal(gate.canProceedToCompare(), false);
+  values["ocr-tarifa-social"] = "confirmada-nao";
+  values["ocr-fidelizacao"] = "sim";
+  assert.equal(gate.isComparisonAllowed(), false);
+  assert.equal(gate.canProceedToCompare(), false);
+});
+
+
+test("Goldenergy oficial: deteta Tarifa Social sem presumir ausência de fidelização", () => {
+  const start = html.indexOf("function detectarCondicoesContrato(text){");
+  const end = html.indexOf("function mostrarCampos", start);
+  assert.ok(start >= 0 && end > start, "Detetor de condições encontrado");
+  const detectorContext = vm.createContext({});
+  vm.runInContext(html.slice(start, end), detectorContext);
+  const detected = detectorContext.detectarCondicoesContrato([
+    "Encargo Tarifa Social (DL 104/2023, 17/11) medido",
+    "Encargo Tarifa Social (DL 104/2023, 17/11) estimado"
+  ].join("\\n"));
+  assert.equal(detected.tarifaSocial, true);
+  assert.equal(detected.fidelizacao, false);
+  const unknown = detectorContext.detectarCondicoesContrato("Condições específicas do serviço");
+  assert.equal(unknown.tarifaSocial, false);
+  assert.equal(unknown.fidelizacao, false);
+});
+
+
+test("Isolamento entre faturas: limpa imagens, texto, campos e autorização OpenAI", () => {
+  const start = html.indexOf("function resetInvoiceSession(){");
+  const end = html.indexOf("async function processarFatura", start);
+  assert.ok(start >= 0 && end > start, "Reset de sessão de fatura encontrado");
+  const values = new Map();
+  const ids = [
+    "ocr-fornecedor","ocr-titular","ocr-morada","ocr-nif","ocr-cpe","ocr-cui",
+    "ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias",
+    "ocr-ponta","ocr-gas","ocr-periodo-inicio","ocr-periodo-fim","ocr-total-fatura","ocr-preco-simples","ocr-preco-fora","ocr-preco-vazio","ocr-preco-cheias","ocr-preco-ponta","ocr-preco-gas","ocr-termo-eletricidade","ocr-termo-gas","ocr-iva-incluido","ocr-fim-desconto","ocr-fim-fidelizacao","ocr-fidelizacao-condicoes","ocr-anual-simples","ocr-anual-fora","ocr-anual-vazio","ocr-anual-cheias","ocr-anual-ponta","ocr-anual-gas","ocr-texto","ocr-tarifa-social","ocr-fidelizacao",
+    "ocr-confirmar","ocr-openai-consent","ocr-openai-consent-record","ocr-openai-status",
+    "ocr-openai-button","ocr-resultados","ocr-validacao"
+  ];
+  for (const id of ids) values.set(id, {
+    value: "DADO_ANTERIOR",
+    checked: true,
+    textContent: "Estado anterior",
+    disabled: true,
+    classList: { add(name) { this.added = name; } }
+  });
+  const resetContext = vm.createContext({
+    window: { wivoltaOcrImages: ["imagem-antiga"], wivoltaOcrText: "texto antigo" },
+    $: id => values.get(id) || null
+  });
+  vm.runInContext(html.slice(start, end), resetContext);
+  resetContext.resetInvoiceSession();
+  assert.deepEqual(Array.from(resetContext.window.wivoltaOcrImages), []);
+  assert.equal(resetContext.window.wivoltaOcrText, "");
+  for (const id of ["ocr-fornecedor","ocr-titular","ocr-morada","ocr-nif","ocr-cpe","ocr-cui",
+    "ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias",
+    "ocr-ponta","ocr-gas","ocr-periodo-inicio","ocr-periodo-fim","ocr-total-fatura","ocr-preco-simples","ocr-preco-fora","ocr-preco-vazio","ocr-preco-cheias","ocr-preco-ponta","ocr-preco-gas","ocr-termo-eletricidade","ocr-termo-gas","ocr-iva-incluido","ocr-fim-desconto","ocr-fim-fidelizacao","ocr-fidelizacao-condicoes","ocr-anual-simples","ocr-anual-fora","ocr-anual-vazio","ocr-anual-cheias","ocr-anual-ponta","ocr-anual-gas","ocr-texto"]) assert.equal(values.get(id).value, "");
+  assert.equal(values.get("ocr-tarifa-social").value, "");
+  assert.equal(values.get("ocr-fidelizacao").value, "");
+  assert.equal(values.get("ocr-confirmar").checked, false);
+  assert.equal(values.get("ocr-openai-consent").checked, false);
+  assert.match(values.get("ocr-openai-consent-record").textContent, /nova autorização para cada fatura/);
+  assert.equal(values.get("ocr-openai-button").disabled, false);
+  assert.equal(values.get("ocr-resultados").classList.added, "hidden");
+});
+
+test("Nova fatura e Limpar leitura chamam o reset integral da sessão", () => {
+  assert.match(html, /async function processarFatura\(event\)\{[\s\S]*?resetInvoiceSession\(\);/);
+  assert.match(html, /function limparLeitura\(\)\{\s*resetInvoiceSession\(\);/);
+});
+
+
+test("Leitura assíncrona antiga não pode substituir uma fatura mais recente", () => {
+  assert.match(html, /window\.wivoltaInvoiceSessionId=\(window\.wivoltaInvoiceSessionId\|\|0\)\+1/);
+  assert.match(html, /const sessionId=window\.wivoltaInvoiceSessionId/);
+  assert.match(html, /if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
+  assert.match(html, /catch\(imageError\)\{\s*if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
+  assert.match(html, /catch\(e\)\{\s*if\(worker\)await worker\.terminate\(\);\s*if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
+});
+
+
+test("Matriz completa de fixtures: todas as transcrições são processadas sem exceções", () => {
+  for (const fixture of fixtureFile.fixtures) {
+    assert.doesNotThrow(() => context.parseFaturaText(fixture.text), fixture.id);
+    const result = context.parseFaturaText(fixture.text);
+    if (fixture.supplier && fixture.supplier !== "Exemplo fictício" && fixture.text.toLowerCase().includes(fixture.supplier.toLowerCase())) {
+      assert.equal(result.fornecedor.toLowerCase(), fixture.supplier.toLowerCase(), fixture.id + ": fornecedor");
+    }
+    if (fixture.expected) {
+      for (const [field, expected] of Object.entries(fixture.expected)) {
+        if (expected !== "") assert.equal(result[field], expected, fixture.id + ": " + field);
+        else if (["simples","fora","vazio","cheias","ponta"].includes(field)) {
+          assert.equal(result[field], "", fixture.id + ": não inventar " + field);
+        }
+      }
+    }
+  }
+});
+
+test("Goldenergy: leitura oficial não soma leituras do contador com consumos faturados", () => {
+  const f = fixtures["goldenergy-tri-publico-2025"];
+  const result = context.parseFaturaText(f.text);
+  assert.deepEqual(
+    [result.vazio, result.ponta, result.cheias, result.simples],
+    ["102", "9", "90", ""]
+  );
+  assert.equal(result.tarifa, "tri-horário");
+});
+
+
+test("Galp PDF real anonimizado: usa 371 kWh da Comercialização e ignora 280 kWh/mês do histórico", () => {
+  const text = [
+    "Galp",
+    "Período de Faturação: 22 SET 2026 a 21 OUT 2026",
+    "Eletricidade CPE [REMOVIDO] Tarifa 6.9 kVA Social Simples Sem Ciclo",
+    "Comercialização",
+    "Potência Contratada 6,9kVA 0,25330000 €/dia",
+    "Energia Simples (medida) 200 kWh 0,10330000 €/kWh",
+    "Energia Simples (medida) 171 kWh 0,10330000 €/kWh",
+    "Tarifas de Acesso",
+    "Energia Simples (medida) 200 kWh 0,01390000 €/kWh",
+    "Energia Simples (medida) 171 kWh 0,01390000 €/kWh",
+    "Taxas e Impostos",
+    "ISPE 371 kWh 0,00000000 €/kWh",
+    "TOTAL 64,09€",
+    "O Consumo médio de eletricidade é de 280 kWh/mês",
+    "Informações de preço Energia Simples: 0,11720000 €/kWh"
+  ].join("\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.fornecedor, "Galp");
+  assert.equal(result.potencia, "6.9");
+  assert.equal(result.simples, "371");
+  assert.equal(result.fora, "");
+  assert.equal(result.vazio, "");
+});
+
+test("Ligação OpenAI → AutoSwitch: só transfere consumos anuais explícitos e preços sem IVA", () => {
+  const start = html.indexOf("function usarDadosConfirmadosNoAutoSwitch()");
+  const end = html.indexOf("function setupWivoltaConfirmationGate()", start);
+  assert.ok(start >= 0 && end > start, "Ponte de dados para AutoSwitch encontrada");
+  const bridge = html.slice(start, end);
+  for (const pair of [
+    'set("ocr-fornecedor","as-provider")',
+    'set("ocr-preco-simples","as-price")',
+    'set("ocr-preco-fora","as-price-out")',
+    'set("ocr-preco-vazio","as-price-empty")',
+    'set("ocr-preco-cheias","as-price-full")',
+    'set("ocr-preco-ponta","as-price-peak")',
+    'set("ocr-preco-gas","as-gas-price")',
+    'set("ocr-termo-eletricidade","as-term")',
+    'set("ocr-termo-gas","as-gas-term")',
+    'set("ocr-anual-simples","as-simple")',
+    'set("ocr-anual-gas","as-gas")'
+  ]) assert.ok(bridge.includes(pair), "Mapeamento em falta: " + pair);
+  assert.match(bridge, /if\(pricesWithoutVat\)/);
+  assert.match(bridge, /Consumos deste período não foram tratados como anuais/);
+  assert.match(bridge, /isInvoiceConfirmed\(\)/);
+});
+
+
+test("Contrato Ibelectra: 'Sem Fidelização' não é classificado como fidelização ativa", () => {
+  const start = html.indexOf("function detectarCondicoesContrato(text){");
+  const end = html.indexOf("function mostrarCampos", start);
+  assert.ok(start >= 0 && end > start, "Detetor de condições encontrado");
+  const detectorContext = vm.createContext({});
+  vm.runInContext(html.slice(start, end), detectorContext);
+  const detected = detectorContext.detectarCondicoesContrato([
+    "Tarifa Social",
+    "Per. Fidelização",
+    "Sem Fidelização"
+  ].join(" "));
+  assert.equal(detected.tarifaSocial, true);
+  assert.equal(detected.fidelizacao, false);
+  assert.equal(detectorContext.detectarCondicoesContrato("Fidelização por 12 meses").fidelizacao, true);
+});
