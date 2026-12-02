@@ -433,3 +433,20 @@ test("Ligação OpenAI → AutoSwitch: só transfere consumos anuais explícitos
   assert.match(bridge, /Consumos deste período não foram tratados como anuais/);
   assert.match(bridge, /isInvoiceConfirmed\(\)/);
 });
+
+
+test("Contrato Ibelectra: 'Sem Fidelização' não é classificado como fidelização ativa", () => {
+  const start = html.indexOf("function detectarCondicoesContrato(text){");
+  const end = html.indexOf("function mostrarCampos", start);
+  assert.ok(start >= 0 && end > start, "Detetor de condições encontrado");
+  const detectorContext = vm.createContext({});
+  vm.runInContext(updatedHtml.slice(start, end), detectorContext);
+  const detected = detectorContext.detectarCondicoesContrato([
+    "Tarifa Social",
+    "Per. Fidelização",
+    "Sem Fidelização"
+  ].join("\\n"));
+  assert.equal(detected.tarifaSocial, true);
+  assert.equal(detected.fidelizacao, false);
+  assert.equal(detectorContext.detectarCondicoesContrato("Fidelização por 12 meses").fidelizacao, true);
+});
