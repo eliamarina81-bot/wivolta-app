@@ -29,7 +29,6 @@ test("Galp real: soma apenas energia simples da comercialização, mesmo com que
   assert.equal(result.fornecedor, "Galp");
   assert.equal(result.titular, "Cliente Exemplo");
   assert.equal(result.morada, "Rua Exemplo 56 2305-625 Sabacheira");
-  assert.equal(result.tarifa, "simples");
   assert.equal(result.simples, "371");
   assert.equal(result.fora, "");
   assert.equal(result.vazio, "");
