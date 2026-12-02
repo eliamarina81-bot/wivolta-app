@@ -445,7 +445,7 @@ test("Contrato Ibelectra: 'Sem Fidelização' não é classificado como fideliza
     "Tarifa Social",
     "Per. Fidelização",
     "Sem Fidelização"
-  ].join(" ");
+  ].join(" "));
   assert.equal(detected.tarifaSocial, true);
   assert.equal(detected.fidelizacao, false);
   assert.equal(detectorContext.detectarCondicoesContrato("Fidelização por 12 meses").fidelizacao, true);
