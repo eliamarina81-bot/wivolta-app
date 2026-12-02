@@ -303,7 +303,7 @@ test("Goldenergy oficial: deteta Tarifa Social sem presumir ausência de fideliz
 });
 
 
-test("Isolamento entre faturas: limpa imagens, texto, campos e autorização Groq", () => {
+test("Isolamento entre faturas: limpa imagens, texto, campos e autorização OpenAI", () => {
   const start = html.indexOf("function resetInvoiceSession(){");
   const end = html.indexOf("async function processarFatura", start);
   assert.ok(start >= 0 && end > start, "Reset de sessão de fatura encontrado");
@@ -311,9 +311,9 @@ test("Isolamento entre faturas: limpa imagens, texto, campos e autorização Gro
   const ids = [
     "ocr-fornecedor","ocr-titular","ocr-morada","ocr-nif","ocr-cpe","ocr-cui",
     "ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias",
-    "ocr-ponta","ocr-gas","ocr-texto","ocr-tarifa-social","ocr-fidelizacao",
-    "ocr-confirmar","ocr-groq-consent","ocr-groq-consent-record","ocr-groq-status",
-    "ocr-groq-button","ocr-resultados","ocr-validacao"
+    "ocr-ponta","ocr-gas","ocr-periodo-inicio","ocr-periodo-fim","ocr-total-fatura","ocr-preco-simples","ocr-preco-fora","ocr-preco-vazio","ocr-preco-cheias","ocr-preco-ponta","ocr-preco-gas","ocr-termo-eletricidade","ocr-termo-gas","ocr-iva-incluido","ocr-fim-desconto","ocr-fim-fidelizacao","ocr-fidelizacao-condicoes","ocr-anual-simples","ocr-anual-fora","ocr-anual-vazio","ocr-anual-cheias","ocr-anual-ponta","ocr-anual-gas","ocr-texto","ocr-tarifa-social","ocr-fidelizacao",
+    "ocr-confirmar","ocr-openai-consent","ocr-openai-consent-record","ocr-openai-status",
+    "ocr-openai-button","ocr-resultados","ocr-validacao"
   ];
   for (const id of ids) values.set(id, {
     value: "DADO_ANTERIOR",
@@ -332,13 +332,13 @@ test("Isolamento entre faturas: limpa imagens, texto, campos e autorização Gro
   assert.equal(resetContext.window.wivoltaOcrText, "");
   for (const id of ["ocr-fornecedor","ocr-titular","ocr-morada","ocr-nif","ocr-cpe","ocr-cui",
     "ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias",
-    "ocr-ponta","ocr-gas","ocr-texto"]) assert.equal(values.get(id).value, "");
+    "ocr-ponta","ocr-gas","ocr-periodo-inicio","ocr-periodo-fim","ocr-total-fatura","ocr-preco-simples","ocr-preco-fora","ocr-preco-vazio","ocr-preco-cheias","ocr-preco-ponta","ocr-preco-gas","ocr-termo-eletricidade","ocr-termo-gas","ocr-iva-incluido","ocr-fim-desconto","ocr-fim-fidelizacao","ocr-fidelizacao-condicoes","ocr-anual-simples","ocr-anual-fora","ocr-anual-vazio","ocr-anual-cheias","ocr-anual-ponta","ocr-anual-gas","ocr-texto"]) assert.equal(values.get(id).value, "");
   assert.equal(values.get("ocr-tarifa-social").value, "");
   assert.equal(values.get("ocr-fidelizacao").value, "");
   assert.equal(values.get("ocr-confirmar").checked, false);
-  assert.equal(values.get("ocr-groq-consent").checked, false);
-  assert.match(values.get("ocr-groq-consent-record").textContent, /nova autorização para cada fatura/);
-  assert.equal(values.get("ocr-groq-button").disabled, false);
+  assert.equal(values.get("ocr-openai-consent").checked, false);
+  assert.match(values.get("ocr-openai-consent-record").textContent, /nova autorização para cada fatura/);
+  assert.equal(values.get("ocr-openai-button").disabled, false);
   assert.equal(values.get("ocr-resultados").classList.added, "hidden");
 });
 
