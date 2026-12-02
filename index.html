@@ -589,53 +589,6 @@ function shouldOfferSecondaryOpenAIReading(localSummary={}){
  const missingCore=!hasConsumption||!localSummary.ciclo_horario||!localSummary.fornecedor;
  return Boolean(hasWarnings||missingCore);
 }
-function normalizeComparableNumber(value){
- if(typeof value==="number"&&Number.isFinite(value))return Number(value.toFixed(3));
- if(typeof value==="string"&&value.trim()!==""){
-  const cleaned=Number(value.replace(",",".").replace(/[^0-9.-]/g,""));
-  if(Number.isFinite(cleaned))return Number(cleaned.toFixed(3));
- }
- return null;
-}
-function normalizeComparableText(value){
- if(typeof value!=="string")return null;
- const normalized=value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
- return normalized||null;
-}
-function compareField(key,label,localRaw,OpenAIRaw,kind="text"){
- const local=kind==="number"?normalizeComparableNumber(localRaw):normalizeComparableText(localRaw);
- const OpenAI=kind==="number"?normalizeComparableNumber(OpenAIRaw):normalizeComparableText(OpenAIRaw);
- const hasLocal=local!==null,hasOpenAI=OpenAI!==null;
- let status="missing_both",suggestedValue=null;
- if(hasLocal&&hasOpenAI)status=(kind==="number"?Math.abs(local-OpenAI)<=.001:local===OpenAI)?"match":"mismatch";
- else if(hasLocal)status="only_local";
- else if(hasOpenAI)status="only_OpenAI";
- if(status==="match"||status==="only_local")suggestedValue=localRaw;
- const message=status==="match"?"Coincide nas duas leituras; confirme manualmente.":status==="mismatch"?"Divergência entre as leituras; escolha e confirme manualmente.":status==="only_local"?"Só existe na leitura local; confirme na fatura.":status==="only_OpenAI"?"Só foi sugerido pelo OpenAI; reveja na fatura.":"Sem valor nas duas leituras; preencha manualmente.";
- return {key,label,kind,localValue:localRaw??null,OpenAIValue:OpenAIRaw??null,status,suggestedValue,requiresManualReview:true,message};
-}
-,OpenAIExtracted={}){
- const l=localSummary.consumo_kwh||{},g=OpenAIExtracted.consumo_kwh||{};
- const specs=[
-  ["fornecedor","Fornecedor",localSummary.fornecedor,OpenAIExtracted.fornecedor,"text"],
-  ["potencia_kva","Potência contratada (kVA)",localSummary.potencia_kva,OpenAIExtracted.potencia_kva,"number"],
-  ["ciclo_horario","Ciclo horário",localSummary.ciclo_horario,OpenAIExtracted.ciclo_horario,"text"],
-  ["consumo_simples_total","Consumo simples (kWh)",l.simples_total,g.simples_total,"number"],
-  ["consumo_vazio","Consumo vazio (kWh)",l.vazio,g.vazio,"number"],
-  ["consumo_fora_de_vazio","Consumo fora de vazio (kWh)",l.fora_de_vazio,g.fora_de_vazio,"number"],
-  ["consumo_ponta","Consumo ponta (kWh)",l.ponta,g.ponta,"number"],
-  ["consumo_cheias","Consumo cheias (kWh)",l.cheias,g.cheias,"number"],
-  ["total_fatura_eur","Total da fatura (€)",localSummary.total_fatura_eur,OpenAIExtracted.total_fatura_eur,"number"]
- ];
- const fields={};const divergences=[];const reviewNotes=[];
- for(const [key,label,lv,gv,kind] of specs){
-  const field=compareField(key,label,lv,gv,kind);fields[key]=field;
-  if(field.status==="mismatch")divergences.push(field);
-  if(field.status!=="match")reviewNotes.push(label+": "+field.message);
- }
- const notes=Array.isArray(OpenAIExtracted.observacoes_incerteza)?OpenAIExtracted.observacoes_incerteza.filter(x=>typeof x==="string"&&x.trim()):[];
- return {requiresManualConfirmation:true,canCompare:false,hasDivergences:divergences.length>0,divergenceCount:divergences.length,divergences,reviewNotes:[...reviewNotes,...notes],fields};
-}
 function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,statusEl,onStateChange}={}){
  let needsConfirmation=true,confirmedSnapshot=null;
  const readSnapshot=()=>({
