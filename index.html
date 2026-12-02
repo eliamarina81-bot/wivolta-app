@@ -706,37 +706,6 @@ function setupWivoltaConfirmationGate(){
   field.addEventListener("change",()=>{wivoltaConfirmationGate.invalidateOnDataChange();syncBridgeButton();});
  });syncBridgeButton();
 }
-){
- const panel=$("wivolta-OpenAI-opt-panel"),checkbox=$("wivolta-OpenAI-consent-checkbox"),button=$("wivolta-btn-pedir-OpenAI"),statusEl=$("wivolta-OpenAI-status"),results=$("wivolta-OpenAI-results");
- if(!panel||!checkbox||!button||!statusEl)return;
- window.wivoltaComparisonAllowed=false;
- window.wivoltaOpenAISecondaryResult=null;
- const shouldShow=false;
- panel.style.display=shouldShow?"block":"none";
- checkbox.checked=false;button.disabled=true;statusEl.textContent="";
- if(results){results.style.display="none";results.replaceChildren();}
- checkbox.onchange=()=>{button.disabled=!checkbox.checked;if(!checkbox.checked)statusEl.textContent="Autorização OpenAI retirada. A leitura local continua disponível.";else statusEl.textContent="";};
- button.onclick=async()=>{
-  if(!checkbox.checked){button.disabled=true;statusEl.textContent="É necessária autorização explícita para enviar o texto ao OpenAI.";return;}
-  if(!shouldShow){statusEl.textContent="A segunda leitura não é necessária.";return;}
-  if(!String(extractedText||"").trim()){statusEl.textContent="Não existe texto extraído para enviar. Confirma os campos manualmente.";return;}
-  button.disabled=true;statusEl.textContent="A consultar a segunda leitura opcional em texto…";
-  try{
-   const filtered=typeof anonymizeInvoiceText==="function"?anonymizeInvoiceText(extractedText):String(extractedText);
-   if(!filtered.trim())throw new Error("O texto filtrado não contém dados técnicos suficientes.");
-   const response=await fetch("/api/ler-fatura-OpenAI",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},body:JSON.stringify({consent:true,OpenAIConsent:true,text:filtered,localWarnings:Array.isArray(localSummary.warnings)?localSummary.warnings:[]})});
-   const payload=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(payload.error||"Falha na segunda leitura opcional.");
-   const extracted=payload.extracted||{};
-   const comparison=compareLocalAndOpenAIReadings(localSummary,extracted);
-   if(results){results.style.display="block";renderOpenAIComparison(results,comparison);}
-   window.wivoltaOpenAISecondaryResult={localPreserved:localSummary,OpenAIExtracted:extracted,comparison,requiresManualConfirmation:true,canCompare:false};
-   window.wivoltaComparisonAllowed=false;
-   if(wivoltaConfirmationGate)wivoltaConfirmationGate.resetForNewInvoice();
-   statusEl.textContent="Segunda leitura concluída. Os resultados estão separados lado a lado; nenhum valor foi aplicado. Confirma tudo manualmente.";
-  }catch(err){statusEl.textContent=err?.message||"Não foi possível obter a segunda leitura.";button.disabled=!checkbox.checked;}
- };
-}
 function extrairTextoPdf(page){
  return page.getTextContent().then(content=>{
   const items=(content.items||[]).map(item=>{
