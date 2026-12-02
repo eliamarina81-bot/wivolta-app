@@ -216,20 +216,11 @@ footer{background:var(--white)!important;border-color:var(--line)!important}
         <section id="fatura-card" class="card card-highlight"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="font-size:24px">⚡</span><div><h2 style="margin:0">Leitor de Faturas — Eletricidade e Gás</h2><p class="subtitle" style="margin:0">Leitura inicial no próprio dispositivo. Identifica campos de eletricidade e gás; confirme sempre os valores detetados.</p></div></div><div class="upload-box" style="position:relative;overflow:hidden"><input type="file" id="fatura-input" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" aria-label="Selecionar fatura PDF ou imagem" onchange="processarFatura(event)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.01;cursor:pointer;z-index:2"><div style="pointer-events:none"><div style="font-size:28px;margin-bottom:6px">📄</div><p style="font-size:14px;font-weight:600;color:#1e293b">Selecionar fatura PDF ou imagem</p><p style="font-size:12px;color:#64748b;margin-top:4px">Toque nesta área para escolher a fatura PDF ou imagem · até 5 páginas de PDF</p></div></div><p id="ocr-status" class="status-banner" style="display:none"></p><div id="ocr-resultados" class="hidden" style="margin-top:16px"><h3 style="margin-bottom:10px">Dados detetados — confirme antes de usar</h3><div class="ocr-grid"><div class="ocr-field"><label for="ocr-fornecedor">Comercializador</label><input id="ocr-fornecedor" type="text"></div><div class="ocr-field"><label for="ocr-titular">Titular do contrato</label><input id="ocr-titular" type="text"></div><div class="ocr-field"><label for="ocr-morada">Morada de fornecimento</label><input id="ocr-morada" type="text"></div><div class="ocr-field"><label for="ocr-nif">NIF/NIPC</label><input id="ocr-nif" type="text"></div><div class="ocr-field"><label for="ocr-cpe">CPE (eletricidade)</label><input id="ocr-cpe" type="text"></div><div class="ocr-field"><label for="ocr-cui">CUI (gás)</label><input id="ocr-cui" type="text"></div><div class="ocr-field"><label for="ocr-potencia">Potência contratada (kVA)</label><input id="ocr-potencia" type="text"></div><div class="ocr-field"><label for="ocr-tarifa">Tarifário</label><input id="ocr-tarifa" type="text"></div><div class="ocr-field"><label for="ocr-simples">Consumo simples (kWh)</label><input id="ocr-simples" type="text"></div><div class="ocr-field"><label for="ocr-fora">Fora de vazio (kWh)</label><input id="ocr-fora" type="text"></div><div class="ocr-field"><label for="ocr-vazio">Vazio (kWh)</label><input id="ocr-vazio" type="text"></div><div class="ocr-field"><label for="ocr-cheias">Cheias (kWh)</label><input id="ocr-cheias" type="text"></div><div class="ocr-field"><label for="ocr-ponta">Ponta (kWh)</label><input id="ocr-ponta" type="text"></div><div class="ocr-field"><label for="ocr-gas">Consumo de gás na fatura (kWh, se indicado)</label><input id="ocr-gas" type="text"></div><div class="ocr-field"><label for="ocr-periodo-inicio">Início do período faturado</label><input id="ocr-periodo-inicio" type="text" placeholder="AAAA-MM-DD"></div><div class="ocr-field"><label for="ocr-periodo-fim">Fim do período faturado</label><input id="ocr-periodo-fim" type="text" placeholder="AAAA-MM-DD"></div><div class="ocr-field"><label for="ocr-total-fatura">Total da fatura (€)</label><input id="ocr-total-fatura" type="text"></div><div class="ocr-field"><label for="ocr-preco-simples">Preço energia simples (€/kWh)</label><input id="ocr-preco-simples" type="text"></div><div class="ocr-field"><label for="ocr-preco-fora">Preço fora de vazio (€/kWh)</label><input id="ocr-preco-fora" type="text"></div><div class="ocr-field"><label for="ocr-preco-vazio">Preço vazio (€/kWh)</label><input id="ocr-preco-vazio" type="text"></div><div class="ocr-field"><label for="ocr-preco-cheias">Preço cheias (€/kWh)</label><input id="ocr-preco-cheias" type="text"></div><div class="ocr-field"><label for="ocr-preco-ponta">Preço ponta (€/kWh)</label><input id="ocr-preco-ponta" type="text"></div><div class="ocr-field"><label for="ocr-preco-gas">Preço gás (€/kWh)</label><input id="ocr-preco-gas" type="text"></div><div class="ocr-field"><label for="ocr-termo-eletricidade">Termo fixo eletricidade (€/dia)</label><input id="ocr-termo-eletricidade" type="text"></div><div class="ocr-field"><label for="ocr-termo-gas">Termo fixo gás (€/dia)</label><input id="ocr-termo-gas" type="text"></div><div class="ocr-field"><label for="ocr-iva-incluido">Preços incluem IVA?</label><input id="ocr-iva-incluido" type="text" placeholder="Sim / Não / Por confirmar"></div><div class="ocr-field"><label for="ocr-fim-desconto">Fim de desconto (data explícita)</label><input id="ocr-fim-desconto" type="text" placeholder="AAAA-MM-DD"></div><div class="ocr-field"><label for="ocr-fim-fidelizacao">Fim de fidelização (data explícita)</label><input id="ocr-fim-fidelizacao" type="text" placeholder="AAAA-MM-DD"></div><div class="ocr-field"><label for="ocr-fidelizacao-condicoes">Condições de fidelização / saída</label><input id="ocr-fidelizacao-condicoes" type="text"></div><div class="ocr-field"><label for="ocr-anual-simples">Consumo simples — últimos 12 meses (kWh)</label><input id="ocr-anual-simples" type="text"></div><div class="ocr-field"><label for="ocr-anual-fora">Consumo fora de vazio — últimos 12 meses (kWh)</label><input id="ocr-anual-fora" type="text"></div><div class="ocr-field"><label for="ocr-anual-vazio">Consumo vazio — últimos 12 meses (kWh)</label><input id="ocr-anual-vazio" type="text"></div><div class="ocr-field"><label for="ocr-anual-cheias">Consumo cheias — últimos 12 meses (kWh)</label><input id="ocr-anual-cheias" type="text"></div><div class="ocr-field"><label for="ocr-anual-ponta">Consumo ponta — últimos 12 meses (kWh)</label><input id="ocr-anual-ponta" type="text"></div><div class="ocr-field"><label for="ocr-anual-gas">Consumo anual de gás — últimos 12 meses (kWh)</label><input id="ocr-anual-gas" type="text"></div></div><p id="ocr-validacao" style="font-size:12px;color:#64748b;margin-top:10px" aria-live="polite"></p><div class="ocr-grid" style="margin-top:12px"><div class="ocr-field"><label for="ocr-tarifa-social">Tarifa Social de Energia</label><select id="ocr-tarifa-social"><option value="">Por confirmar</option><option value="confirmada-nao">Confirmei: não tenho Tarifa Social</option><option value="sim">Sim / suspeita — requer análise manual</option></select></div><div class="ocr-field"><label for="ocr-fidelizacao">Fidelização ou penalização por saída</label><select id="ocr-fidelizacao"><option value="">Por confirmar</option><option value="confirmada-nao">Confirmei: não existe fidelização/penalização</option><option value="sim">Existe / não consegui excluir — requer análise manual</option></select></div></div><p style="font-size:12px;color:#92400e;margin:8px 0">A comparação fica bloqueada enquanto estas duas condições estiverem por confirmar ou se existir Tarifa Social, fidelização ou penalização por analisar. A Wivolta não presume que estas condições não existem.</p><label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:600;margin-top:12px"><input id="ocr-confirmar" type="checkbox" style="margin-top:3px"> Confirmei e corrigi, se necessário, os dados extraídos desta fatura. Só depois desta confirmação posso avançar para a comparação.</label><button id="ocr-usar-autoswitch" type="button" disabled onclick="usarDadosConfirmadosNoAutoSwitch()" style="margin-top:12px;padding:12px 14px;border:0;border-radius:10px;background:#76518d;color:white;font-weight:700;width:100%;opacity:.65">Usar dados confirmados no AutoSwitch</button><p id="ocr-autoswitch-status" role="status" style="font-size:12px;color:#64748b;margin-top:8px">Confirme os campos da fatura para os poder transferir para o registo do contrato.</p><div style="margin-top:14px;padding:12px;border:1px solid #d1d5db;border-radius:10px;background:#fff">
 <p style="font-size:13px;color:#334155;margin-bottom:8px"><strong>Alternativa de análise IA — OpenAI</strong><br>A análise é feita pela OpenAI e exige uma autorização própria. O texto filtrado e imagens das páginas da fatura podem ser enviados à OpenAI para interpretação visual. As imagens podem mostrar dados pessoais (por exemplo, nome, morada, NIF ou códigos de instalação); não são totalmente anonimizadas. A utilização é opcional e pode continuar apenas com a leitura local.</p>
 <p style="font-size:12px;color:#475569;margin-bottom:8px">Prestador: OpenAI Consulte os <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener">termos de privacidade da OpenAI</a> e a <a href="https://help.openai.com/" target="_blank" rel="noopener">informação sobre limites de utilização</a>.</p>
-<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:500"><input id="ocr-groq-consent" type="checkbox" style="margin-top:3px"> Autorizo especificamente o envio do texto filtrado e de imagens das páginas da minha fatura à OpenAI, para análise de consumos e tarifas. Compreendo que as imagens podem conter dados pessoais e posso continuar sem esta análise ou retirar a autorização desmarcando esta opção.</label>
-<p id="ocr-groq-consent-record" style="font-size:11px;color:#64748b;margin-top:7px" aria-live="polite">Não existe autorização ativa para a OpenAI. O registo fica apenas neste dispositivo/navegador.</p>
-<button id="ocr-groq-button" type="button" onclick="analisarComOpenAI()" style="margin-top:10px;padding:11px 14px;border:0;border-radius:8px;background:#20231f;color:white;font-weight:700;width:100%">✨ Analisar consumos com OpenAI</button>
-<p id="ocr-groq-status" style="font-size:12px;color:#475569;margin-top:8px" aria-live="polite">A leitura local continua disponível sem autorizar o envio à OpenAI.</p>
-</div></div><details style="margin-top:12px"><summary>Texto reconhecido (para conferência)</summary><textarea id="ocr-texto" rows="8" style="width:100%;margin-top:8px"></textarea><div id="wivolta-gemini-opt-panel" style="display:none;margin-top:12px;padding:12px;border:1px solid #d1d5db;border-radius:8px">
-<p style="margin:0 0 8px">A leitura local encontrou avisos ou campos por confirmar. Podes pedir uma segunda leitura em texto com o Gemini. Não são enviadas imagens nem CPE/CUI; os dados pessoais identificáveis são filtrados antes do envio.</p>
-<label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;cursor:pointer">
-<input type="checkbox" id="wivolta-gemini-consent-checkbox">
-<span>Autorizo explicitamente o envio do texto filtrado da fatura para a segunda leitura opcional no Gemini. Esta autorização é independente de qualquer outra ferramenta. Posso continuar sem esta análise.</span>
-</label>
-<button type="button" id="wivolta-btn-pedir-gemini" disabled style="padding:11px 14px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:700">Pedir segunda leitura ao Gemini</button>
-<div id="wivolta-gemini-status" role="status" aria-live="polite" style="margin-top:8px;font-size:.92em"></div>
-<div id="wivolta-gemini-results" style="display:none;margin-top:10px"></div>
-</div></details><p style="font-size:12px;color:#64748b;margin-top:10px">A leitura automática é assistida e pode conter erros. Confirme manualmente valores, códigos e períodos na fatura. No gás, esta versão só identifica consumos expressos em kWh; não converte m³ automaticamente. A leitura local não envia a fatura. A análise visual opcional por IA só envia texto filtrado e imagens à OpenAI após consentimento explícito. A Wivolta não executa mudanças de contrato automaticamente.</p><button type="button" onclick="limparLeitura()" style="margin-top:10px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff">Limpar leitura</button></div></section>
+<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:500"><input id="ocr-openai-consent" type="checkbox" style="margin-top:3px"> Autorizo especificamente o envio do texto filtrado e de imagens das páginas da minha fatura à OpenAI, para análise de consumos e tarifas. Compreendo que as imagens podem conter dados pessoais e posso continuar sem esta análise ou retirar a autorização desmarcando esta opção.</label>
+<p id="ocr-openai-consent-record" style="font-size:11px;color:#64748b;margin-top:7px" aria-live="polite">Não existe autorização ativa para a OpenAI. O registo fica apenas neste dispositivo/navegador.</p>
+<button id="ocr-openai-button" type="button" onclick="analisarComOpenAI()" style="margin-top:10px;padding:11px 14px;border:0;border-radius:8px;background:#20231f;color:white;font-weight:700;width:100%">✨ Analisar consumos com OpenAI</button>
+<p id="ocr-openai-status" style="font-size:12px;color:#475569;margin-top:8px" aria-live="polite">A leitura local continua disponível sem autorizar o envio à OpenAI.</p>
+</div></div><details style="margin-top:12px"><summary>Texto reconhecido (para conferência)</summary><textarea id="ocr-texto" rows="8" style="width:100%;margin-top:8px"></textarea></details><p style="font-size:12px;color:#64748b;margin-top:10px">A leitura automática é assistida e pode conter erros. Confirme manualmente valores, códigos e períodos na fatura. No gás, esta versão só identifica consumos expressos em kWh; não converte m³ automaticamente. A leitura local não envia a fatura. A análise visual opcional por IA só envia texto filtrado e imagens à OpenAI após consentimento explícito. A Wivolta não executa mudanças de contrato automaticamente.</p><button type="button" onclick="limparLeitura()" style="margin-top:10px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff">Limpar leitura</button></div></section>
 
         <!-- 2. Análise de ofertas -->
         <section id="simulador" class="card"><h2>Vamos encontrar uma opção adequada ao teu consumo</h2><p class="subtitle">A consulta automática está limitada às ofertas residenciais com preços-base e validade documental confirmada. As empresas e os casos com descontos condicionados são analisados manualmente. Não é uma adesão automática.</p><div class="ocr-grid"><div class="ocr-field"><label for="of-segmento">Tipo de cliente</label><select id="of-segmento"><option value="residencial">Particular</option><option value="empresarial">Empresa</option></select></div><div class="ocr-field"><label for="of-consumo">Consumo anual (kWh)</label><input id="of-consumo" type="number" min="0" placeholder="Indique o consumo dos últimos 12 meses"></div><div class="ocr-field"><label for="of-potencia">Potência contratada (kVA)</label><select id="of-potencia"><option value="1.15">1,15</option><option value="2.3">2,30</option><option value="3.45">3,45</option><option value="4.6">4,60</option><option value="5.75">5,75</option><option value="6.9" selected>6,90</option><option value="10.35">10,35</option><option value="13.8">13,80</option><option value="17.25">17,25</option><option value="20.7">20,70</option></select></div><div class="ocr-field"><label for="of-ciclo">Ciclo horário</label><select id="of-ciclo"><option value="simples">Simples</option><option value="bi-horario">Bi-horário</option><option value="tri-horario">Tri-horário — análise manual</option></select></div><div class="ocr-field" id="of-vazio-wrap" style="display:none"><label for="of-vazio">Consumo em vazio (%)</label><input id="of-vazio" type="number" min="0" max="100" step="1" placeholder="Indique a percentagem real (0–100)"></div></div><button id="of-comparar" type="button" class="btn-primary" style="margin-top:12px;background:#0d9488">Ver ofertas para o meu consumo</button><div id="of-resultados" style="margin-top:16px" aria-live="polite"></div><p style="font-size:12px;color:#64748b;margin-top:12px">Valores sem IVA. Os descontos dependem das condições indicadas em cada campanha. O custo de serviços opcionais não está incluído. Estimativa de energia + termo fixo; não inclui impostos, taxas ou outros encargos. Confirme sempre a proposta contratual.</p></section>
@@ -570,7 +561,7 @@ function parseFaturaText(text){
 function detectarCondicoesContrato(text){const source=String(text||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return {tarifaSocial:/tarifa\s+social|encargo\s+tarifa\s+social/.test(source),fidelizacao:/fidelizacao|permanencia|penalizacao\s+por\s+(?:saida|cancelamento)/.test(source)};}
 function mostrarCampos(d,text){if(wivoltaConfirmationGate)wivoltaConfirmationGate.resetForNewInvoice();const conditions=detectarCondicoesContrato(text);$("ocr-tarifa-social").value=conditions.tarifaSocial?"sim":"";$("ocr-fidelizacao").value=conditions.fidelizacao?"sim":"";window.wivoltaLocalInvoiceSummary=getWivoltaLocalSummary(d);const keys={fornecedor:"ocr-fornecedor",titular:"ocr-titular",morada:"ocr-morada",nif:"ocr-nif",cpe:"ocr-cpe",cui:"ocr-cui",potencia:"ocr-potencia",tarifa:"ocr-tarifa",simples:"ocr-simples",fora:"ocr-fora",vazio:"ocr-vazio",cheias:"ocr-cheias",ponta:"ocr-ponta",gas:"ocr-gas"};for(const [k,id] of Object.entries(keys))$(id).value=d[k]||"";const status=[];if(d.nif)status.push("NIF/NIPC: "+(d.validacao.nif?"checksum OK":"checksum inválido"));if(d.cpe)status.push("CPE: "+(d.validacao.cpe?"estrutura OK":"estrutura inválida"));if(d.cui)status.push("CUI: "+(d.validacao.cui?"estrutura OK":"estrutura inválida"));const warningText=Array.isArray(d.warnings)&&d.warnings.length?" Avisos de leitura: "+d.warnings.join(" "):"";$("ocr-validacao").textContent=(status.length?status.join(" · ")+" (CPE/CUI sem validação de dígitos de controlo)":"Não foram detetados códigos para validar.")+warningText;$("ocr-texto").value=text;$("ocr-resultados").classList.remove("hidden");}
 document.addEventListener("DOMContentLoaded",()=>{setupWivoltaConfirmationGate();});
-function shouldOfferSecondaryGeminiReading(localSummary={}){
+function shouldOfferSecondaryOpenAIReading(localSummary={}){
  const hasWarnings=Array.isArray(localSummary.warnings)&&localSummary.warnings.length>0;
  const missingCore=localSummary.consumoKwh===null||localSummary.consumoKwh===undefined||!localSummary.ciclo||!localSummary.fornecedor;
  return Boolean(hasWarnings||missingCore);
@@ -591,7 +582,7 @@ function getWivoltaLocalSummary(d){
   warnings:Array.isArray(d.warnings)?d.warnings:[]
  };
 }
-function shouldOfferSecondaryGeminiReading(localSummary={}){
+function shouldOfferSecondaryOpenAIReading(localSummary={}){
  const hasWarnings=Array.isArray(localSummary.warnings)&&localSummary.warnings.length>0;
  const c=localSummary.consumo_kwh||{};
  const hasConsumption=[c.simples_total,c.vazio,c.fora_de_vazio,c.ponta,c.cheias].some(v=>v!==null&&v!==undefined&&String(v).trim()!=="");
@@ -611,30 +602,30 @@ function normalizeComparableText(value){
  const normalized=value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
  return normalized||null;
 }
-function compareField(key,label,localRaw,geminiRaw,kind="text"){
+function compareField(key,label,localRaw,OpenAIRaw,kind="text"){
  const local=kind==="number"?normalizeComparableNumber(localRaw):normalizeComparableText(localRaw);
- const gemini=kind==="number"?normalizeComparableNumber(geminiRaw):normalizeComparableText(geminiRaw);
- const hasLocal=local!==null,hasGemini=gemini!==null;
+ const OpenAI=kind==="number"?normalizeComparableNumber(OpenAIRaw):normalizeComparableText(OpenAIRaw);
+ const hasLocal=local!==null,hasOpenAI=OpenAI!==null;
  let status="missing_both",suggestedValue=null;
- if(hasLocal&&hasGemini)status=(kind==="number"?Math.abs(local-gemini)<=.001:local===gemini)?"match":"mismatch";
+ if(hasLocal&&hasOpenAI)status=(kind==="number"?Math.abs(local-OpenAI)<=.001:local===OpenAI)?"match":"mismatch";
  else if(hasLocal)status="only_local";
- else if(hasGemini)status="only_gemini";
+ else if(hasOpenAI)status="only_OpenAI";
  if(status==="match"||status==="only_local")suggestedValue=localRaw;
- const message=status==="match"?"Coincide nas duas leituras; confirme manualmente.":status==="mismatch"?"Divergência entre as leituras; escolha e confirme manualmente.":status==="only_local"?"Só existe na leitura local; confirme na fatura.":status==="only_gemini"?"Só foi sugerido pelo Gemini; reveja na fatura.":"Sem valor nas duas leituras; preencha manualmente.";
- return {key,label,kind,localValue:localRaw??null,geminiValue:geminiRaw??null,status,suggestedValue,requiresManualReview:true,message};
+ const message=status==="match"?"Coincide nas duas leituras; confirme manualmente.":status==="mismatch"?"Divergência entre as leituras; escolha e confirme manualmente.":status==="only_local"?"Só existe na leitura local; confirme na fatura.":status==="only_OpenAI"?"Só foi sugerido pelo OpenAI; reveja na fatura.":"Sem valor nas duas leituras; preencha manualmente.";
+ return {key,label,kind,localValue:localRaw??null,OpenAIValue:OpenAIRaw??null,status,suggestedValue,requiresManualReview:true,message};
 }
-function compareLocalAndGeminiReadings(localSummary={},geminiExtracted={}){
- const l=localSummary.consumo_kwh||{},g=geminiExtracted.consumo_kwh||{};
+,OpenAIExtracted={}){
+ const l=localSummary.consumo_kwh||{},g=OpenAIExtracted.consumo_kwh||{};
  const specs=[
-  ["fornecedor","Fornecedor",localSummary.fornecedor,geminiExtracted.fornecedor,"text"],
-  ["potencia_kva","Potência contratada (kVA)",localSummary.potencia_kva,geminiExtracted.potencia_kva,"number"],
-  ["ciclo_horario","Ciclo horário",localSummary.ciclo_horario,geminiExtracted.ciclo_horario,"text"],
+  ["fornecedor","Fornecedor",localSummary.fornecedor,OpenAIExtracted.fornecedor,"text"],
+  ["potencia_kva","Potência contratada (kVA)",localSummary.potencia_kva,OpenAIExtracted.potencia_kva,"number"],
+  ["ciclo_horario","Ciclo horário",localSummary.ciclo_horario,OpenAIExtracted.ciclo_horario,"text"],
   ["consumo_simples_total","Consumo simples (kWh)",l.simples_total,g.simples_total,"number"],
   ["consumo_vazio","Consumo vazio (kWh)",l.vazio,g.vazio,"number"],
   ["consumo_fora_de_vazio","Consumo fora de vazio (kWh)",l.fora_de_vazio,g.fora_de_vazio,"number"],
   ["consumo_ponta","Consumo ponta (kWh)",l.ponta,g.ponta,"number"],
   ["consumo_cheias","Consumo cheias (kWh)",l.cheias,g.cheias,"number"],
-  ["total_fatura_eur","Total da fatura (€)",localSummary.total_fatura_eur,geminiExtracted.total_fatura_eur,"number"]
+  ["total_fatura_eur","Total da fatura (€)",localSummary.total_fatura_eur,OpenAIExtracted.total_fatura_eur,"number"]
  ];
  const fields={};const divergences=[];const reviewNotes=[];
  for(const [key,label,lv,gv,kind] of specs){
@@ -642,26 +633,8 @@ function compareLocalAndGeminiReadings(localSummary={},geminiExtracted={}){
   if(field.status==="mismatch")divergences.push(field);
   if(field.status!=="match")reviewNotes.push(label+": "+field.message);
  }
- const notes=Array.isArray(geminiExtracted.observacoes_incerteza)?geminiExtracted.observacoes_incerteza.filter(x=>typeof x==="string"&&x.trim()):[];
+ const notes=Array.isArray(OpenAIExtracted.observacoes_incerteza)?OpenAIExtracted.observacoes_incerteza.filter(x=>typeof x==="string"&&x.trim()):[];
  return {requiresManualConfirmation:true,canCompare:false,hasDivergences:divergences.length>0,divergenceCount:divergences.length,divergences,reviewNotes:[...reviewNotes,...notes],fields};
-}
-function renderGeminiComparison(container,comparison){
- container.replaceChildren();
- const heading=document.createElement("h4");heading.textContent="Leitura local vs. segunda leitura";container.appendChild(heading);
- const table=document.createElement("table");table.style.cssText="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px";
- const header=document.createElement("tr");
- ["Campo","Leitura local","Gemini","Resultado"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="text-align:left;padding:7px;border-bottom:1px solid #d1d5db";header.appendChild(th);});
- const thead=document.createElement("thead");thead.appendChild(header);table.appendChild(thead);
- const tbody=document.createElement("tbody");
- for(const field of Object.values(comparison.fields)){
-  const tr=document.createElement("tr");
-  const statusLabel={match:"Coincide",mismatch:"Divergência",only_local:"Só local",only_gemini:"Só Gemini",missing_both:"Em falta"}[field.status];
-  [field.label,field.localValue??"—",field.geminiValue??"—",statusLabel].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);td.style.cssText="padding:7px;border-bottom:1px solid #e5e7eb;vertical-align:top;overflow-wrap:anywhere";tr.appendChild(td);});
-  tbody.appendChild(tr);
- }
- table.appendChild(tbody);container.appendChild(table);
- const note=document.createElement("p");note.textContent="Nenhum valor foi aplicado aos campos da fatura. Confirma cada dado diretamente no documento; a comparação permanece bloqueada.";note.style.cssText="font-size:12px;margin-top:10px;color:#475569";container.appendChild(note);
- if(comparison.reviewNotes.length){const ul=document.createElement("ul");ul.style.cssText="font-size:12px;margin:8px 0 0 18px";comparison.reviewNotes.forEach(value=>{const li=document.createElement("li");li.textContent=value;ul.appendChild(li);});container.appendChild(ul);}
 }
 function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,statusEl,onStateChange}={}){
  let needsConfirmation=true,confirmedSnapshot=null;
@@ -733,31 +706,31 @@ function setupWivoltaConfirmationGate(){
   field.addEventListener("change",()=>{wivoltaConfirmationGate.invalidateOnDataChange();syncBridgeButton();});
  });syncBridgeButton();
 }
-function initOptionalGeminiUi({localSummary,extractedText}){
- const panel=$("wivolta-gemini-opt-panel"),checkbox=$("wivolta-gemini-consent-checkbox"),button=$("wivolta-btn-pedir-gemini"),statusEl=$("wivolta-gemini-status"),results=$("wivolta-gemini-results");
+){
+ const panel=$("wivolta-OpenAI-opt-panel"),checkbox=$("wivolta-OpenAI-consent-checkbox"),button=$("wivolta-btn-pedir-OpenAI"),statusEl=$("wivolta-OpenAI-status"),results=$("wivolta-OpenAI-results");
  if(!panel||!checkbox||!button||!statusEl)return;
  window.wivoltaComparisonAllowed=false;
- window.wivoltaGeminiSecondaryResult=null;
+ window.wivoltaOpenAISecondaryResult=null;
  const shouldShow=false;
  panel.style.display=shouldShow?"block":"none";
  checkbox.checked=false;button.disabled=true;statusEl.textContent="";
  if(results){results.style.display="none";results.replaceChildren();}
- checkbox.onchange=()=>{button.disabled=!checkbox.checked;if(!checkbox.checked)statusEl.textContent="Autorização Gemini retirada. A leitura local continua disponível.";else statusEl.textContent="";};
+ checkbox.onchange=()=>{button.disabled=!checkbox.checked;if(!checkbox.checked)statusEl.textContent="Autorização OpenAI retirada. A leitura local continua disponível.";else statusEl.textContent="";};
  button.onclick=async()=>{
-  if(!checkbox.checked){button.disabled=true;statusEl.textContent="É necessária autorização explícita para enviar o texto ao Gemini.";return;}
+  if(!checkbox.checked){button.disabled=true;statusEl.textContent="É necessária autorização explícita para enviar o texto ao OpenAI.";return;}
   if(!shouldShow){statusEl.textContent="A segunda leitura não é necessária.";return;}
   if(!String(extractedText||"").trim()){statusEl.textContent="Não existe texto extraído para enviar. Confirma os campos manualmente.";return;}
   button.disabled=true;statusEl.textContent="A consultar a segunda leitura opcional em texto…";
   try{
    const filtered=typeof anonymizeInvoiceText==="function"?anonymizeInvoiceText(extractedText):String(extractedText);
    if(!filtered.trim())throw new Error("O texto filtrado não contém dados técnicos suficientes.");
-   const response=await fetch("/api/ler-fatura-gemini",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},body:JSON.stringify({consent:true,geminiConsent:true,text:filtered,localWarnings:Array.isArray(localSummary.warnings)?localSummary.warnings:[]})});
+   const response=await fetch("/api/ler-fatura-OpenAI",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},body:JSON.stringify({consent:true,OpenAIConsent:true,text:filtered,localWarnings:Array.isArray(localSummary.warnings)?localSummary.warnings:[]})});
    const payload=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(payload.error||"Falha na segunda leitura opcional.");
    const extracted=payload.extracted||{};
-   const comparison=compareLocalAndGeminiReadings(localSummary,extracted);
-   if(results){results.style.display="block";renderGeminiComparison(results,comparison);}
-   window.wivoltaGeminiSecondaryResult={localPreserved:localSummary,geminiExtracted:extracted,comparison,requiresManualConfirmation:true,canCompare:false};
+   const comparison=compareLocalAndOpenAIReadings(localSummary,extracted);
+   if(results){results.style.display="block";renderOpenAIComparison(results,comparison);}
+   window.wivoltaOpenAISecondaryResult={localPreserved:localSummary,OpenAIExtracted:extracted,comparison,requiresManualConfirmation:true,canCompare:false};
    window.wivoltaComparisonAllowed=false;
    if(wivoltaConfirmationGate)wivoltaConfirmationGate.resetForNewInvoice();
    statusEl.textContent="Segunda leitura concluída. Os resultados estão separados lado a lado; nenhum valor foi aplicado. Confirma tudo manualmente.";
@@ -810,13 +783,13 @@ function resetInvoiceSession(){
  window.wivoltaInvoiceBridgeData=null;
  ["ocr-tarifa-social","ocr-fidelizacao"].forEach(id=>{const el=$(id);if(el)el.value="";});
  const confirmed=$("ocr-confirmar");if(confirmed)confirmed.checked=false;
- const consent=$("ocr-groq-consent");if(consent)consent.checked=false;
- const record=$("ocr-groq-consent-record");
+ const consent=$("ocr-openai-consent");if(consent)consent.checked=false;
+ const record=$("ocr-openai-consent-record");
  if(record)record.textContent="Não existe autorização ativa para a OpenAI. É necessária uma nova autorização para cada fatura.";
- const groqStatus=$("ocr-groq-status");
- if(groqStatus)groqStatus.textContent="A leitura local continua disponível sem autorizar o envio à OpenAI.";
- const groqButton=$("ocr-groq-button");
- if(groqButton){groqButton.disabled=false;groqButton.textContent="✨ Analisar consumos com OpenAI";}
+ const openaiStatus=$("ocr-openai-status");
+ if(openaiStatus)openaiStatus.textContent="A leitura local continua disponível sem autorizar o envio à OpenAI.";
+ const openaiButton=$("ocr-openai-button");
+ if(openaiButton){openaiButton.disabled=false;openaiButton.textContent="✨ Analisar consumos com OpenAI";}
  const results=$("ocr-resultados");if(results)results.classList.add("hidden");
  const validation=$("ocr-validacao");if(validation)validation.textContent="";
 }
@@ -826,7 +799,7 @@ async function processarFatura(event){
  resetInvoiceSession();
  const sessionId=window.wivoltaInvoiceSessionId;
  const isPdf=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");
- if(!window.Tesseract&&!isPdf&&!$("ocr-groq-consent")?.checked){alert("A biblioteca OCR não carregou. Autorize a análise visual OpenAI ou tente mais tarde.");return;}
+ if(!window.Tesseract&&!isPdf&&!$("ocr-openai-consent")?.checked){alert("A biblioteca OCR não carregou. Autorize a análise visual OpenAI ou tente mais tarde.");return;}
  const status=$("ocr-status");status.style.display="flex";status.textContent="A preparar leitura local…";
  let worker=null;
  try{
@@ -880,7 +853,7 @@ async function processarFatura(event){
   if(worker){await worker.terminate();worker=null;}
   // Uma fatura mais recente pode ter sido selecionada enquanto esta leitura aguardava PDF.js/OCR.
   if(sessionId!==window.wivoltaInvoiceSessionId)return;
-  if(!text.trim()&&!$("ocr-groq-consent")?.checked)throw new Error("Não foi possível extrair texto desta fatura. Autorize a análise visual OpenAI ou confirme os campos manualmente.");
+  if(!text.trim()&&!$("ocr-openai-consent")?.checked)throw new Error("Não foi possível extrair texto desta fatura. Autorize a análise visual OpenAI ou confirme os campos manualmente.");
   window.wivoltaOcrText=text;
   const parsed=parseFaturaText(text);mostrarCampos(parsed,text);
   let imagePreparationWarning="";
@@ -895,7 +868,7 @@ async function processarFatura(event){
    window.wivoltaOcrImages=[];
    imagePreparationWarning=imageError?.message||"Não foi possível preparar imagens para análise visual.";
   }
-  $("ocr-groq-status").textContent=window.wivoltaOcrImages.length
+  $("ocr-openai-status").textContent=window.wivoltaOcrImages.length
    ?"Imagens preparadas neste dispositivo ("+window.wivoltaOcrImages.length+" página(s)). Nada foi enviado. Para enviar à OpenAI, autorize e carregue no botão de análise."
    :"Leitura local concluída. A análise visual não está disponível para este ficheiro; pode continuar a confirmar os campos manualmente.";
   const found=[parsed.simples,parsed.fora,parsed.vazio,parsed.cheias,parsed.ponta,parsed.gas].filter(Boolean).length;
@@ -979,8 +952,8 @@ function anonymizeInvoiceText(raw){
 }
 const OPENAI_CONSENT_VERSION="2026-12-01-v1";
 (function setupOpenAIConsentRecord(){
- const checkbox=document.getElementById("ocr-groq-consent");
- const record=document.getElementById("ocr-groq-consent-record");
+ const checkbox=document.getElementById("ocr-openai-consent");
+ const record=document.getElementById("ocr-openai-consent-record");
  if(!checkbox||!record)return;
  const key="wivolta_openai_consent_history";
  function read(){try{return JSON.parse(localStorage.getItem(key)||"[]");}catch{return [];}}
@@ -992,7 +965,7 @@ const OPENAI_CONSENT_VERSION="2026-12-01-v1";
  });
 })();
 async function analisarComOpenAI(){
- const consent=$("ocr-groq-consent"),status=$("ocr-groq-status"),button=$("ocr-groq-button");
+ const consent=$("ocr-openai-consent"),status=$("ocr-openai-status"),button=$("ocr-openai-button");
  const raw=window.wivoltaOcrText||$("ocr-texto").value||"";
  if(!raw.trim()&&!(Array.isArray(window.wivoltaOcrImages)&&window.wivoltaOcrImages.length)){status.textContent="Primeiro selecione uma fatura.";return;}
  if(!consent.checked){status.textContent="Para usar a OpenAI, marque primeiro a autorização específica para este prestador.";return;}
