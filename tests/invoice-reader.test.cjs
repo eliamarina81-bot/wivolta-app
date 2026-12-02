@@ -384,3 +384,54 @@ test("Goldenergy: leitura oficial não soma leituras do contador com consumos fa
   );
   assert.equal(result.tarifa, "tri-horário");
 });
+
+
+test("Galp PDF real anonimizado: usa 371 kWh da Comercialização e ignora 280 kWh/mês do histórico", () => {
+  const text = [
+    "Galp",
+    "Período de Faturação: 22 SET 2026 a 21 OUT 2026",
+    "Eletricidade CPE [REMOVIDO] Tarifa 6.9 kVA Social Simples Sem Ciclo",
+    "Comercialização",
+    "Potência Contratada 6,9kVA 0,25330000 €/dia",
+    "Energia Simples (medida) 200 kWh 0,10330000 €/kWh",
+    "Energia Simples (medida) 171 kWh 0,10330000 €/kWh",
+    "Tarifas de Acesso",
+    "Energia Simples (medida) 200 kWh 0,01390000 €/kWh",
+    "Energia Simples (medida) 171 kWh 0,01390000 €/kWh",
+    "Taxas e Impostos",
+    "ISPE 371 kWh 0,00000000 €/kWh",
+    "TOTAL 64,09€",
+    "O Consumo médio de eletricidade é de 280 kWh/mês",
+    "Informações de preço Energia Simples: 0,11720000 €/kWh"
+  ].join("\\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.fornecedor, "Galp");
+  assert.equal(result.potencia, "6.9");
+  assert.equal(result.tarifa, "simples");
+  assert.equal(result.simples, "371");
+  assert.equal(result.fora, "");
+  assert.equal(result.vazio, "");
+});
+
+test("Ligação OpenAI → AutoSwitch: só transfere consumos anuais explícitos e preços sem IVA", () => {
+  const start = html.indexOf("function usarDadosConfirmadosNoAutoSwitch()");
+  const end = html.indexOf("function setupWivoltaConfirmationGate()", start);
+  assert.ok(start >= 0 && end > start, "Ponte de dados para AutoSwitch encontrada");
+  const bridge = html.slice(start, end);
+  for (const pair of [
+    'set("ocr-fornecedor","as-provider")',
+    'set("ocr-preco-simples","as-price")',
+    'set("ocr-preco-fora","as-price-out")',
+    'set("ocr-preco-vazio","as-price-empty")',
+    'set("ocr-preco-cheias","as-price-full")',
+    'set("ocr-preco-ponta","as-price-peak")',
+    'set("ocr-preco-gas","as-gas-price")',
+    'set("ocr-termo-eletricidade","as-term")',
+    'set("ocr-termo-gas","as-gas-term")',
+    'set("ocr-anual-simples","as-simple")',
+    'set("ocr-anual-gas","as-gas")'
+  ]) assert.ok(bridge.includes(pair), "Mapeamento em falta: " + pair);
+  assert.match(bridge, /if\(pricesWithoutVat\)/);
+  assert.match(bridge, /Consumos deste período não foram tratados como anuais/);
+  assert.match(bridge, /isInvoiceConfirmed\(\)/);
+});
