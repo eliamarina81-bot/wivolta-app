@@ -927,7 +927,7 @@ function transferirParaCalculadora(){
   else if(annualFull&&annualPeak&&annualEmpty)set("calc-kwh",Number(annualFull.replace(",","."))+Number(annualPeak.replace(",","."))+Number(annualEmpty.replace(",",".")));
   else notes.push("A fatura não identificou um consumo anual completo; não transferi consumos de um período curto.");
   const power=get("ocr-potencia");if(power)set("calc-power",power);else notes.push("Potência não identificada.");
-  const iva=get("ocr-iva-incluido").toLowerCase();
+  const iva=get("ocr-iva-incluido").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
   const simplePrice=get("ocr-preco-simples");
   if(simplePrice&&iva==="nao")set("calc-kwhprice",simplePrice);
   else if(simplePrice&&iva==="sim")notes.push("O preço extraído inclui IVA; não o transferi para o campo sem IVA.");
