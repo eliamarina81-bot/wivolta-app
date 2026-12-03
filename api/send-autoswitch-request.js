@@ -72,7 +72,8 @@ export default async function handler(req, res) {
       headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
         from,
-        to: ["wivolta.parceiros@gmail.com"],
+        // Destinatário temporário enquanto o Resend usa o remetente de teste.
+        to: ["eliamarina81@gmail.com"],
         subject: "Wivolta — pedido " + requestId,
         text: lines.join("\n"),
         attachments: [signature]
