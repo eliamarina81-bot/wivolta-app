@@ -928,10 +928,18 @@ function transferirParaCalculadora(){
   else notes.push("A fatura não identificou um consumo anual completo; não transferi consumos de um período curto.");
   const power=get("ocr-potencia");if(power)set("calc-power",power);else notes.push("Potência não identificada.");
   const iva=get("ocr-iva-incluido").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
-  const simplePrice=get("ocr-preco-simples");
-  if(simplePrice&&iva==="nao")set("calc-kwhprice",simplePrice);
-  else if(simplePrice&&iva==="sim")notes.push("O preço extraído inclui IVA; não o transferi para o campo sem IVA.");
-  else if(simplePrice)notes.push("O IVA do preço não ficou claro; não transferi o valor para o campo sem IVA.");
+  const num=id=>{const value=get(id).replace(",",".");const parsed=Number(value);return value!==""&&Number.isFinite(parsed)&&parsed>=0?parsed:null;};
+  let weightedPrice=null;
+  if(iva==="nao"){
+    const simple=num("ocr-preco-simples"),outPrice=num("ocr-preco-fora"),emptyPrice=num("ocr-preco-vazio"),fullPrice=num("ocr-preco-cheias"),peakPrice=num("ocr-preco-ponta");
+    const s=num("ocr-anual-simples"),o=num("ocr-anual-fora"),v=num("ocr-anual-vazio"),f=num("ocr-anual-cheias"),p=num("ocr-anual-ponta");
+    if(simple!==null)weightedPrice=simple;
+    else if(o!==null&&v!==null&&outPrice!==null&&emptyPrice!==null&&(o+v)>0)weightedPrice=(o*outPrice+v*emptyPrice)/(o+v);
+    else if(f!==null&&p!==null&&v!==null&&fullPrice!==null&&peakPrice!==null&&emptyPrice!==null&&(f+p+v)>0)weightedPrice=(f*fullPrice+p*peakPrice+v*emptyPrice)/(f+p+v);
+    if(weightedPrice!==null)set("calc-kwhprice",weightedPrice.toFixed(6));
+    else notes.push("Não foi possível obter um preço médio sem IVA com os preços e consumos anuais disponíveis.");
+  }else if(iva==="sim")notes.push("Os preços extraídos incluem IVA; não os transferi para o campo sem IVA.");
+  else notes.push("O IVA dos preços não ficou claro; não transferi preços para o campo sem IVA.");
   else notes.push("Preço simples sem IVA não identificado.");
   const daily=get("ocr-termo-eletricidade");if(daily)set("calc-powerprice",daily);else notes.push("Termo diário de potência não identificado.");
   $("calc-result").textContent="Valores transferidos para revisão. Confirme cada campo com a fatura antes de calcular. "+notes.join(" ");
