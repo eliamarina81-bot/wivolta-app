@@ -931,14 +931,14 @@ function calculateAnnualCost(consumptionKwh, energyPrice, powerDaily, discount=0
   return {energy,power,subtotal,discount:appliedDiscount,total:subtotal-appliedDiscount};
 }
 function parseLocaleNumber(value){
-  let raw=String(value??"").trim().replace(/[\\s\\u00a0€]/g,"");
+  let raw=String(value??"").trim().replace(/[\s\u00a0€]/g,"");
   if(!raw)return null;
   raw=raw.replace(/[^0-9,.-]/g,"");
   if(!raw||raw==="-"||raw==="."||raw===",")return null;
   const comma=raw.lastIndexOf(","),dot=raw.lastIndexOf(".");
   if(comma>=0&&dot>=0){
     const decimal=comma>dot?",":".";
-    raw=decimal===","?raw.replace(/\\./g,"").replace(",","."):raw.replace(/,/g,"");
+    raw=decimal===","?raw.replace(/\./g,"").replace(",","."):raw.replace(/,/g,"");
   }else if(comma>=0){
     raw=raw.replace(/,/g,".");
   }
@@ -971,7 +971,7 @@ function transferirParaCalculadora(scroll=true){
   }
   const power=parseLocaleNumber(get("ocr-potencia"));
   if(power!==null)set("calc-power",power);else notes.push("Potência não identificada.");
-  const iva=get("ocr-iva-incluido").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+  const iva=get("ocr-iva-incluido").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const num=id=>parseLocaleNumber(get(id));
   const priceSimple=num("ocr-preco-simples"),outPrice=num("ocr-preco-fora"),emptyPrice=num("ocr-preco-vazio"),fullPrice=num("ocr-preco-cheias"),peakPrice=num("ocr-preco-ponta");
   const volumesSimple=parseLocaleNumber(annualSimple)||parseLocaleNumber(periodSimple);
@@ -1006,7 +1006,7 @@ function calcularCusto(){
   const desconto=read("calc-discount",true);
   const potencia=read("calc-power",true);
   if(consumo===null||preco===null||potenciaDia===null||desconto===null||potencia===null){
-    $("calc-result").innerHTML="<p role=\\"alert\\">Preencha consumo, preço de energia e preço diário de potência com valores válidos (não negativos).</p>";
+    $("calc-result").innerHTML="<p role=\"alert\">Preencha consumo, preço de energia e preço diário de potência com valores válidos (não negativos).</p>";
     return;
   }
   if($("calc-kwh").dataset.periodOnly==="true"){
@@ -1015,13 +1015,13 @@ function calcularCusto(){
   }
   const c=calculateAnnualCost(consumo,preco,potenciaDia,desconto);
   if(!c){
-    $("calc-result").innerHTML="<p role=\\"alert\\">Valores inválidos. Verifique os campos.</p>";
+    $("calc-result").innerHTML="<p role=\"alert\">Valores inválidos. Verifique os campos.</p>";
     return;
   }
   const fmt=n=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(n);
   const aviso=desconto>c.subtotal?"<p>O desconto foi limitado ao subtotal para evitar um custo negativo.</p>":"";
   const potenciaLabel=potencia>0?"<p>Potência contratada (referência): "+new Intl.NumberFormat("pt-PT").format(potencia)+" kVA</p>":"";
-  $("calc-result").innerHTML="<div>"+potenciaLabel+"<p>Energia anual: "+fmt(c.energy)+"</p><p>Potência anual (365 dias): "+fmt(c.power)+"</p><p>Subtotal: "+fmt(c.subtotal)+"</p><p>Desconto aplicado: −"+fmt(c.discount)+"</p><hr><p><strong>Total estimado: "+fmt(c.total)+" / ano</strong></p><p><strong>Média estimada: "+fmt(c.total/12)+" / mês</strong></p>"+aviso+"<p style=\\"font-size:12px;color:#64748b\\">Estimativa apenas para os valores introduzidos: não inclui impostos, taxas, outros encargos, diferenças de períodos horários ou variações de tarifa. A potência em kVA é apenas identificativa; o cálculo usa o preço diário indicado.</p></div>";
+  $("calc-result").innerHTML="<div>"+potenciaLabel+"<p>Energia anual: "+fmt(c.energy)+"</p><p>Potência anual (365 dias): "+fmt(c.power)+"</p><p>Subtotal: "+fmt(c.subtotal)+"</p><p>Desconto aplicado: −"+fmt(c.discount)+"</p><hr><p><strong>Total estimado: "+fmt(c.total)+" / ano</strong></p><p><strong>Média estimada: "+fmt(c.total/12)+" / mês</strong></p>"+aviso+"<p style=\"font-size:12px;color:#64748b\">Estimativa apenas para os valores introduzidos: não inclui impostos, taxas, outros encargos, diferenças de períodos horários ou variações de tarifa. A potência em kVA é apenas identificativa; o cálculo usa o preço diário indicado.</p></div>";
 }
 function limparLeitura(){
  resetInvoiceSession();
