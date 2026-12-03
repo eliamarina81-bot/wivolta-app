@@ -37,7 +37,17 @@ export default async function handler(req, res) {
     const raw = await response.text(); let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch {}
     if (!response.ok) {
       console.error("OpenAI invoice error", response.status, String(data?.error?.message || "").slice(0, 250));
-      return res.status(response.status === 429 ? 429 : 502).json({ error: response.status === 429 ? "O limite de utilização da IA foi atingido." : "A análise da fatura está indisponível. Confirme os campos manualmente." });
+      const code = String(data?.error?.code || data?.error?.type || "");
+      const message = String(data?.error?.message || "");
+      if (code === "insufficient_quota" || /insufficient_quota|quota.*exceeded|billing.*hard limit/i.test(code + " " + message)) {
+        return res.status(429).json({ code: "OPENAI_QUOTA_EXCEEDED", error: "A conta/projeto OpenAI está sem saldo disponível ou atingiu o limite de faturação. Verifique Billing e os limites do projeto na plataforma OpenAI. A leitura local continua disponível." });
+      }
+      if (code === "rate_limit_exceeded" || (response.status === 429 && !code)) {
+        return res.status(429).json({ code: "OPENAI_RATE_LIMIT", error: "A OpenAI está a limitar temporariamente os pedidos (rate limit). Aguarde um pouco e tente novamente. Isto não confirma falta de saldo." });
+      }
+      if (response.status === 401) return res.status(503).json({ code: "OPENAI_KEY_INVALID", error: "A chave OpenAI configurada neste ambiente é inválida ou foi revogada." });
+      if (response.status === 403) return res.status(503).json({ code: "OPENAI_PROJECT_PERMISSION", error: "O projeto OpenAI não tem autorização para usar este modelo ou endpoint. Verifique as permissões do projeto." });
+      return res.status(502).json({ code: "OPENAI_UPSTREAM_ERROR", error: "A OpenAI devolveu um erro de serviço. Consulte os campos extraídos localmente e tente mais tarde." });
     }
     const extracted = parseJson(getOutputText(data));
     if (!extracted || typeof extracted !== "object" || Array.isArray(extracted)) return res.status(502).json({ error: "A IA devolveu um formato inválido. Confirme os campos manualmente." });
