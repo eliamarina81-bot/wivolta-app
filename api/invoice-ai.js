@@ -18,6 +18,7 @@ export default async function handler(req, res) {
   try {
     let body = req.body;
     if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+    if (body?.consent !== true) return res.status(403).json({ error: "É necessária autorização explícita para enviar dados à análise IA." });
     const text = typeof body?.text === "string" ? body.text.trim() : "";
     const images = Array.isArray(body?.images) ? body.images.slice(0, 3) : [];
     if (!text && !images.length) return res.status(400).json({ error: "Não foi recebido texto nem imagem da fatura." });
