@@ -12,7 +12,11 @@ function parseJson(text) {
   return null;
 }
 export default async function handler(req, res) {
-  if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Método não permitido." }); }
+  if (req.method === "GET") {
+    const enabled = process.env.OPENAI_API_ENABLED === "true" && Boolean(process.env.OPENAI_API_KEY);
+    return res.status(200).json({ enabled, provider: "openai" });
+  }
+  if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ error: "Método não permitido." }); }
   if (process.env.OPENAI_API_ENABLED !== "true") return res.status(503).json({ error: "A IA OpenAI ainda não está ativada neste ambiente de testes." });
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "Falta configurar OPENAI_API_KEY neste ambiente." });
