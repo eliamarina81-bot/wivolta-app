@@ -940,7 +940,6 @@ function transferirParaCalculadora(){
     else notes.push("Não foi possível obter um preço médio sem IVA com os preços e consumos anuais disponíveis.");
   }else if(iva==="sim")notes.push("Os preços extraídos incluem IVA; não os transferi para o campo sem IVA.");
   else notes.push("O IVA dos preços não ficou claro; não transferi preços para o campo sem IVA.");
-  else notes.push("Preço simples sem IVA não identificado.");
   const daily=get("ocr-termo-eletricidade");if(daily&&iva==="nao")set("calc-powerprice",daily);else if(daily)notes.push("O termo diário não foi transferido porque o IVA não está confirmado como excluído.");else notes.push("Termo diário de potência não identificado.");
   $("calc-result").textContent="Valores transferidos para revisão. Confirme cada campo com a fatura antes de calcular. "+notes.join(" ");
   $("calculadora").scrollIntoView({behavior:"smooth",block:"start"});
