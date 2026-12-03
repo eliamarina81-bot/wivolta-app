@@ -929,8 +929,9 @@ function transferirParaCalculadora(){
   const power=get("ocr-potencia");if(power)set("calc-power",power);else notes.push("Potência não identificada.");
   const iva=get("ocr-iva-incluido").toLowerCase();
   const simplePrice=get("ocr-preco-simples");
-  if(simplePrice&&iva!=="sim")set("calc-kwhprice",simplePrice);
+  if(simplePrice&&iva==="nao")set("calc-kwhprice",simplePrice);
   else if(simplePrice&&iva==="sim")notes.push("O preço extraído inclui IVA; não o transferi para o campo sem IVA.");
+  else if(simplePrice)notes.push("O IVA do preço não ficou claro; não transferi o valor para o campo sem IVA.");
   else notes.push("Preço simples sem IVA não identificado.");
   const daily=get("ocr-termo-eletricidade");if(daily)set("calc-powerprice",daily);else notes.push("Termo diário de potência não identificado.");
   $("calc-result").textContent="Valores transferidos para revisão. Confirme cada campo com a fatura antes de calcular. "+notes.join(" ");
