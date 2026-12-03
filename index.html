@@ -898,7 +898,7 @@ async function analisarComIA(){
  if(safeText.length<20&&!images.length){status.textContent="Não há texto nem imagem suficiente para análise. Confirme os campos manualmente.";return;}
  button.disabled=true;button.textContent="A IA Wivolta está a analisar…";status.textContent=images.length?"A enviar imagens da fatura e texto filtrado para a IA Wivolta…":"A enviar apenas texto filtrado à IA Wivolta…";
  try{
-  const response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:safeText,images})});
+  const response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:true,text:safeText,images})});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Falha na análise OpenRouter.");
   const d=data.extracted||{};
