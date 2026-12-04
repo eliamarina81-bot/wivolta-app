@@ -221,6 +221,15 @@ footer{background:var(--white)!important;border-color:var(--line)!important}
 <p id="tariff-status" role="status" style="margin-top:10px;font-size:13px"></p>
 <div id="tariff-preview" hidden style="margin-top:16px"><h3>Pré-visualização — confirma antes de guardar</h3><div id="tariff-preview-rows"></div><button id="tariff-save" type="button" class="btn-primary" style="margin-top:12px">Confirmo os valores e guardar para validação</button></div>
 </section>
+<section id="comparador-gas" class="card">
+<h2>Comparar tarifas de gás natural</h2>
+<p class="subtitle">Compara apenas ofertas aprovadas e ativas no catálogo, pelo escalão e consumo anual indicado. O cálculo apresenta o termo fixo e a componente variável separadamente.</p>
+<div class="ocr-grid">
+<div class="ocr-field"><label for="gas-consumo-anual">Consumo anual (kWh)</label><input id="gas-consumo-anual" type="number" min="1" step="1" placeholder="Consumo dos últimos 12 meses"></div>
+<div class="ocr-field"><label for="gas-escalao">Escalão de gás</label><select id="gas-escalao"><option value="">Detetar pelo consumo / todos</option><option value="1">Escalão 1</option><option value="2">Escalão 2</option><option value="3">Escalão 3</option><option value="4">Escalão 4</option></select></div>
+</div>
+<button id="gas-compare" type="button" class="btn-primary" style="margin-top:12px">Comparar ofertas de gás</button><div id="gas-results" role="status" style="margin-top:14px"></div>
+</section>
 <section id="simulador" class="card"><h2>Vamos encontrar uma opção adequada ao teu consumo</h2><p class="subtitle">A consulta automática está limitada às ofertas residenciais com preços-base e validade documental confirmada. As empresas e os casos com descontos condicionados são analisados manualmente. Não é uma adesão automática.</p><div class="ocr-grid"><div class="ocr-field"><label for="of-segmento">Tipo de cliente</label><select id="of-segmento"><option value="residencial">Particular</option><option value="empresarial">Empresa</option></select></div><div class="ocr-field"><label for="of-consumo">Consumo anual (kWh)</label><input id="of-consumo" type="number" min="0" placeholder="Indique o consumo dos últimos 12 meses"></div><div class="ocr-field"><label for="of-potencia">Potência contratada (kVA)</label><select id="of-potencia"><option value="1.15">1,15</option><option value="2.3">2,30</option><option value="3.45">3,45</option><option value="4.6">4,60</option><option value="5.75">5,75</option><option value="6.9" selected>6,90</option><option value="10.35">10,35</option><option value="13.8">13,80</option><option value="17.25">17,25</option><option value="20.7">20,70</option></select></div><div class="ocr-field"><label for="of-ciclo">Ciclo horário</label><select id="of-ciclo"><option value="simples">Simples</option><option value="bi-horario">Bi-horário</option><option value="tri-horario">Tri-horário</option></select></div><div class="ocr-field" id="of-vazio-wrap" style="display:none"><label for="of-vazio">Consumo em vazio (kWh/ano)</label><input id="of-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div><div class="ocr-field" id="of-tri-wrap" style="display:none"><label for="of-ponta">Consumo em ponta (kWh/ano)</label><input id="of-ponta" type="number" min="0" step="0.01" placeholder="kWh anuais em ponta"></div><div class="ocr-field" id="of-cheias-wrap" style="display:none"><label for="of-cheias">Consumo em cheias (kWh/ano)</label><input id="of-cheias" type="number" min="0" step="0.01" placeholder="kWh anuais em cheias"></div><div class="ocr-field" id="of-tri-vazio-wrap" style="display:none"><label for="of-tri-vazio">Consumo em vazio (kWh/ano)</label><input id="of-tri-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div></div><button id="of-comparar" type="button" class="btn-primary" style="margin-top:12px;background:#0d9488">Ver ofertas para o meu consumo</button><div id="of-resultados" style="margin-top:16px" aria-live="polite"></div><p style="font-size:12px;color:#64748b;margin-top:12px">Valores sem IVA. Os descontos dependem das condições indicadas em cada campanha. O custo de serviços opcionais não está incluído. Estimativa de energia + termo fixo; não inclui impostos, taxas ou outros encargos. Confirme sempre a proposta contratual.</p></section>
 <section class="card" id="analise-gas">
 <h2>🔥 Também analisamos o teu contrato de gás natural</h2>
@@ -1153,6 +1162,37 @@ $t("tariff-save").addEventListener("click",async()=>{
  if(!extracted.length)return;$t("tariff-save").disabled=true;$t("tariff-status").textContent="A guardar as linhas confirmadas numa área de validação…";let saved=0;
  try{for(const row of extracted){if(!row.comercializador.trim()||!row.tarifa.trim()||!["eletricidade","gas","dual"].includes(row.energia))throw Error("Cada linha precisa de comercializadora, tarifa e energia (eletricidade, gas ou dual).");const r=await fetch("/api/import-tariffs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",extracted:row})});const d=await r.json();if(!r.ok)throw Error(d.error||"Falha ao guardar.");saved++;}$t("tariff-status").textContent=saved+" linha(s) guardadas no Supabase como 'aguarda validação'. Ainda não entram no comparador até serem validadas.";$t("tariff-preview").hidden=true;$t("tariff-file").value="";extracted=[];}
  catch(e){$t("tariff-status").textContent="Guardadas "+saved+" linha(s). "+(e.message||"Erro ao guardar.")+" Podes voltar a confirmar as restantes.";}finally{$t("tariff-save").disabled=false;}
+});
+})();
+</script>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("gas-compare").addEventListener("click",async()=>{
+ const annual=Number($("gas-consumo-anual").value),tier=$("gas-escalao").value,host=$("gas-results");
+ if(!Number.isFinite(annual)||annual<=0){host.textContent="Indica o consumo anual de gás em kWh.";return;}
+ host.textContent="A consultar ofertas de gás aprovadas…";
+ try{
+  const S=window.supabase.createClient("https://awhfvgzajfkxwtridqft.supabase.co","sb_publishable_lgP_OLkaHrXtc1NKJmMUww_KMH0UETf");
+  let q=S.from("ofertas_energia").select("id,comercializador,plano,energia,escalao_gas,consumo_anual_min_kwh,consumo_anual_max_kwh,preco_gas_kwh,preco_gas_kwh_com_iva,termo_fixo_dia,termo_fixo_gas_dia_com_iva,iva_incluido,validade_inicio,validade_fim,fonte_documental,estado,desconto_condicoes,desconto_duracao").in("energia",["gas","dual"]).eq("estado","ativo");
+  if(tier)q=q.eq("escalao_gas",Number(tier));
+  const {data,error}=await q.order("comercializador");
+  if(error)throw error;
+  const today=new Date().toISOString().slice(0,10);
+  const rows=(data||[]).filter(o=>(!o.validade_inicio||o.validade_inicio<=today)&&(!o.validade_fim||o.validade_fim>=today)&&(!o.consumo_anual_min_kwh||annual>=Number(o.consumo_anual_min_kwh))&&(!o.consumo_anual_max_kwh||annual<=Number(o.consumo_anual_max_kwh))&&(o.preco_gas_kwh!=null||o.preco_gas_kwh_com_iva!=null)&&o.termo_fixo_dia!=null);
+  if(!rows.length){host.textContent="Ainda não existem ofertas de gás ativas, completas e compatíveis com este consumo. As importações aprovadas mas pendentes de validação não entram na comparação.";return;}
+  rows.sort((a,b)=>{const ca=Number(a.termo_fixo_dia)*365+annual*Number(a.preco_gas_kwh??a.preco_gas_kwh_com_iva);const cb=Number(b.termo_fixo_dia)*365+annual*Number(b.preco_gas_kwh??b.preco_gas_kwh_com_iva);return ca-cb;});
+  host.innerHTML=rows.map(o=>{
+   const term=Number(o.termo_fixo_dia)*365,variable=annual*Number(o.preco_gas_kwh??o.preco_gas_kwh_com_iva),total=term+variable;
+   const vatLabel=o.iva_incluido?"IVA incluído nos preços apresentados":"Preços sem IVA";
+   const vatVar=o.preco_gas_kwh_com_iva!=null?annual*Number(o.preco_gas_kwh_com_iva):null;
+   const vatTerm=o.termo_fixo_gas_dia_com_iva!=null?365*Number(o.termo_fixo_gas_dia_com_iva):null;
+   const totalWithVat=vatVar!=null&&vatTerm!=null?vatVar+vatTerm:null;
+   return '<article class="tarifa-card" style="padding:14px;border:1px solid #e5e8dc;border-radius:14px;margin:10px 0"><strong>'+esc(o.comercializador)+' — '+esc(o.plano)+'</strong><p>Escalão '+esc(o.escalao_gas??"não indicado")+' · '+esc(vatLabel)+'</p><p>Termo fixo anual: '+term.toFixed(2)+' €</p><p>Energia variável: '+variable.toFixed(2)+' € ('+annual+' kWh × '+esc(o.preco_gas_kwh??o.preco_gas_kwh_com_iva)+' €/kWh)</p><p><b>Total anual calculado: '+total.toFixed(2)+' €</b></p>'+(totalWithVat!=null?'<p>Total anual com IVA: '+totalWithVat.toFixed(2)+' €</p>':'<p class="muted">Total com IVA não calculado: o documento não forneceu simultaneamente os dois preços com IVA.</p>')+'<p class="muted">Validade: '+esc(o.validade_inicio||"não indicada")+' a '+esc(o.validade_fim||"não indicada")+' · Fonte: '+esc(o.fonte_documental)+'</p></article>';
+  }).join("");
+ }catch(e){host.textContent="Erro ao consultar o catálogo: "+(e.message||"erro desconhecido");}
 });
 })();
 </script>
