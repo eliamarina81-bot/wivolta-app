@@ -134,6 +134,26 @@ test("POST retries exactly once when OpenRouter returns invalid or truncated JSO
   } finally { global.fetch = originalFetch; restore(); }
 });
 
+test("POST retries once after an OpenRouter HTTP format error and can recover", async () => {
+  const restore = withKey();
+  const originalFetch = global.fetch; let providerCalls = 0;
+  const keys = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
+  const valid = Object.fromEntries(keys.map(key => [key, ""])); valid.fornecedor = "Galp"; valid.simples = "140,0"; valid.fora = "190";
+  global.fetch = async (url) => {
+    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
+    providerCalls++;
+    if (providerCalls === 1) return { ok: false, status: 502, text: async () => JSON.stringify({ error: { message: "response_format not supported" } }) };
+    return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: JSON.stringify(valid) } }] }) };
+  };
+  try {
+    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Fora de vazio 190 kWh; Vazio 140 kWh; gás 18 m³" } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.extracted.simples, "140,0");
+    assert.equal(res.payload.extracted.gas, "");
+    assert.equal(providerCalls, 2);
+  } finally { global.fetch = originalFetch; restore(); }
+});
+
 test("POST accepts markdown fences and explanatory text around a valid JSON object", async () => {
   const restore = withKey();
   const originalFetch = global.fetch; let providerCalls = 0;
