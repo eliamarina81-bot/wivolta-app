@@ -342,7 +342,7 @@ out.innerHTML='<h3>Ofertas prontas para comparação</h3>'+readyHtml+pendingHtml
     </footer>
 
     <script>
-const $ = id => document.getElementById(id);
+const $ = id => { const matches = document.querySelectorAll("[id]"); for (let i = matches.length - 1; i >= 0; i--) if (matches[i].id === id) return matches[i]; return null; };
 function normCode(s){return (s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
 function findCode(text,label){const re=new RegExp("\\b"+label+"\\b[\\s:;-]*([A-Z0-9\\s]{10,40})","i");const m=text.match(re);if(!m)return "";const pt=normCode(m[1]).match(/PT[A-Z0-9]{18}/);return pt?pt[0]:"";}
 function findNif(text){const m=text.match(/\b(?:NIF|NIPC)\b[^\d]{0,18}(\d(?:[\s.-]*\d){8})/i);return m?m[1].replace(/\D/g,""):"";}
@@ -1520,7 +1520,7 @@ out.innerHTML='<h3>Ofertas prontas para comparação</h3>'+readyHtml+pendingHtml
     </footer>
 
     <script>
-const $ = id => document.getElementById(id);
+const $ = id => { const matches = document.querySelectorAll("[id]"); for (let i = matches.length - 1; i >= 0; i--) if (matches[i].id === id) return matches[i]; return null; };
 function normCode(s){return (s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
 function findCode(text,label){const re=new RegExp("\\b"+label+"\\b[\\s:;-]*([A-Z0-9\\s]{10,40})","i");const m=text.match(re);if(!m)return "";const pt=normCode(m[1]).match(/PT[A-Z0-9]{18}/);return pt?pt[0]:"";}
 function findNif(text){const m=text.match(/\b(?:NIF|NIPC)\b[^\d]{0,18}(\d(?:[\s.-]*\d){8})/i);return m?m[1].replace(/\D/g,""):"";}
