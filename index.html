@@ -450,7 +450,7 @@ function extractStructuredConsumptions(input){
   if(section!==previousSection)pendingLabel="";
   let analysisLine=line;
   if(/\bkwh\b/i.test(line)&&!/(?:energia|consumo)/.test(rawNorm)&&pendingLabel){analysisLine=pendingLabel+" "+line;pendingLabel="";}
-  else if(/(?:energia|consumo)/.test(rawNorm)&&! /\bkwh\b/i.test(line)&&/(?:simples|fora|vazio|ponta|cheias)/.test(rawNorm)){pendingLabel=line;}
+  else if(/(?:energia|consumo|simples|fora|vazio|ponta|cheias)/.test(rawNorm)&&! /\bkwh\b/i.test(line)&&/(?:simples|fora|vazio|ponta|cheias)/.test(rawNorm)){pendingLabel=line;}
   else if(/(?:energia|consumo)/.test(rawNorm)&&/\bkwh\b/i.test(line)){pendingLabel="";}
   const norm=normalizeOcrLine(analysisLine);
   if(section==="acesso_redes"||section==="impostos_taxas"||section==="leituras")continue;
