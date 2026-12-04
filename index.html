@@ -229,8 +229,8 @@ cycle.addEventListener("change",setCycleFields);setCycleFields();
 const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const money=n=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(n);
 $("of-comparar").addEventListener("click",async()=>{
-if(wivoltaConfirmationGate&&!wivoltaConfirmationGate.canProceedToCompare()){out.textContent="Antes de comparar, confirme manualmente os dados atuais da fatura. Qualquer alteração exige nova confirmação.";document.getElementById("ocr-confirmar")?.focus();return;}
-if(window.wivoltaInvoiceNeedsConfirmation||window.wivoltaComparisonAllowed===false){out.textContent="Antes de comparar, confirme manualmente os dados atuais da fatura.";document.getElementById("ocr-confirmar")?.focus();return;}
+if(window.wivoltaInvoiceFileLoaded&&wivoltaConfirmationGate&&!wivoltaConfirmationGate.canProceedToCompare()){out.textContent="Antes de comparar, confirme manualmente os dados atuais da fatura. Qualquer alteração exige nova confirmação.";document.getElementById("ocr-confirmar")?.focus();return;}
+if(window.wivoltaInvoiceFileLoaded&&(window.wivoltaInvoiceNeedsConfirmation||window.wivoltaComparisonAllowed===false)){out.textContent="Antes de comparar, confirme manualmente os dados atuais da fatura.";document.getElementById("ocr-confirmar")?.focus();return;}
 const kwh=Number($("of-consumo").value),power=Number($("of-potencia").value),c=cycle.value;
 if($("of-segmento").value==="empresarial"){out.textContent="As empresas recebem uma análise manual. A Wivolta confirma a fatura, os preços e as condições antes de apresentar uma proposta.";return;}
 if(!Number.isFinite(kwh)||kwh<=0||!Number.isFinite(power)||power<=0){out.textContent="Confirme o consumo anual e a potência contratada.";return;}
@@ -678,7 +678,8 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
  });
  const riskClear=()=> $("ocr-tarifa-social")?.value==="confirmada-nao"&&$("ocr-fidelizacao")?.value==="confirmada-nao";
  const sync=()=>{
-  const allowed=!needsConfirmation&&riskClear();
+  const invoiceLoaded=window.wivoltaInvoiceFileLoaded===true;
+  const allowed=!invoiceLoaded||(!needsConfirmation&&riskClear());
   window.wivoltaInvoiceNeedsConfirmation=needsConfirmation;
   window.wivoltaComparisonAllowed=allowed;
   if(compareButtonEl){compareButtonEl.disabled=!allowed;compareButtonEl.setAttribute("aria-disabled",String(!allowed));}
@@ -788,6 +789,7 @@ function resetInvoiceSession(){
 }
 async function processarFatura(event){
  const file=event.target.files?.[0];if(!file)return;
+ window.wivoltaInvoiceFileLoaded=true;
  // Isola cada documento: nenhum texto, imagem, campo ou consentimento transita entre faturas.
  resetInvoiceSession();
  const sessionId=window.wivoltaInvoiceSessionId;
