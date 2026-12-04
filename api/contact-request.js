@@ -36,6 +36,7 @@ export default async function handler(req, res) {
     }
     const requestId = rows[0].id;
     let emailSent = false;
+    let notificationError = null;
     const apiKey = process.env.RESEND_API_KEY, from = process.env.WIVOLTA_FROM_EMAIL;
     if (apiKey && from) {
       try {
@@ -49,11 +50,11 @@ export default async function handler(req, res) {
         });
         const noticeBody = await notice.json().catch(() => ({}));
         emailSent = notice.ok;
-        if (!notice.ok) console.error("Wivolta contact notification failed", JSON.stringify({ status: notice.status, code: noticeBody?.name || noticeBody?.code || null, message: clean(noticeBody?.message, 240) }));
+        if (!notice.ok) { notificationError = { status: notice.status, code: clean(noticeBody?.name || noticeBody?.code, 80), message: clean(noticeBody?.message, 240) }; console.error("Wivolta contact notification failed", JSON.stringify(notificationError)); }
         else console.log("Wivolta contact notification accepted", JSON.stringify({ requestId, emailId: noticeBody?.id || null }));
       } catch (error) { console.error("Wivolta contact notification error", clean(error?.message, 160)); }
     }
-    return json(res, 200, { ok: true, requestId, saved: true, emailSent, notification: emailSent ? "accepted" : (apiKey && from ? "failed" : "not_configured") });
+    return json(res, 200, { ok: true, requestId, saved: true, emailSent, notification: emailSent ? "accepted" : (apiKey && from ? "failed" : "not_configured"), notificationError });
   } catch (error) {
     console.error("Wivolta contact endpoint error", clean(error?.message, 160));
     return json(res, 500, { error: "Erro ao registar o contacto. Tente novamente." });
