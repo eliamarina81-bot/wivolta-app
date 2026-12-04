@@ -51,7 +51,13 @@ export default async function handler(req, res) {
   try {
     let body = req.body;
     if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
-    if (body?.action === "revoke") {\n      const submissionId = typeof body?.submission_id === "string" ? body.submission_id.trim() : "";\n      if (!submissionId) return res.status(400).json({ error: "Identificador da submissão em falta." });\n      await revokeConsent(submissionId);\n      return res.status(200).json({ revoked: true, submission_id: submissionId });\n    }\n    const apiKey = process.env.OPENROUTER_API_KEY;
+    if (body?.action === "revoke") {
+      const submissionId = typeof body?.submission_id === "string" ? body.submission_id.trim() : "";
+      if (!submissionId) return res.status(400).json({ error: "Identificador da submissão em falta." });
+      await revokeConsent(submissionId);
+      return res.status(200).json({ revoked: true, submission_id: submissionId });
+    }
+    const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) return res.status(503).json({ error: "A análise inteligente de faturas não está configurada neste ambiente." });
     const consent = body?.consent;
     const consentPurpose = "extrair os dados do contrato e apoiar o cálculo de alternativas tarifárias";
