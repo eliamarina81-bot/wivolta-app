@@ -18,7 +18,14 @@ export default async function handler(req, res) {
   try {
     let body = req.body;
     if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
-    if (body?.consent !== true) return res.status(403).json({ error: "É necessária autorização explícita para enviar dados à análise IA." });
+    const consent = body?.consent;
+    const consentPurpose = "extrair os dados do contrato e apoiar o cálculo de alternativas tarifárias";
+    const consentAt = typeof consent?.timestamp_iso === "string" ? Date.parse(consent.timestamp_iso) : NaN;
+    if (consent?.accepted !== true || consent?.version !== "v1.0" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
+      return res.status(403).json({ error: "É necessária autorização explícita, válida e associada a esta fatura antes do envio para análise IA." });
+    }
+    // Registo mínimo de auditoria: não inclui nome, morada, NIF, CPE/CUI nem o ficheiro.
+    console.info("Wivolta invoice AI consent accepted", JSON.stringify({ timestamp_iso: consent.timestamp_iso, version: consent.version, purpose: consent.purpose, submission_id: consent.submission_id }));
     const text = typeof body?.text === "string" ? body.text.trim() : "";
     const suppliedImages = Array.isArray(body?.images) ? body.images.slice(0, 3) : [];
     const images = [];
