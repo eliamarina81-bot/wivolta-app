@@ -1,0 +1,134 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const source = fs.readFileSync(path.join(__dirname, "..", "api", "invoice-ai.js"), "utf8");
+const moduleUrl = "data:text/javascript;base64," + Buffer.from(source).toString("base64");
+let handlerPromise;
+async function getHandler() {
+  if (!handlerPromise) handlerPromise = import(moduleUrl).then(mod => mod.default);
+  return handlerPromise;
+}
+function responseMock() {
+  return {
+    statusCode: 200, headers: {}, payload: null,
+    status(code) { this.statusCode = code; return this; },
+    setHeader(name, value) { this.headers[name] = value; },
+    json(value) { this.payload = value; return value; }
+  };
+}
+async function invoke(req) {
+  const handler = await getHandler();
+  const res = responseMock();
+  await handler(req, res);
+  return res;
+}
+function withKey(value = "test-key") {
+  const old = process.env.OPENROUTER_API_KEY;
+  if (value === null) delete process.env.OPENROUTER_API_KEY;
+  else process.env.OPENROUTER_API_KEY = value;
+  return () => { if (old === undefined) delete process.env.OPENROUTER_API_KEY; else process.env.OPENROUTER_API_KEY = old; };
+}
+
+test("GET reports provider and whether the key is configured without exposing it", async () => {
+  const restore = withKey("secret-test-value");
+  try {
+    const res = await invoke({ method: "GET" });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.payload, { enabled: true, provider: "openrouter", mode: "free" });
+    assert.equal(JSON.stringify(res.payload).includes("secret-test-value"), false);
+  } finally { restore(); }
+});
+
+test("POST refuses requests without explicit consent", async () => {
+  const restore = withKey();
+  try {
+    const res = await invoke({ method: "POST", body: { text: "fatura", consent: false } });
+    assert.equal(res.statusCode, 403);
+  } finally { restore(); }
+});
+
+test("POST returns 503 when the AI key is not configured", async () => {
+  const restore = withKey(null);
+  try {
+    const res = await invoke({ method: "POST", body: { text: "fatura", consent: true } });
+    assert.equal(res.statusCode, 503);
+  } finally { restore(); }
+});
+
+test("POST rejects an empty or invalid-image-only invoice", async () => {
+  const restore = withKey();
+  try {
+    const empty = await invoke({ method: "POST", body: { consent: true, text: "", images: [] } });
+    assert.equal(empty.statusCode, 400);
+    const invalid = await invoke({ method: "POST", body: { consent: true, text: "", images: ["https://example.com/fatura.png", "data:image/svg+xml;base64,AAAA"] } });
+    assert.equal(invalid.statusCode, 400);
+    assert.match(invalid.payload.error, /imagem válida/);
+  } finally { restore(); }
+});
+
+test("POST blocks oversized text and oversized valid images", async () => {
+  const restore = withKey();
+  try {
+    const longText = await invoke({ method: "POST", body: { consent: true, text: "x".repeat(14001) } });
+    assert.equal(longText.statusCode, 413);
+    const largeImage = await invoke({ method: "POST", body: { consent: true, images: ["data:image/png;base64," + "A".repeat(1300000)] } });
+    assert.equal(largeImage.statusCode, 413);
+  } finally { restore(); }
+});
+
+test("POST sends only valid images and returns structured extraction", async () => {
+  const restore = withKey();
+  const originalFetch = global.fetch;
+  let sent;
+  global.fetch = async (url, options) => {
+    sent = { url, options };
+    return {
+      ok: true, status: 200,
+      text: async () => JSON.stringify({
+        model: "test-model",
+        choices: [{ message: { content: JSON.stringify({ fornecedor: "Galp", simples: "371", nif: "123456789" }) } }]
+      })
+    };
+  };
+  try {
+    const res = await invoke({ method: "POST", body: {
+      consent: true, text: "Comercialização: Energia Simples 371 kWh",
+      images: ["https://example.com/invalid.png", "data:image/png;base64,AAAA"]
+    } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.mode, "vision");
+    assert.equal(res.payload.provider, "openrouter");
+    assert.equal(res.payload.extracted.fornecedor, "Galp");
+    assert.equal(res.payload.extracted.simples, "371");
+    assert.equal(res.payload.extracted.nif, "");
+    assert.equal(sent.url, "https://openrouter.ai/api/v1/chat/completions");
+    const request = JSON.parse(sent.options.body);
+    const parts = request.messages[1].content;
+    assert.equal(parts.filter(p => p.type === "image_url").length, 1);
+    assert.equal(parts.find(p => p.type === "image_url").image_url.url, "data:image/png;base64,AAAA");
+  } finally {
+    global.fetch = originalFetch;
+    restore();
+  }
+});
+
+test("POST returns a safe 502 when the model responds with invalid JSON", async () => {
+  const restore = withKey();
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: "não é JSON" } }] }) });
+  try {
+    const res = await invoke({ method: "POST", body: { consent: true, text: "fatura" } });
+    assert.equal(res.statusCode, 502);
+  } finally {
+    global.fetch = originalFetch;
+    restore();
+  }
+});
+
+test("Unsupported methods return 405 and advertise allowed methods", async () => {
+  const res = await invoke({ method: "PUT", body: {} });
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.headers.Allow, "GET, POST");
+});
