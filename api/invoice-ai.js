@@ -1,3 +1,38 @@
+function getSupabaseConfig() {
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) throw new Error("Credenciais de servidor Supabase em falta no ambiente.");
+  return { url: url.replace(/\\/$/, ""), serviceKey };
+}
+async function saveConsent(consent, state = "aceite") {
+  const { url, serviceKey } = getSupabaseConfig();
+  const now = new Date().toISOString();
+  const row = {
+    submission_id: consent.submission_id,
+    finalidade: "extracao_dados_fatura_ia",
+    versao_texto: "v1.0",
+    texto_apresentado: "Autorizo o envio desta fatura (PDF ou imagem), incluindo o texto extraído e as imagens necessárias, para análise automatizada por IA através da OpenRouter, com a finalidade exclusiva de extrair os dados do contrato e apoiar o cálculo de alternativas tarifárias. Compreendo que o documento pode conter dados pessoais e que posso continuar pela introdução manual sem enviar a fatura para a IA.",
+    estado: state,
+    aceite_em: consent.timestamp_iso || now,
+    revogado_em: state === "revogado" ? now : null,
+    origem: "web_upload"
+  };
+  const response = await fetch(url + "/rest/v1/consentimentos_fatura?on_conflict=submission_id", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "apikey": serviceKey, "Authorization": "Bearer " + serviceKey, "Prefer": "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify(row)
+  });
+  if (!response.ok) throw new Error("Falha ao guardar consentimento no registo persistente (HTTP " + response.status + ").");
+}
+async function revokeConsent(submissionId) {
+  const { url, serviceKey } = getSupabaseConfig();
+  const response = await fetch(url + "/rest/v1/consentimentos_fatura?submission_id=eq." + encodeURIComponent(submissionId) + "&estado=eq.aceite", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", "apikey": serviceKey, "Authorization": "Bearer " + serviceKey, "Prefer": "return=minimal" },
+    body: JSON.stringify({ estado: "revogado", revogado_em: new Date().toISOString() })
+  });
+  if (!response.ok) throw new Error("Falha ao registar revogação do consentimento (HTTP " + response.status + ").");
+}
 function getMessageText(message) {
   if (typeof message?.content === "string") return message.content.trim();
   if (Array.isArray(message?.content)) return message.content.filter(p => p?.type === "text" && typeof p.text === "string").map(p => p.text).join("\n").trim();
@@ -18,7 +53,7 @@ export default async function handler(req, res) {
   try {
     let body = req.body;
     if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
-    const consent = body?.consent;
+    if (body?.action === "revoke") {\n      const submissionId = typeof body?.submission_id === "string" ? body.submission_id.trim() : "";\n      if (!submissionId) return res.status(400).json({ error: "Identificador da submissão em falta." });\n      await revokeConsent(submissionId);\n      return res.status(200).json({ revoked: true, submission_id: submissionId });\n    }\n    const consent = body?.consent;
     const consentPurpose = "extrair os dados do contrato e apoiar o cálculo de alternativas tarifárias";
     const consentAt = typeof consent?.timestamp_iso === "string" ? Date.parse(consent.timestamp_iso) : NaN;
     if (consent?.accepted !== true || consent?.version !== "v1.0" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
