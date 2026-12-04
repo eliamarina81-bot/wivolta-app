@@ -104,9 +104,12 @@ export default async function handler(req, res) {
     const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, { type: "string" }])), required: schemaKeys, additionalProperties: false };
     const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
     const requestModel = async (messages, repair = false, previousOutput = "") => {
-      const payload = { model: "openrouter/free", messages, temperature: 0.1, max_tokens: 1800,
-        response_format: { type: "json_schema", json_schema: { name: "wivolta_invoice_extraction", strict: true, schema } } };
+      const payload = { model: "openrouter/free", messages, temperature: 0.1, max_tokens: 1800 };
+      if (!repair) {
+        payload.response_format = { type: "json_schema", json_schema: { name: "wivolta_invoice_extraction", strict: true, schema } };
+      }
       if (repair) {
+        // O router gratuito pode encaminhar para modelos sem suporte a JSON Schema; no único retry usamos JSON simples.
         payload.messages = [...messages,
           { role: "assistant", content: previousOutput || "A resposta anterior falhou ou não respeitou o contrato de saída." },
           { role: "user", content: "Faz uma única tentativa de reparação. Devolve APENAS um objeto JSON válido e completo, sem markdown nem texto extra. Cumpre o JSON Schema enviado, mantém todas as chaves obrigatórias como strings e não inventes valores. Se o formato estruturado não for suportado, devolve JSON simples com as mesmas chaves." }];
