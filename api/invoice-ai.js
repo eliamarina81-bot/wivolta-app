@@ -136,7 +136,7 @@ export default async function handler(req, res) {
     if (!response.ok) {
       console.error("OpenRouter invoice error", response.status, String(data?.error?.message || "").slice(0, 220));
       if (response.status === 429) return res.status(429).json({ error: "O limite gratuito foi atingido ou os modelos gratuitos estão temporariamente ocupados. A leitura local continua disponível." });
-      return res.status(502).json({ error: "O serviço gratuito de IA não conseguiu devolver uma resposta válida. Confirme os campos pela leitura local e tente mais tarde." });
+      return res.status(502).json({ error: "O serviço gratuito de IA não conseguiu devolver uma resposta válida. Confirme os campos pela leitura local e tente mais tarde.", diagnostic: { model: data?.model || "qwen/qwen-2.5-vl-7b-instruct:free", providerStatus: response.status, providerCode: data?.error?.code || data?.error?.metadata?.raw || null, providerMessage: String(data?.error?.message || lastMessage?.finish_reason || "Resposta sem JSON válido").slice(0, 220) } });
     }
     if (!extracted || typeof extracted !== "object" || Array.isArray(extracted)) {
       console.error("OpenRouter invoice invalid structured response", JSON.stringify({ status: response.status, model: data?.model || null, finishReason: data?.choices?.[0]?.finish_reason || null, messageKeys: Object.keys(lastMessage || {}), contentType: typeof lastMessage?.content, contentLength: typeof lastMessage?.content === "string" ? lastMessage.content.length : Array.isArray(lastMessage?.content) ? lastMessage.content.length : 0, refusal: Boolean(lastMessage?.refusal), providerError: String(data?.error?.message || "").slice(0, 160) }));
