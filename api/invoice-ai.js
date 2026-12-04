@@ -48,12 +48,12 @@ function parseJson(text) {
 export default async function handler(req, res) {
   if (req.method === "GET") return res.status(200).json({ enabled: Boolean(process.env.OPENROUTER_API_KEY), provider: "openrouter", mode: "free" });
   if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ error: "Método não permitido." }); }
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: "A análise inteligente de faturas não está configurada neste ambiente." });
   try {
     let body = req.body;
     if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
-    if (body?.action === "revoke") {\n      const submissionId = typeof body?.submission_id === "string" ? body.submission_id.trim() : "";\n      if (!submissionId) return res.status(400).json({ error: "Identificador da submissão em falta." });\n      await revokeConsent(submissionId);\n      return res.status(200).json({ revoked: true, submission_id: submissionId });\n    }\n    const consent = body?.consent;
+    if (body?.action === "revoke") {\n      const submissionId = typeof body?.submission_id === "string" ? body.submission_id.trim() : "";\n      if (!submissionId) return res.status(400).json({ error: "Identificador da submissão em falta." });\n      await revokeConsent(submissionId);\n      return res.status(200).json({ revoked: true, submission_id: submissionId });\n    }\n    const apiKey = process.env.OPENROUTER_API_KEY;
+    if (!apiKey) return res.status(503).json({ error: "A análise inteligente de faturas não está configurada neste ambiente." });
+    const consent = body?.consent;
     const consentPurpose = "extrair os dados do contrato e apoiar o cálculo de alternativas tarifárias";
     const consentAt = typeof consent?.timestamp_iso === "string" ? Date.parse(consent.timestamp_iso) : NaN;
     if (consent?.accepted !== true || consent?.version !== "v1.0" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
