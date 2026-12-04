@@ -29,6 +29,7 @@
 <div class="panel"><div class="topline"><div><h2>Pedidos AutoSwitch</h2><p class="muted">Dados submetidos pelo cliente e respetivos consentimentos.</p></div><input id="filter" type="search" placeholder="Pesquisar nome, email ou telefone" style="max-width:300px"></div><div id="requests"><p>A carregar…</p></div></div>
 <div class="panel"><h2>Canal comercial e procedimentos</h2><p class="muted">Referência interna para encaminhar cada adesão pelo procedimento comercial aplicável. Esta informação não é apresentada aos clientes.</p><div id="commercial-channels"><p>A carregar procedimentos…</p></div></div>
 <div class="panel"><h2>Histórico de revisões</h2><div id="reviews"><p>A carregar…</p></div></div>
+<div class="panel"><h2>Preçários importados por IA</h2><p class="muted">Confirma os dados extraídos. Só depois de aprovares são inseridos no catálogo; ofertas sem validade documental explícita ficam pendentes e não entram no comparador.</p><div id="tariff-imports"><p>A carregar…</p></div></div>
 </section>
 </main>
 <script>
@@ -62,13 +63,14 @@
  });
  async function loadData(){
   $("requests").innerHTML="<p>A carregar pedidos…</p>";$("reviews").innerHTML="<p>A carregar revisões…</p>";
-  const [a,b]=await Promise.all([
+  const [a,b,c]=await Promise.all([
    db.from("wivolta_pedidos_autoswitch").select("*").order("created_at",{ascending:false}).limit(200),
-   db.from("wivolta_autoswitch_revisoes").select("*").order("created_at",{ascending:false}).limit(100)
+   db.from("wivolta_autoswitch_revisoes").select("*").order("created_at",{ascending:false}).limit(100),
+   db.from("importacoes_precarios").select("*").eq("estado","aguarda_validacao").order("created_at",{ascending:false}).limit(100)
   ]);
   if(a.error){$("requests").textContent="Erro ao carregar pedidos: "+a.error.message;return;}
   if(b.error){$("reviews").textContent="Erro ao carregar revisões: "+b.error.message;}
-  requests=a.data||[];const reviews=b.data||[];loadCommercialChannels();
+  requests=a.data||[];const reviews=b.data||[];renderTariffImports(c.data||[],c.error);loadCommercialChannels();
   $("count-total").textContent=requests.length;
   $("count-new").textContent=requests.filter(x=>!["concluido","arquivado"].includes(String(x.status||"").toLowerCase())).length;
   $("count-reviews").textContent=reviews.length;
@@ -117,6 +119,27 @@
    host.innerHTML=(registry.comercializadores||[]).map(s=>'<article class="item"><div class="topline"><h3>'+esc(s.nome)+'</h3><span class="pill">Canal interno</span></div><p>'+esc(s.fluxo)+'</p><p class="muted"><b>Atenção:</b> '+esc(s.limites||"Confirmar procedimento em vigor.")+'</p><details><summary>Documentos de referência</summary><ul>'+((s.documentos||[]).map(d=>'<li>'+esc(d)+'</li>').join(""))+'</ul></details></article>').join("");
   }).catch(error=>{host.textContent=error.message||"Erro ao carregar procedimentos.";});
  }
+
+ function renderTariffImports(rows,error){
+  const host=$("tariff-imports");if(!host)return;
+  if(error){host.textContent="Erro ao carregar preçários: "+error.message;return;}
+  if(!rows.length){host.innerHTML="<p>Não há preçários à espera de aprovação.</p>";return;}
+  host.innerHTML=rows.map(row=>{
+   const d=row.dados||{};
+   const fields=["comercializador","tarifa","energia","potencia_kva","escalao_gas","consumo_anual_min_kwh","consumo_anual_max_kwh","termo_fixo_eur_dia_sem_iva","termo_fixo_eur_dia_com_iva","preco_simples_sem_iva","preco_simples_com_iva","preco_fora_vazio_sem_iva","preco_fora_vazio_com_iva","preco_vazio_sem_iva","preco_vazio_com_iva","preco_cheias_sem_iva","preco_cheias_com_iva","preco_ponta_sem_iva","preco_ponta_com_iva","preco_gas_kwh_sem_iva","preco_gas_kwh_com_iva","validade_inicio","validade_fim","desconto","duracao_desconto","fidelizacao","debito_direto","fatura_eletronica","fonte_pagina","observacoes"];
+   return '<article class="item"><div class="topline"><h3>'+esc(d.comercializador||"Comercializador por confirmar")+' — '+esc(d.tarifa||"Tarifa por confirmar")+'</h3><span class="pill">'+esc(d.energia||"energia por confirmar")+'</span></div><div class="stats">'+fields.filter(k=>d[k]!==null&&d[k]!==undefined&&String(d[k]).trim()!=="").map(k=>'<div class="stat"><span>'+esc(k.replaceAll("_"," "))+'</span><b style="font-size:15px">'+esc(d[k])+'</b></div>').join("")+'</div><p class="muted">Importado em '+esc(date(row.created_at))+' · A aprovação cria uma oferta no catálogo. Validade ou preços ausentes mantêm a oferta pendente.</p><div class="row"><button type="button" class="approve-tariff" data-id="'+esc(row.id)+'">Aprovar e enviar para o catálogo</button><button type="button" class="secondary reject-tariff" data-id="'+esc(row.id)+'">Rejeitar</button></div></article>';
+  }).join("");
+ }
+ document.addEventListener("click",async e=>{
+  const approve=e.target.closest(".approve-tariff"),reject=e.target.closest(".reject-tariff");if(!approve&&!reject)return;
+  const btn=approve||reject,id=btn.dataset.id;btn.disabled=true;
+  try{
+   if(approve){const {data,error}=await db.rpc("wivolta_aprovar_importacao_precario",{p_importacao_id:id});if(error)throw error;alert("Importação aprovada. Oferta criada no catálogo com estado: "+(data?.estado_oferta||"a confirmar")+".");}
+   else{const {error}=await db.from("importacoes_precarios").update({estado:"rejeitado",validado_em:new Date().toISOString(),validado_por:(await db.auth.getUser()).data.user.id}).eq("id",id);if(error)throw error;}
+   loadData();
+  }catch(err){alert("Não foi possível processar a importação: "+err.message);}finally{btn.disabled=false;}
+ });
+
  function renderReviews(rows){
   if(!rows.length){$("reviews").innerHTML="<p>Ainda não existem revisões ou alertas registados.</p>";return;}
   $("reviews").innerHTML=rows.map(x=>{
