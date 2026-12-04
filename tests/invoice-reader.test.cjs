@@ -349,7 +349,7 @@ test("Nova fatura e Limpar leitura chamam o reset integral da sessão", () => {
 
 
 test("Leitura assíncrona antiga não pode substituir uma fatura mais recente", () => {
-  assert.match(html, /window\.wivoltaInvoiceSessionId=\(window\.wivoltaInvoiceSessionId\|\|0\)\+1/);
+  assert.match(html, /window\\.wivoltaInvoiceSessionId=window\\.crypto\\?\\.randomUUID\\?window\\.crypto\\.randomUUID\\(\\):\\(/);
   assert.match(html, /const sessionId=window\.wivoltaInvoiceSessionId/);
   assert.match(html, /if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
   assert.match(html, /catch\(imageError\)\{\s*if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
