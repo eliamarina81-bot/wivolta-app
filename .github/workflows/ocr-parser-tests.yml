@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 22
       - name: Run invoice AI and OCR parser regression tests
-        run: node --test tests/ocr-parser.test.js tests/invoice-reader.test.cjs tests/invoice-ai.test.cjs tests/comparison-engine.test.cjs
+        run: node --test tests/ocr-parser.test.js tests/invoice-reader.test.cjs tests/invoice-ai.test.cjs tests/comparison-engine.test.cjs tests/supabase-offer-adapter.test.cjs
       - name: Confirm operational status
         if: success()
         run: echo "WIVOLTA — todos os testes automáticos passaram neste ramo de testes."
