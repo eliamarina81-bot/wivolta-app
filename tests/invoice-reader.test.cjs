@@ -237,8 +237,8 @@ test("Inicialização do leitor: não chama integrações Gemini nem funções i
 test("Comparador: exclui campanhas sem validade, fonte ou preço-base sem desconto", () => {
   assert.ok(!html.includes('.eq("desconto_percentagem",0)'));
   assert.ok(html.includes("descontoPercentagem>0"));
-  assert.ok(html.includes("o.validade_inicio&&o.validade_fim&&o.fonte_documental"));
-  assert.ok(html.includes("data.length<2"));
+  assert.ok(html.includes("WivoltaSupabaseOfferAdapter.separateOffers"));
+  assert.ok(html.includes("pendingReasons"));
 });
 
 
