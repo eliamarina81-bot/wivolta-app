@@ -19,7 +19,7 @@ test("bi-horário usa consumos reais de cada período", () => {
 test("tri-horário usa ponta, cheias e vazio separadamente", () => {
   const r = engine.triHourly({ consumoPontaKwh: 100, consumoCheiasKwh: 500, consumoVazioKwh: 400, potenciaKva: 10.35 },
     { precoPonta: 0.3, precoCheias: 0.2, precoVazio: 0.1, termoFixoDia: 0 });
-  assert.equal(r.energia, 160);
+  assert.equal(r.energia, 170);
 });
 
 test("não aplica descontos anunciados automaticamente", () => {
