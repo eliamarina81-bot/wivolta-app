@@ -2345,25 +2345,23 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 $("gas-compare").addEventListener("click",async()=>{
  const annual=Number($("gas-consumo-anual").value),tier=$("gas-escalao").value,host=$("gas-results");
  if(!Number.isFinite(annual)||annual<=0){host.textContent="Indica o consumo anual de gás em kWh.";return;}
- host.textContent="A consultar ofertas de gás aprovadas…";
+ host.textContent="A consultar e validar tarifas de gás…";
  try{
   const S=window.supabase.createClient("https://awhfvgzajfkxwtridqft.supabase.co","sb_publishable_lgP_OLkaHrXtc1NKJmMUww_KMH0UETf");
-  let q=S.from("ofertas_energia").select("id,comercializador,plano,energia,escalao_gas,consumo_anual_min_kwh,consumo_anual_max_kwh,preco_gas_kwh,preco_gas_kwh_com_iva,termo_fixo_dia,termo_fixo_gas_dia_com_iva,iva_incluido,validade_inicio,validade_fim,fonte_documental,estado,desconto_condicoes,desconto_duracao").in("energia",["gas","dual"]).eq("estado","ativo");
-  if(tier)q=q.eq("escalao_gas",Number(tier));
-  const {data,error}=await q.order("comercializador");
+  const {data,error}=await S.from("ofertas_energia").select("id,comercializador,plano,energia,escalao_gas,consumo_anual_min_kwh,consumo_anual_max_kwh,preco_gas_kwh,preco_gas_kwh_com_iva,termo_fixo_dia,termo_fixo_gas_dia_com_iva,iva_incluido,validade_inicio,validade_fim,fonte_documental,estado").in("energia",["gas","dual"]).order("comercializador");
   if(error)throw error;
-  const today=new Date().toISOString().slice(0,10);
-  const rows=(data||[]).filter(o=>(!o.validade_inicio||o.validade_inicio<=today)&&(!o.validade_fim||o.validade_fim>=today)&&(!o.consumo_anual_min_kwh||annual>=Number(o.consumo_anual_min_kwh))&&(!o.consumo_anual_max_kwh||annual<=Number(o.consumo_anual_max_kwh))&&(o.preco_gas_kwh!=null||o.preco_gas_kwh_com_iva!=null)&&o.termo_fixo_dia!=null);
-  if(!rows.length){host.textContent="Ainda não existem ofertas de gás ativas, completas e compatíveis com este consumo. As importações aprovadas mas pendentes de validação não entram na comparação.";return;}
-  rows.sort((a,b)=>{const ca=Number(a.termo_fixo_dia)*365+annual*Number(a.preco_gas_kwh??a.preco_gas_kwh_com_iva);const cb=Number(b.termo_fixo_dia)*365+annual*Number(b.preco_gas_kwh??b.preco_gas_kwh_com_iva);return ca-cb;});
-  host.innerHTML=rows.map(o=>{
-   const term=Number(o.termo_fixo_dia)*365,variable=annual*Number(o.preco_gas_kwh??o.preco_gas_kwh_com_iva),total=term+variable;
-   const vatLabel=o.iva_incluido?"IVA incluído nos preços apresentados":"Preços sem IVA";
-   const vatVar=o.preco_gas_kwh_com_iva!=null?annual*Number(o.preco_gas_kwh_com_iva):null;
-   const vatTerm=o.termo_fixo_gas_dia_com_iva!=null?365*Number(o.termo_fixo_gas_dia_com_iva):null;
-   const totalWithVat=vatVar!=null&&vatTerm!=null?vatVar+vatTerm:null;
-   return '<article class="tarifa-card" style="padding:14px;border:1px solid #e5e8dc;border-radius:14px;margin:10px 0"><strong>'+esc(o.comercializador)+' — '+esc(o.plano)+'</strong><p>Escalão '+esc(o.escalao_gas??"não indicado")+' · '+esc(vatLabel)+'</p><p>Termo fixo anual: '+term.toFixed(2)+' €</p><p>Energia variável: '+variable.toFixed(2)+' € ('+annual+' kWh × '+esc(o.preco_gas_kwh??o.preco_gas_kwh_com_iva)+' €/kWh)</p><p><b>Total anual calculado: '+total.toFixed(2)+' €</b></p>'+(totalWithVat!=null?'<p>Total anual com IVA: '+totalWithVat.toFixed(2)+' €</p>':'<p class="muted">Total com IVA não calculado: o documento não forneceu simultaneamente os dois preços com IVA.</p>')+'<p class="muted">Validade: '+esc(o.validade_inicio||"não indicada")+' a '+esc(o.validade_fim||"não indicada")+' · Fonte: '+esc(o.fonte_documental)+'</p></article>';
-  }).join("");
+  const today=new Date().toISOString().slice(0,10),all=data||[],active=all.filter(o=>o.estado==="ativo");
+  const inDate=active.filter(o=>o.validade_inicio&&o.validade_fim&&o.validade_inicio<=today&&o.validade_fim>=today);
+  const complete=inDate.filter(o=>Number.isInteger(Number(o.escalao_gas))&&Number(o.escalao_gas)>=1&&Number(o.escalao_gas)<=4&&(o.preco_gas_kwh!=null||o.preco_gas_kwh_com_iva!=null)&&(o.termo_fixo_dia!=null||o.termo_fixo_gas_dia_com_iva!=null)&&o.fonte_documental);
+  const within=complete.filter(o=>(o.consumo_anual_min_kwh==null||annual>=Number(o.consumo_anual_min_kwh))&&(o.consumo_anual_max_kwh==null||annual<=Number(o.consumo_anual_max_kwh)));
+  const rows=within.filter(o=>!tier||Number(o.escalao_gas)===Number(tier));
+  if(!rows.length){
+   const pending=all.filter(o=>o.estado!=="ativo").length,incomplete=active.filter(o=>!o.escalao_gas||(!o.preco_gas_kwh&&!o.preco_gas_kwh_com_iva)||(!o.termo_fixo_dia&&!o.termo_fixo_gas_dia_com_iva)||!o.fonte_documental).length,expired=active.filter(o=>o.validade_fim&&o.validade_fim<today).length;
+   const incompatible=complete.filter(o=>(o.consumo_anual_min_kwh!=null&&annual<Number(o.consumo_anual_min_kwh))||(o.consumo_anual_max_kwh!=null&&annual>Number(o.consumo_anual_max_kwh))||(tier&&Number(o.escalao_gas)!==Number(tier))).length;
+   host.innerHTML='<p><b>Não encontrámos uma tarifa de gás comparável para estes dados.</b></p><ul><li>Tarifas pendentes/inativas: '+pending+'</li><li>Tarifas ativas incompletas: '+incomplete+'</li><li>Campanhas expiradas: '+expired+'</li><li>Tarifas com escalão/consumo incompatível: '+incompatible+'</li></ul><p>Próximo passo: confirma o escalão e o consumo anual da fatura. A equipa pode completar os campos em falta no painel. Não calculámos poupanças.</p>';return;
+  }
+  rows.sort((a,b)=>365*Number(a.termo_fixo_dia??a.termo_fixo_gas_dia_com_iva)+annual*Number(a.preco_gas_kwh??a.preco_gas_kwh_com_iva)-(365*Number(b.termo_fixo_dia??b.termo_fixo_gas_dia_com_iva)+annual*Number(b.preco_gas_kwh??b.preco_gas_kwh_com_iva)));
+  host.innerHTML=rows.map(o=>{const term=365*Number(o.termo_fixo_dia??o.termo_fixo_gas_dia_com_iva),variable=annual*Number(o.preco_gas_kwh??o.preco_gas_kwh_com_iva),total=term+variable;return '<article class="tarifa-card"><strong>'+esc(o.comercializador)+' — '+esc(o.plano)+'</strong><p>Escalão '+esc(o.escalao_gas)+' · Termo fixo anual: '+term.toFixed(2)+' €</p><p>Componente variável: '+variable.toFixed(2)+' €</p><p><b>Total anual estimado: '+total.toFixed(2)+' €</b></p><p class="muted">Validade: '+esc(o.validade_inicio)+' a '+esc(o.validade_fim)+' · Fonte: '+esc(o.fonte_documental)+'</p></article>';}).join("");
  }catch(e){host.textContent="Erro ao consultar o catálogo: "+(e.message||"erro desconhecido");}
 });
 })();
