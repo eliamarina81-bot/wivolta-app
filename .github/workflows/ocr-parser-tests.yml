@@ -15,7 +15,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run invoice, OCR and calculator regression tests
+      - name: Run invoice AI and OCR parser regression tests
         run: node --test tests/ocr-parser.test.js tests/invoice-reader.test.cjs tests/invoice-ai.test.cjs
       - name: Confirm operational status
         if: success()
