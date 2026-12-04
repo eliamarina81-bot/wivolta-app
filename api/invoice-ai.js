@@ -2,7 +2,7 @@ function getSupabaseConfig() {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) throw new Error("Credenciais de servidor Supabase em falta no ambiente.");
-  return { url: url.replace(/\\/$/, ""), serviceKey };
+  return { url: url.replace(/\/+$/, ""), serviceKey };
 }
 async function saveConsent(consent, state = "aceite") {
   const { url, serviceKey } = getSupabaseConfig();
