@@ -27,10 +27,12 @@ async function invoke(req) {
   return res;
 }
 function withKey(value = "test-key") {
-  const old = process.env.OPENROUTER_API_KEY;
+  const old = { ai: process.env.OPENROUTER_API_KEY, url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_ROLE_KEY };
   if (value === null) delete process.env.OPENROUTER_API_KEY;
   else process.env.OPENROUTER_API_KEY = value;
-  return () => { if (old === undefined) delete process.env.OPENROUTER_API_KEY; else process.env.OPENROUTER_API_KEY = old; };
+  process.env.SUPABASE_URL = "https://example.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-test";
+  return () => { for (const [key, val] of [["OPENROUTER_API_KEY",old.ai],["SUPABASE_URL",old.url],["SUPABASE_SERVICE_ROLE_KEY",old.key]]) { if (val === undefined) delete process.env[key]; else process.env[key] = val; } };
 }
 
 test("GET reports provider and whether the key is configured without exposing it", async () => {
@@ -85,6 +87,7 @@ test("POST sends only valid images and returns structured extraction", async () 
   const originalFetch = global.fetch;
   let sent;
   global.fetch = async (url, options) => {
+    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
     sent = { url, options };
     return {
       ok: true, status: 200,
@@ -119,7 +122,7 @@ test("POST sends only valid images and returns structured extraction", async () 
 test("POST returns a safe 502 when the model responds with invalid JSON", async () => {
   const restore = withKey();
   const originalFetch = global.fetch;
-  global.fetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: "não é JSON" } }] }) });
+  global.fetch = async (url) => String(url).includes("/rest/v1/consentimentos_fatura") ? ({ ok: true, status: 201, text: async () => "" }) : ({ ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: "não é JSON" } }] }) });
   try {
     const res = await invoke({ method: "POST", body: { consent: validConsent, text: "fatura" } });
     assert.equal(res.statusCode, 502);
@@ -133,4 +136,43 @@ test("Unsupported methods return 405 and advertise allowed methods", async () =>
   const res = await invoke({ method: "PUT", body: {} });
   assert.equal(res.statusCode, 405);
   assert.equal(res.headers.Allow, "GET, POST");
+});
+
+test("POST refuses AI processing when persistent consent storage is not configured", async () => {
+  const restore = withKey();
+  const old = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const originalFetch = global.fetch; let providerCalled = false;
+  global.fetch = async (url) => { if (String(url).includes("openrouter.ai")) providerCalled = true; return { ok: true, status: 200, text: async () => "{}" }; };
+  try {
+    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Fatura de teste com texto suficiente" } });
+    assert.equal(res.statusCode, 500);
+    assert.equal(providerCalled, false);
+  } finally { if (old !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = old; global.fetch = originalFetch; restore(); }
+});
+
+test("POST refuses AI processing when persistent consent insert fails", async () => {
+  const restore = withKey();
+  const originalFetch = global.fetch; let providerCalled = false;
+  global.fetch = async (url) => { if (String(url).includes("/rest/v1/")) return { ok: false, status: 500, text: async () => "db error" }; providerCalled = true; return { ok: true, status: 200, text: async () => "{}" }; };
+  try {
+    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Fatura de teste com texto suficiente" } });
+    assert.equal(res.statusCode, 500);
+    assert.equal(providerCalled, false);
+  } finally { global.fetch = originalFetch; restore(); }
+});
+
+test("POST revokes an accepted submission without requiring the AI provider key", async () => {
+  const restore = withKey(null);
+  const originalFetch = global.fetch; let request;
+  global.fetch = async (url, options) => { request = { url, options }; return { ok: true, status: 204, text: async () => "" }; };
+  try {
+    const res = await invoke({ method: "POST", body: { action: "revoke", submission_id: "invoice-uuid-1" } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.revoked, true);
+    assert.match(request.url, /submission_id=eq.invoice-uuid-1/);
+    assert.match(request.url, /estado=eq.aceite/);
+    assert.equal(JSON.parse(request.options.body).estado, "revogado");
+    assert.ok(JSON.parse(request.options.body).revogado_em);
+  } finally { global.fetch = originalFetch; restore(); }
 });
