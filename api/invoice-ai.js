@@ -39,10 +39,28 @@ function getMessageText(message) {
   return "";
 }
 function parseJson(text) {
-  const clean = String(text || "").trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "").trim();
+  const clean = String(text || "").trim()
+    .replace(/^\x60\x60\x60(?:json)?\s*/i, "")
+    .replace(/\s*\x60\x60\x60$/i, "").trim();
   try { return JSON.parse(clean); } catch {}
-  const start = clean.indexOf("{"), end = clean.lastIndexOf("}");
-  if (start >= 0 && end > start) { try { return JSON.parse(clean.slice(start, end + 1)); } catch {} }
+  // Aceita texto introdutório/epílogo do modelo, mas só valida um objeto JSON completo.
+  const start = clean.indexOf("{");
+  if (start < 0) return null;
+  let depth = 0, quoted = false, escaped = false;
+  for (let i = start; i < clean.length; i++) {
+    const ch = clean[i];
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (ch === "\\\\") escaped = true;
+      else if (ch === '"') quoted = false;
+      continue;
+    }
+    if (ch === '"') quoted = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) {
+      try { return JSON.parse(clean.slice(start, i + 1)); } catch { return null; }
+    }
+  }
   return null;
 }
 export default async function handler(req, res) {
@@ -80,19 +98,43 @@ export default async function handler(req, res) {
     const instruction = "Analisa esta fatura de eletricidade e/ou gás em Portugal. Extrai apenas informação explicitamente visível; não inventes, não estimes e não faças conversões. Não somes leituras de contador nem linhas repetidas em tarifas de acesso, impostos ou resumos. Em faturas Galp, conta os consumos da secção Comercialização uma única vez. Distingue kWh, kVA, euros, €/kWh e €/dia. Os preços devem ser os preços unitários de comercialização, não tarifas de acesso à rede. Regista separadamente preços simples, fora de vazio, vazio, cheias, ponta e gás. Regista separadamente os termos fixos diários de eletricidade e gás. Indica se os preços incluem IVA apenas quando a fatura o disser claramente. Extrai datas de início e fim do período faturado e total da fatura. Só preenche consumo_anual_* se a fatura identificar claramente um total dos últimos 12 meses/ano; nunca anualizes o consumo de um período de faturação curto. Só preenche fim_desconto ou fim_fidelizacao se existir uma data explícita; em fidelizacao_condicoes descreve brevemente as condições visíveis, sem concluir que não existe fidelização quando não está indicada. Se o gás estiver em m³, deixa gas vazio e assinala que não converteste. Não devolvas nome, morada, NIF, CPE, CUI, telefone ou email. Devolve APENAS JSON com as chaves fornecedor,potencia,tarifa,simples,fora,vazio,cheias,ponta,gas,preco_energia,preco_simples,preco_fora_vazio,preco_vazio,preco_cheias,preco_ponta,preco_gas_kwh,termo_fixo_dia,termo_fixo_gas_dia,periodo_fatura,periodo_inicio,periodo_fim,total_fatura,iva_incluido,fim_desconto,fim_fidelizacao,fidelizacao_condicoes,consumo_anual_simples,consumo_anual_fora,consumo_anual_vazio,consumo_anual_cheias,consumo_anual_ponta,consumo_anual_gas,confianca (alta|media|baixa),observacoes. Usa sempre strings; deixa vazio quando incerto. Para iva_incluido usa apenas sim, nao ou vazio. Para datas usa AAAA-MM-DD apenas se inequívocas.\n\nTexto extraído localmente:\n" + text;
     const content = [{ type: "text", text: instruction }];
     for (const image of images) content.push({ type: "image_url", image_url: { url: image, detail: "high" } });
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey, "HTTP-Referer": "https://wivolta.vercel.app", "X-Title": "Wivolta invoice extraction" },
-      body: JSON.stringify({ model: "openrouter/free", messages: [{ role: "system", content: "És um extrator técnico de faturas de eletricidade e gás em Portugal. Nunca inventes nem calcules consumos. Se houver ambiguidade deixa o campo vazio e explica em observacoes. Nunca incluas dados pessoais do titular." }, { role: "user", content }], temperature: 0.1, max_tokens: 1800 })
-    });
-    const raw = await response.text(); let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch {}
+    const endpoint = "https://openrouter.ai/api/v1/chat/completions";
+    const systemPrompt = "És um extrator técnico de faturas de eletricidade e gás em Portugal. Nunca inventes nem calcules consumos. Se houver ambiguidade deixa o campo vazio e explica em observacoes. Nunca incluas dados pessoais do titular.";
+    const schemaKeys = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
+    const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, { type: "string" }])), required: schemaKeys, additionalProperties: false };
+    const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
+    const requestModel = async (messages, repair = false) => {
+      const payload = { model: "openrouter/free", messages, temperature: 0.1, max_tokens: 1800,
+        response_format: { type: "json_schema", json_schema: { name: "wivolta_invoice_extraction", strict: true, schema } } };
+      if (repair) {
+        payload.messages = [...messages, { role: "assistant", content: getMessageText(lastMessage) },
+          { role: "user", content: "A resposta anterior não cumpriu o contrato JSON. Repara-a e devolve APENAS um objeto JSON válido, completo, sem markdown nem texto extra. Mantém todas as chaves obrigatórias como strings e não inventes valores." }];
+      }
+      const result = await fetch(endpoint, { method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey, "HTTP-Referer": "https://wivolta.vercel.app", "X-Title": "Wivolta invoice extraction" },
+        body: JSON.stringify(payload) });
+      const rawBody = await result.text();
+      let parsedBody = {}; try { parsedBody = rawBody ? JSON.parse(rawBody) : {}; } catch {}
+      return { response: result, data: parsedBody };
+    };
+    let { response, data } = await requestModel(baseMessages);
     if (!response.ok) {
       console.error("OpenRouter invoice error", response.status, String(data?.error?.message || "").slice(0, 220));
       if (response.status === 429) return res.status(429).json({ error: "O limite gratuito foi atingido ou os modelos gratuitos estão temporariamente ocupados. A leitura local continua disponível." });
       return res.status(502).json({ error: "O serviço gratuito de IA não conseguiu analisar a fatura. Confirme os campos pela leitura local e tente mais tarde." });
     }
-    const extracted = parseJson(getMessageText(data?.choices?.[0]?.message));
-    if (!extracted || typeof extracted !== "object" || Array.isArray(extracted)) return res.status(502).json({ error: "A IA devolveu um formato inválido. Confirme os campos manualmente." });
+    let lastMessage = data?.choices?.[0]?.message;
+    let extracted = parseJson(getMessageText(lastMessage));
+    if (!extracted || typeof extracted !== "object" || Array.isArray(extracted)) {
+      // Uma única tentativa de reparação; nunca repete a gravação do consentimento nem altera o seu estado.
+      const retry = await requestModel(baseMessages, true);
+      response = retry.response; data = retry.data; lastMessage = data?.choices?.[0]?.message;
+      if (response.ok) extracted = parseJson(getMessageText(lastMessage));
+      if (!response.ok || !extracted || typeof extracted !== "object" || Array.isArray(extracted)) {
+        console.error("OpenRouter invoice invalid structured response", response.status);
+        return res.status(502).json({ error: "A IA não conseguiu devolver dados num formato válido. Confirme os campos manualmente." });
+      }
+    }
     const allowed = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
     const result = {};
     for (const key of allowed) result[key] = typeof extracted[key] === "string" ? extracted[key].slice(0, 300) : "";
