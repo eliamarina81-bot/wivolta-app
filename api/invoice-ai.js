@@ -104,7 +104,7 @@ export default async function handler(req, res) {
     const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, { type: "string" }])), required: schemaKeys, additionalProperties: false };
     const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
     const requestModel = async (messages, repair = false, previousOutput = "") => {
-      const payload = { model: "openrouter/free", messages, temperature: 0.1, max_tokens: 6000 };
+      const payload = { model: "qwen/qwen-2.5-vl-7b-instruct:free", messages, temperature: 0.1, max_tokens: 2200 };
       if (!repair) {
         payload.response_format = { type: "json_schema", json_schema: { name: "wivolta_invoice_extraction", strict: true, schema } };
       }
