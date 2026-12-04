@@ -10,6 +10,8 @@ async function getHandler() {
   if (!handlerPromise) handlerPromise = import(moduleUrl).then(mod => mod.default);
   return handlerPromise;
 }
+const validConsent = { accepted: true, timestamp_iso: new Date().toISOString(), version: "v1.0", purpose: "extrair os dados do contrato e apoiar o cálculo de alternativas tarifárias", submission_id: "test-submission-001" };
+
 function responseMock() {
   return {
     statusCode: 200, headers: {}, payload: null,
@@ -52,7 +54,7 @@ test("POST refuses requests without explicit consent", async () => {
 test("POST returns 503 when the AI key is not configured", async () => {
   const restore = withKey(null);
   try {
-    const res = await invoke({ method: "POST", body: { text: "fatura", consent: true } });
+    const res = await invoke({ method: "POST", body: { text: "fatura", consent: validConsent } });
     assert.equal(res.statusCode, 503);
   } finally { restore(); }
 });
@@ -60,9 +62,9 @@ test("POST returns 503 when the AI key is not configured", async () => {
 test("POST rejects an empty or invalid-image-only invoice", async () => {
   const restore = withKey();
   try {
-    const empty = await invoke({ method: "POST", body: { consent: true, text: "", images: [] } });
+    const empty = await invoke({ method: "POST", body: { consent: validConsent, text: "", images: [] } });
     assert.equal(empty.statusCode, 400);
-    const invalid = await invoke({ method: "POST", body: { consent: true, text: "", images: ["https://example.com/fatura.png", "data:image/svg+xml;base64,AAAA"] } });
+    const invalid = await invoke({ method: "POST", body: { consent: validConsent, text: "", images: ["https://example.com/fatura.png", "data:image/svg+xml;base64,AAAA"] } });
     assert.equal(invalid.statusCode, 400);
     assert.match(invalid.payload.error, /imagem válida/);
   } finally { restore(); }
@@ -71,9 +73,9 @@ test("POST rejects an empty or invalid-image-only invoice", async () => {
 test("POST blocks oversized text and oversized valid images", async () => {
   const restore = withKey();
   try {
-    const longText = await invoke({ method: "POST", body: { consent: true, text: "x".repeat(14001) } });
+    const longText = await invoke({ method: "POST", body: { consent: validConsent, text: "x".repeat(14001) } });
     assert.equal(longText.statusCode, 413);
-    const largeImage = await invoke({ method: "POST", body: { consent: true, images: ["data:image/png;base64," + "A".repeat(1300000)] } });
+    const largeImage = await invoke({ method: "POST", body: { consent: validConsent, images: ["data:image/png;base64," + "A".repeat(1300000)] } });
     assert.equal(largeImage.statusCode, 413);
   } finally { restore(); }
 });
@@ -94,7 +96,7 @@ test("POST sends only valid images and returns structured extraction", async () 
   };
   try {
     const res = await invoke({ method: "POST", body: {
-      consent: true, text: "Comercialização: Energia Simples 371 kWh",
+      consent: validConsent, text: "Comercialização: Energia Simples 371 kWh",
       images: ["https://example.com/invalid.png", "data:image/png;base64,AAAA"]
     } });
     assert.equal(res.statusCode, 200);
@@ -119,7 +121,7 @@ test("POST returns a safe 502 when the model responds with invalid JSON", async 
   const originalFetch = global.fetch;
   global.fetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: "não é JSON" } }] }) });
   try {
-    const res = await invoke({ method: "POST", body: { consent: true, text: "fatura" } });
+    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "fatura" } });
     assert.equal(res.statusCode, 502);
   } finally {
     global.fetch = originalFetch;
