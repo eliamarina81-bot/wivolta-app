@@ -270,15 +270,25 @@ out.innerHTML='<h3>Ofertas prontas para comparação</h3>'+readyHtml+pendingHtml
         (function(){
           const form=document.getElementById("wivolta-contact-form");
           if(!form)return;
-          form.addEventListener("submit",function(event){
+          form.addEventListener("submit",async function(event){
             event.preventDefault();
-            const val=id=>document.getElementById(id).value.trim();
-            const subject="[Wivolta] "+val("contact-topic");
-            const body=["Nome: "+val("contact-name"),"Email: "+val("contact-email"),"Telefone: "+(val("contact-phone")||"Não indicado"),"Assunto: "+val("contact-topic"),"","Mensagem:",val("contact-message")].join("\n");
-            const message=["Olá, Wivolta! Quero pedir acompanhamento.",...body.split("\n")].join("\n");
-            const link="https://wa.me/351913629339?text="+encodeURIComponent(message);
-            document.getElementById("contact-status").textContent="A abrir o WhatsApp. Reveja a mensagem e carregue em Enviar para a Wivolta.";
-            window.open(link,"_blank","noopener");
+            const val=id=>document.getElementById(id)?.value.trim()||"";
+            const status=document.getElementById("contact-status");
+            const params=new URLSearchParams(window.location.search);
+            const source=params.get("utm_source")||params.get("origem")||(params.get("ref")==="qr"?"qr-folheto":"site-wivolta");
+            const campaign=params.get("utm_campaign");
+            const origem=(source+(campaign?" / "+campaign:"")).slice(0,120);
+            status.textContent="A guardar o teu contacto…";
+            try{
+              const response=await fetch("/api/contact-request",{method:"POST",headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({nome:val("contact-name"),email:val("contact-email"),telefone:val("contact-phone"),
+                  assunto:val("contact-topic"),mensagem:val("contact-message"),origem})});
+              const result=await response.json().catch(()=>({}));
+              if(!response.ok||!result.saved)throw new Error(result.error||"Não foi possível guardar o contacto.");
+              status.textContent="Contacto registado com sucesso (referência "+result.requestId+"). "+(result.emailSent
+                ?"A notificação foi enviada à equipa Wivolta.":"O pedido ficou guardado; a notificação por email não foi confirmada. A equipa irá consultá-lo na plataforma.");
+              form.reset();
+            }catch(error){status.textContent=(error.message||"Erro ao registar o contacto.")+" Não consideres o pedido enviado.";}
           });
         })();
         </script>
