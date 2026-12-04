@@ -1,6 +1,7 @@
 name: Wivolta — Verificações operacionais
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, test/groq-invoice-reader]
   pull_request:
