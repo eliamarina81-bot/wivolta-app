@@ -103,37 +103,41 @@ export default async function handler(req, res) {
     const schemaKeys = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
     const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, { type: "string" }])), required: schemaKeys, additionalProperties: false };
     const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
-    const requestModel = async (messages, repair = false) => {
+    const requestModel = async (messages, repair = false, previousOutput = "") => {
       const payload = { model: "openrouter/free", messages, temperature: 0.1, max_tokens: 1800,
         response_format: { type: "json_schema", json_schema: { name: "wivolta_invoice_extraction", strict: true, schema } } };
       if (repair) {
-        payload.messages = [...messages, { role: "assistant", content: getMessageText(lastMessage) },
-          { role: "user", content: "A resposta anterior não cumpriu o contrato JSON. Repara-a e devolve APENAS um objeto JSON válido, completo, sem markdown nem texto extra. Mantém todas as chaves obrigatórias como strings e não inventes valores." }];
+        payload.messages = [...messages,
+          { role: "assistant", content: previousOutput || "A resposta anterior falhou ou não respeitou o contrato de saída." },
+          { role: "user", content: "Faz uma única tentativa de reparação. Devolve APENAS um objeto JSON válido e completo, sem markdown nem texto extra. Cumpre o JSON Schema enviado, mantém todas as chaves obrigatórias como strings e não inventes valores. Se o formato estruturado não for suportado, devolve JSON simples com as mesmas chaves." }];
       }
       const result = await fetch(endpoint, { method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey, "HTTP-Referer": "https://wivolta.vercel.app", "X-Title": "Wivolta invoice extraction" },
         body: JSON.stringify(payload) });
       const rawBody = await result.text();
       let parsedBody = {}; try { parsedBody = rawBody ? JSON.parse(rawBody) : {}; } catch {}
-      return { response: result, data: parsedBody };
+      return { response: result, data: parsedBody, rawBody };
     };
-    let { response, data } = await requestModel(baseMessages);
+    let { response, data, rawBody } = await requestModel(baseMessages);
+    let lastMessage = data?.choices?.[0]?.message;
+    let extracted = response.ok ? parseJson(getMessageText(lastMessage)) : null;
+    const needsRepair = (!response.ok && response.status !== 429) || !extracted || typeof extracted !== "object" || Array.isArray(extracted);
+    if (needsRepair) {
+      // Uma única tentativa adicional para erro de formato HTTP ou JSON inválido.
+      const prior = response.ok ? getMessageText(lastMessage) : ("HTTP " + response.status + ": " + String(data?.error?.message || rawBody || "resposta inválida").slice(0, 1200));
+      const retry = await requestModel(baseMessages, true, prior);
+      response = retry.response; data = retry.data; rawBody = retry.rawBody;
+      lastMessage = data?.choices?.[0]?.message;
+      extracted = response.ok ? parseJson(getMessageText(lastMessage)) : null;
+    }
     if (!response.ok) {
       console.error("OpenRouter invoice error", response.status, String(data?.error?.message || "").slice(0, 220));
       if (response.status === 429) return res.status(429).json({ error: "O limite gratuito foi atingido ou os modelos gratuitos estão temporariamente ocupados. A leitura local continua disponível." });
-      return res.status(502).json({ error: "O serviço gratuito de IA não conseguiu analisar a fatura. Confirme os campos pela leitura local e tente mais tarde." });
+      return res.status(502).json({ error: "O serviço gratuito de IA não conseguiu devolver uma resposta válida. Confirme os campos pela leitura local e tente mais tarde." });
     }
-    let lastMessage = data?.choices?.[0]?.message;
-    let extracted = parseJson(getMessageText(lastMessage));
     if (!extracted || typeof extracted !== "object" || Array.isArray(extracted)) {
-      // Uma única tentativa de reparação; nunca repete a gravação do consentimento nem altera o seu estado.
-      const retry = await requestModel(baseMessages, true);
-      response = retry.response; data = retry.data; lastMessage = data?.choices?.[0]?.message;
-      if (response.ok) extracted = parseJson(getMessageText(lastMessage));
-      if (!response.ok || !extracted || typeof extracted !== "object" || Array.isArray(extracted)) {
-        console.error("OpenRouter invoice invalid structured response", response.status);
-        return res.status(502).json({ error: "A IA não conseguiu devolver dados num formato válido. Confirme os campos manualmente." });
-      }
+      console.error("OpenRouter invoice invalid structured response", response.status);
+      return res.status(502).json({ error: "A IA não conseguiu devolver dados num formato válido. Confirme os campos manualmente." });
     }
     const allowed = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
     const result = {};
