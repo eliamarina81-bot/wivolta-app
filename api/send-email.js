@@ -10,7 +10,7 @@ export async function sendWivoltaEmail({ subject, text, html, attachments = [], 
     to: [{ email: to }],
     subject,
     ...(html ? { htmlContent: html } : { textContent: text || "" }),
-    ...(attachments.length ? { attachment: attachments } : {})
+    ...(attachments.length ? { attachment: attachments.map(file => ({ name: file.filename || file.name, content: file.content })) } : {})
   };
 
   try {
