@@ -29,7 +29,7 @@
 <div class="panel"><div class="topline"><div><h2>Pedidos AutoSwitch</h2><p class="muted">Dados submetidos pelo cliente e respetivos consentimentos.</p></div><input id="filter" type="search" placeholder="Pesquisar nome, email ou telefone" style="max-width:300px"></div><div id="requests"><p>A carregar…</p></div></div>
 <div class="panel"><h2>Canal comercial e procedimentos</h2><p class="muted">Referência interna para encaminhar cada adesão pelo procedimento comercial aplicável. Esta informação não é apresentada aos clientes.</p><div id="commercial-channels"><p>A carregar procedimentos…</p></div></div>
 <div class="panel"><h2>Histórico de revisões</h2><div id="reviews"><p>A carregar…</p></div></div>
-<div class="panel"><h2>Preçários importados por IA</h2><p class="muted">Confirma os dados extraídos. Só depois de aprovares são inseridos no catálogo; ofertas sem validade documental explícita ficam pendentes e não entram no comparador.</p><div id="tariff-imports"><p>A carregar…</p></div></div>
+<div class="panel"><h2>Tarifas de gás no catálogo — edição e validação</h2><p class="muted">Preenche apenas valores confirmados no documento oficial. Uma tarifa só pode ficar ativa com preço variável, escalão, termo fixo, validade e fonte.</p><div id="gas-catalog"><p>A carregar…</p></div></div><div class="panel"><h2>Preçários importados por IA</h2><p class="muted">Confirma os dados extraídos. Só depois de aprovares são inseridos no catálogo; ofertas sem validade documental explícita ficam pendentes e não entram no comparador.</p><div id="tariff-imports"><p>A carregar…</p></div></div>
 </section>
 </main>
 <script>
@@ -63,14 +63,14 @@
  });
  async function loadData(){
   $("requests").innerHTML="<p>A carregar pedidos…</p>";$("reviews").innerHTML="<p>A carregar revisões…</p>";
-  const [a,b,c]=await Promise.all([
+  const [a,b,c,d]=await Promise.all([
    db.from("wivolta_pedidos_autoswitch").select("*").order("created_at",{ascending:false}).limit(200),
    db.from("wivolta_autoswitch_revisoes").select("*").order("created_at",{ascending:false}).limit(100),
    db.from("importacoes_precarios").select("*").eq("estado","aguarda_validacao").order("created_at",{ascending:false}).limit(100)
   ]);
   if(a.error){$("requests").textContent="Erro ao carregar pedidos: "+a.error.message;return;}
   if(b.error){$("reviews").textContent="Erro ao carregar revisões: "+b.error.message;}
-  requests=a.data||[];const reviews=b.data||[];renderTariffImports(c.data||[],c.error);loadCommercialChannels();
+  requests=a.data||[];const reviews=b.data||[];renderTariffImports(c.data||[],c.error);renderGasCatalog(d.data||[],d.error);loadCommercialChannels();
   $("count-total").textContent=requests.length;
   $("count-new").textContent=requests.filter(x=>!["concluido","arquivado"].includes(String(x.status||"").toLowerCase())).length;
   $("count-reviews").textContent=reviews.length;
@@ -120,7 +120,27 @@
   }).catch(error=>{host.textContent=error.message||"Erro ao carregar procedimentos.";});
  }
 
- function renderTariffImports(rows,error){
+ function renderGasCatalog(rows,error){
+  const host=$("gas-catalog");if(!host)return;
+  if(error){host.textContent="Erro ao carregar catálogo de gás: "+error.message;return;}
+  if(!rows.length){host.textContent="Não existem ofertas de gás no catálogo.";return;}
+  const fields=[["escalao_gas","Escalão (1–4)"],["consumo_anual_min_kwh","Consumo mínimo (kWh/ano)"],["consumo_anual_max_kwh","Consumo máximo (kWh/ano)"],["preco_gas_kwh","Preço gás €/kWh sem IVA"],["preco_gas_kwh_com_iva","Preço gás €/kWh com IVA"],["termo_fixo_dia","Termo fixo €/dia sem IVA"],["termo_fixo_gas_dia_com_iva","Termo fixo €/dia com IVA"],["validade_inicio","Validade início (AAAA-MM-DD)"],["validade_fim","Validade fim (AAAA-MM-DD)"],["fonte_documental","Fonte documental"]];
+  host.innerHTML=rows.map(o=>'<article class="item"><h3>'+esc(o.comercializador)+' — '+esc(o.plano)+'</h3><p>Estado atual: <b>'+esc(o.estado)+'</b></p><div class="stats">'+fields.map(([k,label])=>'<label class="stat"><span>'+esc(label)+'</span><input data-field="'+k+'" value="'+esc(o[k]??"")+'" style="width:100%;padding:8px;margin-top:5px"></label>').join("")+'</div><p class="muted">A gravação ativa a tarifa apenas se tiver escalão, preço variável, termo fixo, validade e fonte documental. Caso contrário fica pendente.</p><button type="button" class="save-gas-offer" data-id="'+esc(o.id)+'">Guardar dados e validar</button></article>').join("");
+ }
+ document.addEventListener("click",async e=>{
+  const b=e.target.closest(".save-gas-offer");if(!b)return;
+  b.disabled=true;const card=b.closest(".item"),id=b.dataset.id,payload={};
+  card.querySelectorAll("[data-field]").forEach(el=>{const k=el.dataset.field,v=el.value.trim();payload[k]=v===""?null:(["fonte_documental","validade_inicio","validade_fim"].includes(k)?v:Number(v));});
+  const required=["escalao_gas","preco_gas_kwh","preco_gas_kwh_com_iva","termo_fixo_dia","termo_fixo_gas_dia_com_iva","validade_inicio","validade_fim","fonte_documental"];
+  const validTier=Number.isInteger(Number(payload.escalao_gas))&&Number(payload.escalao_gas)>=1&&Number(payload.escalao_gas)<=4;
+  const hasPrice=payload.preco_gas_kwh!=null||payload.preco_gas_kwh_com_iva!=null;
+  const hasTerm=payload.termo_fixo_dia!=null||payload.termo_fixo_gas_dia_com_iva!=null;
+  const complete=validTier&&hasPrice&&hasTerm&&payload.validade_inicio&&payload.validade_fim&&payload.fonte_documental;
+  payload.estado=complete?"ativo":"requer_validacao";
+  try{const {error}=await db.from("ofertas_energia").update(payload).eq("id",id);if(error)throw error;alert(complete?"Tarifa validada e ativada.":"Dados guardados. Continua pendente: falta escalão, preço variável, termo fixo, validade ou fonte.");loadData();}
+  catch(err){alert("Não foi possível guardar: "+err.message);}finally{b.disabled=false;}
+ });
+ \n function renderTariffImports(rows,error){
   const host=$("tariff-imports");if(!host)return;
   if(error){host.textContent="Erro ao carregar preçários: "+error.message;return;}
   if(!rows.length){host.innerHTML="<p>Não há preçários à espera de aprovação.</p>";return;}
