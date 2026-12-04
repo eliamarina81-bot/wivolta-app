@@ -15,8 +15,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run OCR parser regression tests
-        run: node --test tests/ocr-parser.test.js tests/invoice-reader.test.cjs
+      - name: Run invoice, OCR and calculator regression tests
+        run: node --test tests/ocr-parser.test.js tests/invoice-reader.test.cjs tests/invoice-ai.test.cjs tests/calculadora.test.js
       - name: Confirm operational status
         if: success()
-        run: echo "WIVOLTA OPERACIONAL — todos os testes automáticos passaram neste ramo de testes."
+        run: echo "WIVOLTA — todos os testes automáticos passaram neste ramo de testes."
