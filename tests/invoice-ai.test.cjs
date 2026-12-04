@@ -102,7 +102,7 @@ test("POST sends only valid images and returns structured extraction", async () 
     assert.equal(res.payload.provider, "openrouter");
     assert.equal(res.payload.extracted.fornecedor, "Galp");
     assert.equal(res.payload.extracted.simples, "371");
-    assert.equal(res.payload.extracted.nif, "");
+    assert.equal(Object.hasOwn(res.payload.extracted, "nif"), false);
     assert.equal(sent.url, "https://openrouter.ai/api/v1/chat/completions");
     const request = JSON.parse(sent.options.body);
     const parts = request.messages[1].content;
