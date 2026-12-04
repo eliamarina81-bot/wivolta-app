@@ -730,7 +730,7 @@ function extrairTextoPdf(page){
 }
 function resetInvoiceSession(){
  // Incrementa a versão da sessão para invalidar qualquer leitura assíncrona anterior.
- window.wivoltaInvoiceSessionId=(window.wivoltaInvoiceSessionId||0)+1;
+ window.wivoltaInvoiceSessionId=window.crypto?.randomUUID?window.crypto.randomUUID():(Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
  window.wivoltaOcrImages=[];
  window.wivoltaOcrText="";
  window.wivoltaInvoiceConsent=null;
@@ -927,8 +927,14 @@ const OPENAI_CONSENT_VERSION="2026-12-01-v1";
    record.textContent="Autorização específica registada para esta fatura em "+new Date(consent.timestamp_iso).toLocaleString("pt-PT")+". Pode retirá-la desmarcando a opção.";
   }else{
    const previous=window.wivoltaInvoiceConsent;window.wivoltaInvoiceConsent=null;
-   write({accepted:false,event:"autorizacao_retirada",timestamp_iso:new Date().toISOString(),version:"v1.0",purpose:PURPOSE,submission_id:String(window.wivoltaInvoiceSessionId||""),previous_acceptance_at:previous?.timestamp_iso||null});
-   record.textContent="Autorização retirada. A fatura não será enviada para a IA.";
+   const submissionId=String(window.wivoltaInvoiceSessionId||"");
+   write({accepted:false,event:"autorizacao_retirada",timestamp_iso:new Date().toISOString(),version:"v1.0",purpose:PURPOSE,submission_id:submissionId,previous_acceptance_at:previous?.timestamp_iso||null});
+   record.textContent="Autorização retirada. A revogação está a ser registada.";
+   if(previous?.accepted&&submissionId){
+    fetch("/api/invoice-ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"revoke",submission_id:submissionId})})
+     .then(async response=>{if(!response.ok)throw new Error("HTTP "+response.status);record.textContent="Autorização revogada e registo atualizado."})
+     .catch(()=>{record.textContent="Autorização retirada neste dispositivo, mas não foi possível confirmar a revogação no registo. Tente novamente com ligação à internet.";});
+   }else{record.textContent="Autorização retirada. Não existia aceitação persistida para esta fatura.";}
   }
  });
 })();
