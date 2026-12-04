@@ -104,7 +104,7 @@ export default async function handler(req, res) {
     const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, { type: "string" }])), required: schemaKeys, additionalProperties: false };
     const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
     const requestModel = async (messages, repair = false, previousOutput = "") => {
-      const payload = { model: "nvidia/nemotron-3.5-super-vl:free", messages, temperature: 0.1, max_tokens: 2200 };
+      const payload = { model: "openrouter/free", messages, temperature: 0.1, max_tokens: 2200 };
       if (!repair) {
         payload.response_format = { type: "json_schema", json_schema: { name: "wivolta_invoice_extraction", strict: true, schema } };
       }
@@ -136,7 +136,7 @@ export default async function handler(req, res) {
     if (!response.ok) {
       console.error("OpenRouter invoice error", response.status, String(data?.error?.message || "").slice(0, 220));
       if (response.status === 429) return res.status(429).json({ error: "O limite gratuito foi atingido ou os modelos gratuitos estão temporariamente ocupados. A leitura local continua disponível." });
-      return res.status(502).json({ error: "O serviço gratuito de IA não conseguiu devolver uma resposta válida. Confirme os campos pela leitura local e tente mais tarde.", diagnostic: { model: data?.model || "nvidia/nemotron-3.5-super-vl:free", providerStatus: response.status, providerCode: data?.error?.code || data?.error?.metadata?.raw || null, providerMessage: String(data?.error?.message || lastMessage?.finish_reason || "Resposta sem JSON válido").slice(0, 220) } });
+      return res.status(502).json({ error: "O serviço gratuito de IA não conseguiu devolver uma resposta válida. Confirme os campos pela leitura local e tente mais tarde.", diagnostic: { model: data?.model || "openrouter/free", providerStatus: response.status, providerCode: data?.error?.code || data?.error?.metadata?.raw || null, providerMessage: String(data?.error?.message || lastMessage?.finish_reason || "Resposta sem JSON válido").slice(0, 220) } });
     }
     if (!extracted || typeof extracted !== "object" || Array.isArray(extracted)) {
       console.error("OpenRouter invoice invalid structured response", JSON.stringify({ status: response.status, model: data?.model || null, finishReason: data?.choices?.[0]?.finish_reason || null, messageKeys: Object.keys(lastMessage || {}), contentType: typeof lastMessage?.content, contentLength: typeof lastMessage?.content === "string" ? lastMessage.content.length : Array.isArray(lastMessage?.content) ? lastMessage.content.length : 0, refusal: Boolean(lastMessage?.refusal), providerError: String(data?.error?.message || "").slice(0, 160) }));
