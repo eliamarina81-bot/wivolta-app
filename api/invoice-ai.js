@@ -139,7 +139,7 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: "O serviço gratuito de IA não conseguiu devolver uma resposta válida. Confirme os campos pela leitura local e tente mais tarde." });
     }
     if (!extracted || typeof extracted !== "object" || Array.isArray(extracted)) {
-      console.error("OpenRouter invoice invalid structured response", response.status);
+      console.error("OpenRouter invoice invalid structured response", JSON.stringify({ status: response.status, model: data?.model || null, finishReason: data?.choices?.[0]?.finish_reason || null, messageKeys: Object.keys(lastMessage || {}), contentType: typeof lastMessage?.content, contentLength: typeof lastMessage?.content === "string" ? lastMessage.content.length : Array.isArray(lastMessage?.content) ? lastMessage.content.length : 0, refusal: Boolean(lastMessage?.refusal), providerError: String(data?.error?.message || "").slice(0, 160) }));
       return res.status(502).json({ error: "A IA não conseguiu devolver dados num formato válido. Confirme os campos manualmente." });
     }
     const allowed = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
