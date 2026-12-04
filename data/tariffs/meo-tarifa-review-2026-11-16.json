@@ -1,32 +1,22 @@
 {
   "commercializador": "MEO Energia",
   "fonte": "Simulador de MEO Energia 20261116.xlsx",
-  "folha": "Tarifa 2026 11 16",
   "data_documento": "2026-11-16",
-  "segmento": "BTN residencial — tarifário base para cliente não MEO",
-  "estado": "requer_validacao",
-  "motivo": "A folha apresenta preços BTN, mas não indica claramente uma data de fim de validade. Não ativar no comparador até confirmação.",
-  "precos_sem_iva": {
-    "simples": {
-      "termo_diario_por_kva": {"1.15":0.19,"2.30":0.24,"3.45":0.30,"4.60":0.40,"5.75":0.50,"6.90":0.60,"10.35":0.75,"13.80":0.90,"17.25":1.10,"20.70":1.30},
-      "energia_eur_kwh": 0.1799
-    },
-    "bi-horario": {
-      "termo_diario_por_kva": {"3.45":0.30,"4.60":0.40,"5.75":0.50,"6.90":0.60,"10.35":0.75,"13.80":0.90,"17.25":1.10,"20.70":1.30},
-      "fora_vazio_eur_kwh": 0.2099,
-      "vazio_eur_kwh": 0.1299
-    },
-    "tri-horario": {
-      "termo_diario_por_kva": {"27.6":1.60,"34.5":2.00,"41.4":2.60},
-      "ponta_eur_kwh": 0.3599,
-      "cheias_eur_kwh": 0.1799,
-      "vazio_eur_kwh": 0.1299
-    }
-  },
-  "notas": [
-    "A folha de cálculo contém preços tri-horários BTN para 27,6, 34,5 e 41,4 kVA.",
-    "IVA, taxas e outros impostos acrescem.",
-    "Não importar BTE ou MT como BTN.",
-    "Preços extraídos da folha de tarifário base; não confundir com exemplos de simulação de faturas."
-  ]
+  "estado": "nao_verificado",
+  "utilizacao": "NAO IMPORTAR NEM MOSTRAR NO COMPARADOR",
+  "motivo": "Os valores anteriormente registados neste ficheiro não têm extração verificável célula a célula a partir do Excel original. Foram retirados para impedir a utilização de preços não confirmados.",
+  "precos": null,
+  "campos_a_extrair": [
+    "segmento e nível de tensão",
+    "potência contratada e termo diário por escalão",
+    "preço de energia por ciclo horário",
+    "simples: EUR/kWh",
+    "bi-horário: fora de vazio e vazio, EUR/kWh",
+    "tri-horário: ponta, cheias e vazio, EUR/kWh",
+    "IVA incluído ou excluído",
+    "data de início e fim de validade",
+    "descontos e condições de elegibilidade",
+    "serviços obrigatórios e fidelização"
+  ],
+  "regra": "Só alterar estado para validado depois de conferir cada valor com a folha e célula de origem e a ficha comercial aplicável."
 }
