@@ -743,7 +743,7 @@ function resetInvoiceSession(){
  const confirmed=$("ocr-confirmar");if(confirmed)confirmed.checked=false;
  const consent=$("ocr-openai-consent");if(consent)consent.checked=false;
  const record=$("ocr-openai-consent-record");
- if(record)record.textContent="Não existe autorização ativa para esta fatura. A autorização é pedida novamente para cada documento.";
+ if(record)record.textContent="Não existe autorização ativa para esta fatura. É necessária uma nova autorização para cada fatura (documento).";
  const openaiStatus=$("ocr-openai-status");
  if(openaiStatus)openaiStatus.textContent="A leitura local continua disponível sem autorizar o envio à OpenRouter.";
  const openaiButton=$("ocr-openai-button");
