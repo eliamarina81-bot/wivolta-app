@@ -119,17 +119,38 @@ test("POST sends only valid images and returns structured extraction", async () 
   }
 });
 
-test("POST returns a safe 502 when the model responds with invalid JSON", async () => {
+test("POST retries exactly once when OpenRouter returns invalid or truncated JSON", async () => {
   const restore = withKey();
-  const originalFetch = global.fetch;
-  global.fetch = async (url) => String(url).includes("/rest/v1/consentimentos_fatura") ? ({ ok: true, status: 201, text: async () => "" }) : ({ ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: "não é JSON" } }] }) });
+  const originalFetch = global.fetch; let providerCalls = 0;
+  global.fetch = async (url) => {
+    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
+    providerCalls++;
+    return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: providerCalls === 1 ? '{"fornecedor":"Galp",' : 'resposta truncada' } }] }) };
+  };
   try {
     const res = await invoke({ method: "POST", body: { consent: validConsent, text: "fatura" } });
     assert.equal(res.statusCode, 502);
-  } finally {
-    global.fetch = originalFetch;
-    restore();
-  }
+    assert.equal(providerCalls, 2);
+  } finally { global.fetch = originalFetch; restore(); }
+});
+
+test("POST accepts markdown fences and explanatory text around a valid JSON object", async () => {
+  const restore = withKey();
+  const originalFetch = global.fetch; let providerCalls = 0;
+  global.fetch = async (url) => {
+    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
+    providerCalls++;
+    const content = 'Aqui está a extração:\n```json\n{"fornecedor":"Galp","simples":"140,0","gas":"","observacoes":"18 m³ não convertido"}\n```\nFim.';
+    return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content } }] }) };
+  };
+  try {
+    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Consumo simples 140,0 kWh; gás 18 m³" } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.extracted.fornecedor, "Galp");
+    assert.equal(res.payload.extracted.simples, "140,0");
+    assert.equal(res.payload.extracted.gas, "");
+    assert.equal(providerCalls, 1);
+  } finally { global.fetch = originalFetch; restore(); }
 });
 
 test("Unsupported methods return 405 and advertise allowed methods", async () => {
