@@ -19,14 +19,14 @@ export default async function handler(req, res) {
   const assunto = clean(body?.assunto, 120);
   const mensagem = clean(body?.mensagem, 3000);
   const origem = clean(body?.origem, 120) || "site-wivolta";
-  if (!nome || !assunto || !mensagem || (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+  if (!nome || !assunto || !mensagem || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return json(res, 400, { error: "Indique nome, assunto e mensagem; confirme também o email." });
   }
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return json(res, 503, { error: "O registo de contactos não está configurado neste ambiente. Não feche esta página; tente novamente mais tarde." });
   try {
-    const saved = await fetch(url.replace(/\\/$/, "") + "/rest/v1/wivolta_contact_requests", {
+    const saved = await fetch(url.replace(/\/$/, "") + "/rest/v1/wivolta_contact_requests", {
       method: "POST",
       headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
       body: JSON.stringify({ nome, email: email || null, telefone: telefone || null, assunto, mensagem, origem })
@@ -41,7 +41,7 @@ export default async function handler(req, res) {
       subject: "Novo contacto Wivolta — " + assunto,
       text: ["Novo contacto guardado na plataforma Wivolta", "Referência: " + requestId, "Origem: " + origem,
         "Nome: " + nome, "Email: " + (email || "Não indicado"), "Telefone: " + (telefone || "Não indicado"),
-        "Assunto: " + assunto, "", "Mensagem:", mensagem].join("\\n")
+        "Assunto: " + assunto, "", "Mensagem:", mensagem].join("\n")
     });
     return json(res, 200, {
       ok: true, requestId, saved: true, emailSent: notice.ok,
