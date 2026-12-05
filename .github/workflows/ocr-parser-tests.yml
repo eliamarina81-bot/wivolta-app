@@ -1,23 +1,28 @@
-name: Wivolta — Verificações operacionais
+name: Wivolta — validação do leitor de faturas
 
 on:
-  workflow_dispatch:
   push:
-    branches: [main, test/groq-invoice-reader]
-  pull_request:
+    branches:
+      - test/groq-invoice-reader
+
+permissions:
+  contents: read
 
 jobs:
-  ocr-parser:
+  invoice-reader:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout branch de testes
         uses: actions/checkout@v4
-      - name: Set up Node.js
+        with:
+          ref: test/groq-invoice-reader
+      - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run invoice AI and OCR parser regression tests
-        run: node --test tests/ocr-parser.test.js tests/invoice-reader.test.cjs tests/invoice-ai.test.cjs tests/comparison-engine.test.cjs tests/supabase-offer-adapter.test.cjs
-      - name: Confirm operational status
-        if: success()
-        run: echo "WIVOLTA — todos os testes automáticos passaram neste ramo de testes."
+      - name: Teste de regressão do parser OCR (26 verificações)
+        run: node tests/ocr-parser.test.js
+      - name: Testes automáticos do leitor, IA e comparador
+        run: node --test tests/invoice-reader.test.cjs tests/invoice-ai.test.cjs tests/comparison-engine.test.cjs tests/supabase-offer-adapter.test.cjs
+      - name: Validar estrutura HTML, IDs, sintaxe JavaScript e seleção de fatura
+        run: node tests/validate-index-structure.cjs
