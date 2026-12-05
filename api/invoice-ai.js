@@ -10,8 +10,8 @@ async function saveConsent(consent, state = "aceite") {
   const row = {
     submission_id: consent.submission_id,
     finalidade: "extracao_dados_fatura_ia",
-    versao_texto: "2026-12-01-v1",
-    texto_apresentado: "Autorizo a análise assistida do texto extraído e filtrado desta fatura para completar os dados em falta. Posso recusar e continuar manualmente. A análise é opcional; não são enviados o ficheiro PDF nem fotografias. O serviço externo e o tratamento de dados estão descritos na Política de Privacidade.",
+    versao_texto: "2026-12-05-v2",
+    texto_apresentado: "Autorizo o envio das páginas desta fatura (imagens) e do texto extraído para análise automática por IA através da OpenRouter, para identificar consumos, preços e condições. Posso recusar e continuar manualmente. As imagens não são guardadas pela Wivolta.",
     estado: state,
     aceite_em: consent.timestamp_iso || now,
     revogado_em: state === "revogado" ? now : null,
@@ -78,26 +78,29 @@ export default async function handler(req, res) {
     const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) return res.status(503).json({ error: "A análise inteligente de faturas não está configurada neste ambiente." });
     const consent = body?.consent;
-    const consentPurpose = "extrair dados contratuais e consumos em falta a partir de texto da fatura filtrado, para apoiar a comparação de tarifas";
+    const consentPurpose = "analisar as páginas da fatura (imagens) e o texto extraído, para identificar dados de consumo, preços e condições e apoiar a comparação de tarifas";
     const consentAt = typeof consent?.timestamp_iso === "string" ? Date.parse(consent.timestamp_iso) : NaN;
     if (consent?.accepted !== true || consent?.version !== "2026-12-01-v1" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
       return res.status(403).json({ error: "É necessária autorização explícita, válida e associada a esta fatura antes do envio para análise IA." });
     }
     const text = typeof body?.text === "string" ? body.text.trim() : "";
     const suppliedImages = Array.isArray(body?.images) ? body.images : [];
-    if (suppliedImages.length) return res.status(400).json({ error: "Por proteção de dados, esta versão aceita apenas texto filtrado; não são aceites imagens nem ficheiros." });
+    if (suppliedImages.length > 5) return res.status(413).json({ error: "A fatura excede o limite de cinco páginas para análise visual." });
     const images = [];
+    let imageBytes = 0;
     for (const image of suppliedImages) {
-      if (typeof image !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(image)) continue;
-      if (image.length > 1300000) return res.status(413).json({ error: "Uma página da fatura ficou demasiado grande. Reduza a resolução." });
+      if (typeof image !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(image)) return res.status(400).json({ error: "Formato de imagem inválido." });
+      if (image.length > 1100000) return res.status(413).json({ error: "Uma página da fatura ficou demasiado grande. Reduza a resolução." });
+      imageBytes += image.length;
       images.push(image);
     }
+    if (imageBytes > 3600000) return res.status(413).json({ error: "As páginas da fatura excedem o limite de envio. Reduza a resolução." });
     if (!text && !images.length) return res.status(400).json({ error: "Não foi recebido texto nem imagem válida da fatura." });
     if (text.length > 14000) return res.status(413).json({ error: "Texto demasiado extenso para análise." });
     // Registar antes de enviar qualquer conteúdo à OpenRouter. Se falhar, a IA não recebe a fatura.
     await saveConsent(consent, "aceite");
     const instruction = "Analisa esta fatura de eletricidade e/ou gás em Portugal. Extrai apenas informação explicitamente visível; não inventes, não estimes e não faças conversões. Não somes leituras de contador nem linhas repetidas em tarifas de acesso, impostos ou resumos. Em faturas Galp, conta os consumos da secção Comercialização uma única vez. Distingue kWh, kVA, euros, €/kWh e €/dia. Os preços devem ser os preços unitários de comercialização, não tarifas de acesso à rede. Regista separadamente preços simples, fora de vazio, vazio, cheias, ponta e gás. Regista separadamente os termos fixos diários de eletricidade e gás. Indica se os preços incluem IVA apenas quando a fatura o disser claramente. Extrai datas de início e fim do período faturado e total da fatura. Só preenche consumo_anual_* se a fatura identificar claramente um total dos últimos 12 meses/ano; nunca anualizes o consumo de um período de faturação curto. Só preenche fim_desconto ou fim_fidelizacao se existir uma data explícita; em fidelizacao_condicoes descreve brevemente as condições visíveis, sem concluir que não existe fidelização quando não está indicada. Se o gás estiver em m³, deixa gas vazio e assinala que não converteste. Não devolvas nome, morada, NIF, CPE, CUI, telefone ou email. Devolve APENAS JSON com as chaves fornecedor,potencia,tarifa,simples,fora,vazio,cheias,ponta,gas,preco_energia,preco_simples,preco_fora_vazio,preco_vazio,preco_cheias,preco_ponta,preco_gas_kwh,termo_fixo_dia,termo_fixo_gas_dia,periodo_fatura,periodo_inicio,periodo_fim,total_fatura,iva_incluido,fim_desconto,fim_fidelizacao,fidelizacao_condicoes,consumo_anual_simples,consumo_anual_fora,consumo_anual_vazio,consumo_anual_cheias,consumo_anual_ponta,consumo_anual_gas,confianca (alta|media|baixa),observacoes. Usa sempre strings; deixa vazio quando incerto. Para iva_incluido usa apenas sim, nao ou vazio. Para datas usa AAAA-MM-DD apenas se inequívocas.\n\nTexto extraído localmente:\n" + text;
-    const content = [{ type: "text", text: instruction }];
+    const content = [{ type: "text", text: instruction }, ...images.map(url => ({ type: "image_url", image_url: { url } }))];
 
     const endpoint = "https://openrouter.ai/api/v1/chat/completions";
     const systemPrompt = "És um extrator técnico de faturas de eletricidade e gás em Portugal. Nunca inventes nem calcules consumos. Se houver ambiguidade deixa o campo vazio e explica em observacoes. Nunca incluas dados pessoais do titular.";
@@ -105,7 +108,7 @@ export default async function handler(req, res) {
     const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, { type: "string" }])), required: schemaKeys, additionalProperties: false };
     const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
     const requestModel = async (messages, repair = false, previousOutput = "") => {
-      const payload = { model: "openrouter/free", messages, temperature: 0.1, max_tokens: 2200 };
+      const payload = { model: images.length ? "google/gemini-2.5-flash" : "openrouter/free", messages, temperature: 0.1, max_tokens: 2200 };
       if (!repair) {
         payload.response_format = { type: "json_schema", json_schema: { name: "wivolta_invoice_extraction", strict: true, schema } };
       }
@@ -147,7 +150,7 @@ export default async function handler(req, res) {
     const supplierToken = normalizeForMatch(result.fornecedor);
     const invoiceToken = normalizeForMatch(text);
     if (!supplierToken || supplierToken.length < 4 || !invoiceToken.includes(supplierToken)) result.fornecedor = "";
-    return res.status(200).json({ extracted: result, mode: "text" });
+    return res.status(200).json({ extracted: result, mode: images.length ? "vision" : "text" });
   } catch (error) {
     console.error("Wivolta invoice AI error", String(error?.message || error).slice(0, 180));
     if (error?.name === "AbortError") return res.status(504).json({ error: "A análise demorou demasiado tempo. Pode tentar novamente ou preencher os campos manualmente." });
