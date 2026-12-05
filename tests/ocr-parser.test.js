@@ -105,7 +105,7 @@ const noisyHeader = parse([
   "CPE PT0002123456789123AB",
   "CUI PT1002123456789123AB",
   "Potência contratada 6,90 kVA"
-].join("\\n"));
+].join("\n"));
 assert.equal(noisyHeader.fornecedor, "EDP", "identifies the supplier from its invoice masthead");
 assert.equal(noisyHeader.titular, "Maria da Silva", "extracts the customer name after the holder label");
 assert.notEqual(noisyHeader.titular, "Data de emissão", "never treats a neighbouring field label as the holder");
@@ -122,7 +122,7 @@ const inlineNoise = parse([
   "Morada: Rua de Demonstração, 12 Período de consumo",
   "CPE PT0002123456789123AB",
   "CUI PT1002123456789123AB"
-].join("\\n"));
+].join("\n"));
 assert.equal(inlineNoise.fornecedor, "Galp");
 assert.equal(inlineNoise.titular, "Ana Costa", "skips invalid inline holder labels and continues to a valid customer name");
 assert.equal(inlineNoise.morada, "", "rejects demo address even when followed by a consumption-period label");
