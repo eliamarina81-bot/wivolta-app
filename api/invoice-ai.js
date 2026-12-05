@@ -116,7 +116,7 @@ export default async function handler(req, res) {
           { role: "user", content: "Faz uma única tentativa de reparação. Devolve APENAS um objeto JSON válido e completo, sem markdown nem texto extra. Cumpre o JSON Schema enviado, mantém todas as chaves obrigatórias como strings e não inventes valores. Se o formato estruturado não for suportado, devolve JSON simples com as mesmas chaves." }];
       }
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 12000);
+      const timeout = setTimeout(() => controller.abort(), 22000);
       let result;
       try {
         result = await fetch(endpoint, { method: "POST", signal: controller.signal,
@@ -130,19 +130,11 @@ export default async function handler(req, res) {
     let { response, data, rawBody } = await requestModel(baseMessages);
     let lastMessage = data?.choices?.[0]?.message;
     let extracted = response.ok ? parseJson(getMessageText(lastMessage)) : null;
-    const needsRepair = response.status !== 429 && ((!response.ok) || !extracted || typeof extracted !== "object" || Array.isArray(extracted));
-    if (needsRepair) {
-      // Uma única tentativa adicional para erro de formato HTTP ou JSON inválido.
-      const prior = response.ok ? getMessageText(lastMessage) : ("HTTP " + response.status + ": " + String(data?.error?.message || rawBody || "resposta inválida").slice(0, 1200));
-      const retry = await requestModel(baseMessages, true, prior);
-      response = retry.response; data = retry.data; rawBody = retry.rawBody;
-      lastMessage = data?.choices?.[0]?.message;
-      extracted = response.ok ? parseJson(getMessageText(lastMessage)) : null;
-    }
+    // Uma única chamada: não repetir pedidos ao router gratuito, que podia duplicar a espera e deixar a interface bloqueada.
     if (!response.ok) {
       console.error("OpenRouter invoice error", response.status, String(data?.error?.message || "").slice(0, 220));
       if (response.status === 429) return res.status(429).json({ error: "O limite gratuito foi atingido ou os modelos gratuitos estão temporariamente ocupados. A leitura local continua disponível." });
-      return res.status(502).json({ error: "O serviço gratuito de IA não conseguiu devolver uma resposta válida. Confirme os campos pela leitura local e tente mais tarde.", diagnostic: { model: data?.model || "openrouter/free", providerStatus: response.status, providerCode: data?.error?.code || data?.error?.metadata?.raw || null, providerMessage: String(data?.error?.message || lastMessage?.finish_reason || "Resposta sem JSON válido").slice(0, 220) } });
+      return res.status(502).json({ error: "O serviço gratuito de IA não conseguiu devolver uma resposta válida. Confirme os campos pela leitura local e tente mais tarde.", diagnostic: { providerStatus: response.status } });
     }
     if (!extracted || typeof extracted !== "object" || Array.isArray(extracted)) {
       console.error("OpenRouter invoice invalid structured response", JSON.stringify({ status: response.status, model: data?.model || null, finishReason: data?.choices?.[0]?.finish_reason || null, messageKeys: Object.keys(lastMessage || {}), contentType: typeof lastMessage?.content, contentLength: typeof lastMessage?.content === "string" ? lastMessage.content.length : Array.isArray(lastMessage?.content) ? lastMessage.content.length : 0, refusal: Boolean(lastMessage?.refusal), providerError: String(data?.error?.message || "").slice(0, 160) }));
@@ -155,7 +147,7 @@ export default async function handler(req, res) {
     const supplierToken = normalizeForMatch(result.fornecedor);
     const invoiceToken = normalizeForMatch(text);
     if (!supplierToken || supplierToken.length < 4 || !invoiceToken.includes(supplierToken)) result.fornecedor = "";
-    return res.status(200).json({ extracted: result, mode: images.length ? "vision" : "text", provider: "openrouter", model: data?.model || "openrouter/free" });
+    return res.status(200).json({ extracted: result, mode: "text" });
   } catch (error) {
     console.error("Wivolta invoice AI error", String(error?.message || error).slice(0, 180));
     if (error?.name === "AbortError") return res.status(504).json({ error: "A análise demorou demasiado tempo. Pode tentar novamente ou preencher os campos manualmente." });
