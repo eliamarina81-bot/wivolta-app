@@ -214,7 +214,7 @@ footer{background:var(--white)!important;border-color:var(--line)!important}
 </details></div>
 <details style="margin-top:10px"><summary>Texto reconhecido (para conferência)</summary><textarea id="ocr-texto" rows="5" style="width:100%;margin-top:8px"></textarea></details>
 <details style="margin-top:6px"><summary>Notas sobre a leitura e o gás</summary><p style="font-size:12px;color:#64748b;margin-top:7px">A leitura automática pode falhar: confirma sempre os dados diretamente na fatura. O gás só é identificado quando o consumo está expresso em kWh; não convertemos m³ automaticamente. A leitura local não envia a fatura. A análise OpenRouter só envia dados após consentimento explícito. A Wivolta não muda contratos automaticamente.</p></details>
-<button type="button" onclick="limparLeitura()" style="margin-top:10px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff">Limpar leitura</button></div></section></div><details style="margin-top:12px"><summary>Texto reconhecido (para conferência)</summary><textarea id="ocr-texto" rows="8" style="width:100%;margin-top:8px"></textarea></details><p style="font-size:12px;color:#64748b;margin-top:10px">Nota: a leitura automática por IA é uma ferramenta de apoio e pode apresentar erros ou omitir informação. Confirme sempre os valores, códigos e períodos diretamente na fatura antes de avançar. No gás, esta versão só identifica consumos expressos em kWh; não converte m³ automaticamente. A leitura local não envia a fatura. A análise visual opcional por IA só envia texto filtrado e imagens à OpenRouter após consentimento explícito. A Wivolta não executa mudanças de contrato automaticamente.</p><button type="button" onclick="limparLeitura()" style="margin-top:10px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff">Limpar leitura</button></div></section>
+<button type="button" onclick="limparLeitura()" style="margin-top:10px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff">Limpar leitura</button></div></section></div><p style="font-size:12px;color:#64748b;margin-top:10px">Nota: a leitura automática por IA é uma ferramenta de apoio e pode apresentar erros ou omitir informação. Confirme sempre os valores, códigos e períodos diretamente na fatura antes de avançar. No gás, esta versão só identifica consumos expressos em kWh; não converte m³ automaticamente. A leitura local não envia a fatura. A análise visual opcional por IA só envia texto filtrado e imagens à OpenRouter após consentimento explícito. A Wivolta não executa mudanças de contrato automaticamente.</p><button type="button" onclick="limparLeitura()" style="margin-top:10px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff">Limpar leitura</button></div></section>
 
         <!-- 2. Análise de ofertas -->
         <section id="importar-precarios" class="card">
@@ -648,14 +648,14 @@ async function verificarDisponibilidadeIA(){
   const response=await fetch("/api/invoice-ai",{method:"GET",cache:"no-store"});
   const data=await response.json();
   if(!response.ok||data.enabled!==true){
-   button.disabled=true;button.textContent="IA temporariamente indisponível";
+   window.wivoltaInvoiceAIAvailable=false;button.disabled=true;button.textContent="IA temporariamente indisponível";
    status.textContent="A análise por IA está desligada neste ambiente de testes. Não será enviada nenhuma fatura nem será feita qualquer cobrança. A leitura local continua disponível.";
    return;
   }
-  button.style.display="block";button.disabled=false;button.style.background="#56386d";button.style.cursor="pointer";button.textContent="✨ Analisar consumos com IA";
+  window.wivoltaInvoiceAIAvailable=true;button.style.display="block";button.disabled=!$("ocr-openai-consent")?.checked;button.style.background="#56386d";button.style.cursor="pointer";button.textContent="✨ Analisar consumos com IA";
   status.textContent="A IA está disponível. O envio só acontece depois de autorizar especificamente esta análise.";
  }catch{
-  button.disabled=true;button.textContent="IA indisponível";
+  window.wivoltaInvoiceAIAvailable=false;button.disabled=true;button.textContent="IA indisponível";
   status.textContent="Não foi possível confirmar a disponibilidade da IA. Por segurança, a análise remota fica bloqueada; pode continuar com a leitura local.";
  }
 }
@@ -806,7 +806,7 @@ function resetInvoiceSession(){
  const openaiStatus=$("ocr-openai-status");
  if(openaiStatus)openaiStatus.textContent="A leitura local continua disponível sem autorizar o envio à OpenRouter.";
  const openaiButton=$("ocr-openai-button");
- if(openaiButton){openaiButton.disabled=false;openaiButton.textContent="✨ Analisar consumos com IA";}
+ if(openaiButton){openaiButton.disabled=true;openaiButton.textContent="✨ Analisar consumos com IA";}
  const results=$("ocr-resultados");if(results)results.classList.add("hidden");
  const validation=$("ocr-validacao");if(validation)validation.textContent="";
 }
@@ -989,10 +989,11 @@ const OPENAI_CONSENT_VERSION="2026-12-01-v1";
   if(checkbox.checked){
    const consent={accepted:true,timestamp_iso:new Date().toISOString(),version:"v1.0",purpose:PURPOSE,submission_id:String(window.wivoltaInvoiceSessionId||"")};
    window.wivoltaInvoiceConsent=consent;write({...consent,event:"autorizacao_concedida"});
-   record.textContent="Autorização específica registada para esta fatura. A análise assistida vai começar.";
-   if(window.wivoltaOcrText||window.wivoltaOcrImages?.length){ analisarComIA(); }
+   record.textContent="Autorização específica registada para esta fatura. Carregue em «Analisar consumos com IA» para iniciar o envio.";
+   const button=document.getElementById("ocr-openai-button");if(button)button.disabled=window.wivoltaInvoiceAIAvailable!==true;
   }else{
    const previous=window.wivoltaInvoiceConsent;window.wivoltaInvoiceConsent=null;
+   const aiButton=document.getElementById("ocr-openai-button");if(aiButton)aiButton.disabled=true;
    const submissionId=String(window.wivoltaInvoiceSessionId||"");
    write({accepted:false,event:"autorizacao_retirada",timestamp_iso:new Date().toISOString(),version:"v1.0",purpose:PURPOSE,submission_id:submissionId,previous_acceptance_at:previous?.timestamp_iso||null});
    record.textContent="Autorização retirada. A revogação está a ser registada.";
@@ -1034,7 +1035,7 @@ async function analisarComIA(){
   const validation=$("ocr-validacao");if(validation)validation.textContent+=" · Leitura assistida por OpenRouter; confirmar todos os valores.";
   transferirParaCalculadora(false);
  }catch(error){status.textContent="Não foi possível analisar com OpenRouter: "+(error.message||"erro").toString()+" A leitura local mantém-se disponível.";}
- finally{button.disabled=false;button.textContent="✨ Analisar consumos com OpenRouter";}
+ finally{button.disabled=!consent.checked||window.wivoltaInvoiceAIAvailable!==true;button.textContent="✨ Analisar consumos com IA";}
 }
 function calculateAnnualCost(consumptionKwh, energyPrice, powerDaily, discount=0){
   const values=[consumptionKwh,energyPrice,powerDaily,discount];
