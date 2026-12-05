@@ -646,7 +646,7 @@ async function verificarDisponibilidadeIA(){
    status.textContent="A análise por IA está desligada neste ambiente de testes. Não será enviada nenhuma fatura nem será feita qualquer cobrança. A leitura local continua disponível.";
    return;
   }
-  button.disabled=false;button.style.background="#56386d";button.style.cursor="pointer";button.textContent="✨ Analisar consumos com IA";
+  button.style.display="block";button.disabled=false;button.style.background="#56386d";button.style.cursor="pointer";button.textContent="✨ Analisar consumos com IA";
   status.textContent="A IA está disponível. O envio só acontece depois de autorizar especificamente esta análise.";
  }catch{
   button.disabled=true;button.textContent="IA indisponível";
