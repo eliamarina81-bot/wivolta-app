@@ -948,7 +948,7 @@ async function analisarComIA(){
  const safeText=anonymizeInvoiceText(raw);
  const images=[];
  if(safeText.length<20){status.textContent="O texto extraído é demasiado curto para uma análise útil. Confirme os campos manualmente.";return;}
- button.disabled=true;button.textContent="A analisar…";status.textContent="A completar a leitura. Pode demorar alguns segundos.";
+ button.disabled=true;button.textContent="A completar…";status.textContent="A completar a leitura. Pode demorar alguns segundos.";
  try{
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),27000);let response;try{response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:consentRecord,text:safeText,images})});}finally{clearTimeout(timeout);}
   const data=await response.json();
