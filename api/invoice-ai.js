@@ -108,10 +108,9 @@ export default async function handler(req, res) {
     const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, { type: "string" }])), required: schemaKeys, additionalProperties: false };
     const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
     const requestModel = async (messages, repair = false, previousOutput = "") => {
-      const payload = { model: "openrouter/free", messages, temperature: 0.1, max_tokens: 2200 };
-      if (!repair) {
-        payload.response_format = { type: "json_schema", json_schema: { name: "wivolta_invoice_extraction", strict: true, schema } };
-      }
+      const payload = { model: "google/gemma-4-26b-a4b-it:free", messages, temperature: 0.1, max_tokens: 4200 };
+      // O modelo gratuito de visão escolhido explicitamente não anuncia suporte consistente a JSON Schema.
+      // A instrução pede JSON estrito e a resposta é validada pelo parser antes de ser aceite.
       if (repair) {
         // O router gratuito pode encaminhar para modelos sem suporte a JSON Schema; no único retry usamos JSON simples.
         payload.messages = [...messages,
