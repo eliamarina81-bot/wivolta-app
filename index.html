@@ -271,7 +271,7 @@ const ranked=window.WivoltaComparisonEngine.compare(input,eligible);
 const pending=[...split.pending,...split.ready.filter(o=>o.ivaIncluido!==false||power<(o.potenciaMinKva??0)||(o.potenciaMaxKva!=null&&power>o.potenciaMaxKva))];
 const readyHtml=ranked.length?ranked.map(o=>'<article class="tarifa-card"><div><strong>'+esc(o.comercializador)+' — '+esc(o.plano)+'</strong><br><span class="badge">Preço base sem desconto condicional · válido até '+esc(o.validadeFim||"data não indicada")+' · fonte: '+esc(o.fonteDocumental)+'</span>'+(o.descontoPercentagem>0?'<p class="badge" style="display:inline-block;margin-top:6px">Desconto condicional não incluído no cálculo base ('+esc(o.descontoPercentagem)+'%): '+esc(o.descontoCondicoes||"condições por confirmar")+'</p>':'')+(o.temFidelizacao?'<p style="color:#9a3412">Atenção: fidelização de '+esc(o.fidelizacaoMeses)+' meses.</p>':'')+(o.servicosObrigatorios?'<p style="color:#9a3412">Serviços obrigatórios: '+esc(o.servicosObrigatorios)+'</p>':'')+'<p>Energia: '+money(o.custos.energia)+' · Potência: '+money(o.custos.potencia)+'/ano</p></div><div><strong>'+money(o.custos.total)+'/ano</strong><p style="font-size:12px;color:#64748b">Estimativa sem IVA</p></div></article>').join(""):'<p>Não existem ofertas prontas suficientes para este ciclo e potência. Não apresentamos poupanças sem comparação válida.</p>';
 const pendingHtml=pending.length?'<h3 style="margin-top:18px">Ofertas pendentes de validação</h3>'+pending.map(o=>'<article class="tarifa-card"><strong>'+esc(o.comercializador||"Fornecedor não identificado")+' — '+esc(o.plano||"Plano não identificado")+'</strong><p style="color:#9a3412">Pendente de validação de ficha tarifária</p><p style="font-size:12px">'+esc((o.pendingReasons||["Potência ou IVA incompatível com esta consulta"]).join(" · "))+'</p>'+(o.descontoCondicoes?'<p>'+esc(o.descontoCondicoes)+'</p>':'')+(o.temFidelizacao?'<p>Fidelização: '+esc(o.fidelizacaoMeses)+' meses</p>':'')+'</article>').join(""):'';
-out.innerHTML='<h3>Ofertas prontas para comparação</h3>'+readyHtml+pendingHtml+'<p style="font-size:12px;color:#64748b;margin-top:10px">Estimativa de energia + termo fixo, sem IVA. Descontos condicionais não abatidos. Não representa poupança face à fatura atual.</p>';
+out.innerHTML='<h3>Ofertas prontas para comparação</h3>'+readyHtml+pendingHtml+(window.wivoltaAnnualizedEstimate?'<p style="font-size:12px;color:#92400e;margin-top:10px">Consumo anual estimado por extrapolação de '+window.wivoltaAnnualizedEstimate.days+' dias de faturação. É uma aproximação, não o histórico real dos últimos 12 meses.</p>':'')+'<p style="font-size:12px;color:#64748b;margin-top:10px">Estimativa de energia + termo fixo, sem IVA. Descontos condicionais não abatidos. Não representa poupança face à fatura atual.</p>';
 }catch(e){out.textContent="Não foi possível consultar as ofertas: "+(e.message||"erro desconhecido");}
 });
 })();
@@ -822,6 +822,7 @@ function resetInvoiceSession(){
  ids.forEach(id=>{const el=$(id);if(el)el.value="";});
  const bridgeButton=$("ocr-usar-autoswitch");if(bridgeButton){bridgeButton.disabled=true;bridgeButton.style.opacity=".65";}
  window.wivoltaInvoiceBridgeData=null;
+ window.wivoltaAnnualizedEstimate=null;
  ["ocr-tarifa-social","ocr-fidelizacao"].forEach(id=>{const el=$(id);if(el)el.value="";});
  const confirmed=$("ocr-confirmar");if(confirmed)confirmed.checked=false;
  const consent=$("ocr-openai-consent");if(consent)consent.checked=false;
@@ -1020,7 +1021,7 @@ function parseLocaleNumber(value){
 }
 
 function continuarParaComparacaoWivolta(){
- const hint=$("wivolta-comparison-hint");
+ const hint=$("wivolta-comparison-hint");window.wivoltaAnnualizedEstimate=null;
  if(!wivoltaConfirmationGate||!wivoltaConfirmationGate.canProceedToCompare()){
   if(hint)hint.textContent="Falta confirmar os dados da fatura e indicar explicitamente as condições de Tarifa Social e fidelização. Se existir alguma destas condições, a comparação automática não avança e o caso precisa de análise manual.";
   $("ocr-validacao")?.scrollIntoView({behavior:"smooth",block:"center"});return;
@@ -1059,8 +1060,8 @@ function continuarParaComparacaoWivolta(){
  if(get("of-segmento")==="empresarial"){$("of-resultados").textContent="As empresas são encaminhadas para análise manual.";$ ("simulador")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
  $("of-ciclo").value=cycle;$("of-ciclo").dispatchEvent(new Event("change"));
  $("of-consumo").value=String(total);$("of-potencia").value=String(power);
- if(cycle==="bi-horario")$("of-vazio").value=String(annualEmpty);
- if(cycle==="tri-horario"){$("of-ponta").value=String(annualPeak);$("of-cheias").value=String(annualFull);$("of-tri-vazio").value=String(annualEmpty);}
+ if(cycle==="bi-horario")$("of-vazio").value=String(parseLocaleNumber(get("ocr-anual-vazio"))??annualEmpty??"");
+ if(cycle==="tri-horario"){$("of-ponta").value=String(parseLocaleNumber(get("ocr-anual-ponta"))??annualPeak??"");$("of-cheias").value=String(parseLocaleNumber(get("ocr-anual-cheias"))??annualFull??"");$("of-tri-vazio").value=String(parseLocaleNumber(get("ocr-anual-vazio"))??annualEmpty??"");}
  if(hint&&!window.wivoltaAnnualizedEstimate)hint.textContent="Dados anuais e potência transferidos. A consultar as ofertas aprovadas para este perfil…";
  $("simulador").scrollIntoView({behavior:"smooth",block:"start"});
  $("of-comparar").click();
