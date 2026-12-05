@@ -390,7 +390,40 @@ function findNif(text){const m=text.match(/\b(?:NIF|NIPC)\b[^\d]{0,18}(\d(?:[\s.
 function isInvoiceFieldLabel(value){const n=String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();return /\b(?:data\s+(?:de\s+)?(?:emissao|vencimento|leitura)|periodo\s+(?:de\s+)?(?:consumo|faturacao)|nif|nipc|cpe|cui|morada(?:\s+de\s+fornecimento)?|endereco|local\s+de\s+(?:fornecimento|consumo)|comercializador|fornecedor|potencia|tarifario|fatura|documento|referencia|codigo|titular(?:\s+do\s+contrato)?)\b/.test(n)||/\b(?:rua|avenida)\s+de\s+demonstracao\b/i.test(n);}
 function cleanExtractedValue(value,max=100){let v=String(value||"").replace(/\s+/g," ").trim();const n=v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();if(/data\s+(?:de\s+)?(?:emissao|vencimento|leitura)|periodo\s+(?:de\s+)?(?:consumo|faturacao)|rua\s+de\s+demonstracao|texto\s+de\s+teste|demonstracao/i.test(n))return "";if(isInvoiceFieldLabel(v)||/\b(?:demonstra[cç][aã]o|teste)\b/i.test(v))return "";if(/^\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}$/.test(v))return "";return v.slice(0,max).trim();}
 function findTitular(text){const lines=String(text||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const labels=/^(?:titular(?:\s+do\s+contrato)?|nome(?:\s+do\s+(?:cliente|titular))?|cliente)\s*[:\-]?$/i;const inline=/^(?:titular(?:\s+do\s+contrato)?|nome(?:\s+do\s+(?:cliente|titular))?|cliente)\s*[:\-]\s*(.{3,100})$/i;const plausible=v=>{const x=cleanExtractedValue(v);return x&&/[A-Za-zÀ-ÿ]{2,}\s+[A-Za-zÀ-ÿ]{2,}/.test(x)&&!isInvoiceFieldLabel(x)&&!/[0-9]{2,}/.test(x)?x:"";};for(let i=0;i<lines.length;i++){const m=lines[i].match(inline);if(m){const v=plausible(m[1]);if(v)return v;}if(labels.test(lines[i])){for(let j=i+1;j<Math.min(lines.length,i+4);j++){const v=plausible(lines[j]);if(v)return v;}}}return "";}
-function findMorada(text){const lines=String(text||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const heading=/^(?:mensagens?\s+uteis|contrato|eletricidade|gas|fatura|resumo|pagamento|nif|nipc|cpe|cui|local\s+de\s+fornecimento|local\s+de\s+consumo|morada|data\s+de\s+emissao|periodo)\b/i;const valid=v=>{const x=cleanExtractedValue(v,160);const n=x?x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase():"";return x&&!heading.test(n)&&!/(?:rua|avenida)\s+de\s+demonstracao|demonstracao|texto\s+de\s+teste|periodo\s+de\s+consumo|data\s+de\s+emissao/.test(n)&&!/^de\s+fornecimento:?$/i.test(x)&&!/^portugal$/i.test(x)&&!/\b\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}\b/.test(x)?x:"";};const postalIndex=lines.findIndex(line=>/\b\d{4}-\d{3}\b/.test(line)&&!heading.test(line));if(postalIndex>=0){const postal=valid(lines[postalIndex]);if(postal){const previous=valid(lines[postalIndex-1]||"");const street=previous&&previous.match(/\b(?:rua|avenida|av\.?|travessa|estrada|largo|pra[cç]a|praceta|urbaniza[cç][aã]o|lugar|quinta|caminho|beco|alameda)\b.*$/i);return street?street[0].trim()+" "+postal:postal;}}for(let i=0;i<lines.length;i++){const m=lines[i].match(/^(?:morada(?:\s+de\s+fornecimento)?|local\s+de\s+consumo|local\s+de\s+fornecimento|endereco)\s*[:\-]?\s*(.{5,160})$/i);if(m){const v=valid(m[1]);if(v)return v;}if(/^(?:morada(?:\s+de\s+fornecimento)?|local\s+de\s+consumo|local\s+de\s+fornecimento|endereco)\s*[:\-]?$/i.test(lines[i])){for(let j=i+1;j<Math.min(lines.length,i+4);j++){const v=valid(lines[j]);if(v)return v;}}}return "";}
+function findMorada(text){
+ const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/\u00a0/g," ").trim()).filter(Boolean);
+ const label=/^(?:morada(?:\s+de\s+fornecimento)?|local\s+de\s+consumo|local\s+de\s+fornecimento|endereco)\s*[:\-]?\s*(.*)$/i;
+ const street=/\b(?:rua|r\.?|avenida|av\.?|travessa|estrada|largo|pra[cç]a|praceta|urbaniza[cç][aã]o|lugar|quinta|caminho|beco|alameda|rotunda)\b/i;
+ const invalid=/\b(?:periodo|faturacao|consumo|emissao|vencimento|leitura|pagamento|documento|fatura|total|nif|nipc|cpe|cui|kwh|kva|eur|€)\b/i;
+ const valid=v=>{
+  const x=cleanExtractedValue(v,160);
+  if(!x||invalid.test(normalizeOcrLine(x))||/\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/.test(x)||/^portugal$/i.test(x)||/^de\s+fornecimento:?$/i.test(x))return "";
+  return x;
+ };
+ // Primeiro, procurar morada explicitamente identificada. Nunca usar datas/períodos como morada.
+ for(let i=0;i<lines.length;i++){
+  const m=lines[i].match(label);
+  if(!m)continue;
+  const inline=valid(m[1]);
+  if(inline&&(street.test(inline)||/\b\d{4}-\d{3}\b/.test(inline)))return inline;
+  for(let j=i+1;j<Math.min(lines.length,i+4);j++){
+   const candidate=valid(lines[j]);
+   if(candidate&&(street.test(candidate)||/\b\d{4}-\d{3}\b/.test(candidate)))return candidate;
+   if(label.test(lines[j])||invalid.test(normalizeOcrLine(lines[j])))break;
+  }
+ }
+ // Alternativa: morada sem etiqueta, mas apenas com indicador de rua ou código postal.
+ for(let i=0;i<lines.length;i++){
+  const candidate=valid(lines[i]);
+  if(!candidate)continue;
+  if(street.test(candidate))return candidate;
+  if(/\b\d{4}-\d{3}\b/.test(candidate)){
+   const previous=valid(lines[i-1]||"");
+   return previous&&street.test(previous)?previous+" "+candidate:candidate;
+  }
+ }
+ return "";
+}
 function validateNif(value){const digits=(value||"").replace(/\D/g,"");if(!/^\d{9}$/.test(digits))return false;const sum=digits.slice(0,8).split("").reduce((acc,d,i)=>acc+Number(d)*(9-i),0);const control=11-(sum%11);return Number(digits[8])===(control>=10?0:control);}
 function validateInstallCode(value,kind){const code=normCode(value);if(!/^PT\d{4}\d{12}[A-Z]{2}$/.test(code))return false;const operator=code.slice(2,6);return kind==="CPE"?operator[0]==="0":operator[0]==="1";}
 function validateCpe(value){return validateInstallCode(value,"CPE");}
@@ -647,12 +680,67 @@ function findInvoicePeriod(text){
  return {inicio:toIso(m[1]),fim:toIso(m[2])};
 }
 function findInvoiceTotal(text){
- const lines=String(text||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ const lines=String(text||"").replace(/\u00a0/g," ").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const label=/\b(?:total\s+(?:da\s+)?fatura|total\s+a\s+pagar|valor\s+a\s+pagar|montante\s+total|valor\s+total\s+(?:da\s+)?fatura|total\s+do\s+documento)\b/i;
+ const money=/((?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d{2}))\s*(?:€|eur)?\b|(?:€|eur)\s*((?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d{2}))/i;
+ const parseAmount=line=>{
+  const m=String(line||"").match(money);if(!m)return "";
+  const raw=(m[1]||m[2]||"").replace(/[ .](?=\d{3}(?:[,\.]|$))/g,"").replace(",",".");
+  const value=Number(raw);
+  return Number.isFinite(value)&&value>=0?value.toFixed(2):"";
+ };
+ // Percorrer do fim para o início dá prioridade ao resumo final da fatura.
  for(let i=lines.length-1;i>=0;i--){
-  if(!/(?:total\\s+(?:da\\s+)?fatura|total\\s+a\\s+pagar|valor\\s+a\\s+pagar|montante\\s+total)/i.test(lines[i]))continue;
-  const m=lines[i].match(/(?:€\\s*)?([0-9]{1,3}(?:[ .][0-9]{3})*(?:[,\\.][0-9]{2})|[0-9]+[,\\.][0-9]{2})\\s*€?/);
-  if(m)return m[1].replace(/[ .](?=\\d{3}(?:[,\\.]|$))/g,"").replace(",",".");
-  const next=lines[i+1]||"",n=next.match(/([0-9]+[,\\.][0-9]{2})\\s*€?/);if(n)return n[1].replace(",",".");
+  const normalized=normalizeOcrLine(lines[i]);
+  if(!label.test(normalized))continue;
+  // Evitar subtotais e linhas que mencionam apenas o total de energia/consumos.
+  if(/subtotal|total\s+de\s+energia|total\s+de\s+consumos/.test(normalized))continue;
+  const sameLine=parseAmount(lines[i].replace(label," "));
+  if(sameLine)return sameLine;
+  for(let j=i+1;j<Math.min(lines.length,i+3);j++){
+   if(label.test(normalizeOcrLine(lines[j])))break;
+   const next=parseAmount(lines[j]);if(next)return next;
+  }
+ }
+ return "";
+}
+function findInvoiceSupplier(text){
+ const source=String(text||"");
+ const normalized=normalizeOcrLine(source);
+ const suppliers=[
+  {name:"EDP Comercial",re:/\bedp\s*(?:comercial|energia)\b|\bedp\b/},
+  {name:"Galp",re:/\bgalp(?:\s+energia)?\b/},
+  {name:"Iberdrola",re:/\biber\s*drola\b/},
+  {name:"Endesa",re:/\bendesa\b/},
+  {name:"Goldenergy",re:/\bgold\s*energy\b|\bgoldenergy\b/},
+  {name:"MEO Energia",re:/\bmeo\s*(?:energia)?\b/},
+  {name:"Repsol",re:/\brepsol\b/},
+  {name:"G9",re:/\bg9\s+energy\b|\bg9\b/},
+  {name:"Luzboa",re:/\bluzboa\b/},
+  {name:"Plenitude",re:/\bplenitude\b/},
+  {name:"Eni",re:/\beni\b/},
+  {name:"Coopérnico",re:/\bcoopernico\b/},
+  {name:"Ibelectra",re:/\bibelectra\b/},
+  {name:"Muon",re:/\bmuon\b/},
+  {name:"Alfa Energia",re:/\balfa\s+energia\b/},
+  {name:"Yes Energy",re:/\byes\s+energy\b/},
+  {name:"Audax",re:/\baudax\b/},
+  {name:"SU Eletricidade",re:/\bsu\s+eletricidade\b/}
+ ];
+ // Match explicit commercial brands anywhere in extracted text, including headers and legal footers.
+ for(const supplier of suppliers)if(supplier.re.test(normalized))return supplier.name;
+ // A label can identify an unlisted supplier, but only when its value is explicit and plausible.
+ const lines=source.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ for(let i=0;i<lines.length;i++){
+  const m=lines[i].match(/^(?:comercializador|fornecedor(?:\s+de\s+energia)?)\s*[:\-]\s*(.{3,80})$/i);
+  if(m){
+   const value=cleanExtractedValue(m[1],80);
+   if(value&&!/^\d/.test(value)&&!/[€\d]{4,}/.test(value))return value;
+  }
+  if(/^(?:comercializador|fornecedor(?:\s+de\s+energia)?)\s*[:\-]?$/i.test(lines[i])){
+   const value=cleanExtractedValue(lines[i+1]||"",80);
+   if(value&&!/^\d/.test(value)&&!/[€\d]{4,}/.test(value)&&!isInvoiceFieldLabel(value))return value;
+  }
  }
  return "";
 }
@@ -662,7 +750,7 @@ function parseFaturaText(text){
  const tarifaDeclarada=detectExplicitTariffCycle(clean);
  const tarifaPorRotulos=detectNearbyTariffLabels(clean);
  const tarifaFallback=tarifaDeclarada||tarifaPorRotulos||"simples/por confirmar";
- let fornecedor="";for(const n of ["EDP","Endesa","Galp","Iberdrola","Repsol","MEO","Goldenergy","G9","Ibelectra","Luzboa","Plenitude","Eni"])if(new RegExp("\\b"+n+"\\b","i").test(clean)){fornecedor=n;break;}
+ const fornecedor=findInvoiceSupplier(clean);
  // Motor genérico: identifica secções e natureza dos valores, sem regras por fornecedor.
  const structured=extractStructuredConsumptions(clean);
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
