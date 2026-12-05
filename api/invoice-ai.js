@@ -80,7 +80,7 @@ export default async function handler(req, res) {
     const consent = body?.consent;
     const consentPurpose = "analisar as páginas da fatura (imagens) e o texto extraído, para identificar dados de consumo, preços e condições e apoiar a comparação de tarifas";
     const consentAt = typeof consent?.timestamp_iso === "string" ? Date.parse(consent.timestamp_iso) : NaN;
-    if (consent?.accepted !== true || consent?.version !== "2026-12-01-v1" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
+    if (consent?.accepted !== true || consent?.version !== "2026-12-05-v2" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
       return res.status(403).json({ error: "É necessária autorização explícita, válida e associada a esta fatura antes do envio para análise IA." });
     }
     const text = typeof body?.text === "string" ? body.text.trim() : "";
@@ -149,7 +149,7 @@ export default async function handler(req, res) {
     const normalizeForMatch = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
     const supplierToken = normalizeForMatch(result.fornecedor);
     const invoiceToken = normalizeForMatch(text);
-    if (!supplierToken || supplierToken.length < 4 || !invoiceToken.includes(supplierToken)) result.fornecedor = "";
+    if (!supplierToken || supplierToken.length < 4 || (text.trim() && !invoiceToken.includes(supplierToken))) result.fornecedor = "";
     return res.status(200).json({ extracted: result, mode: images.length ? "vision" : "text" });
   } catch (error) {
     console.error("Wivolta invoice AI error", String(error?.message || error).slice(0, 180));
