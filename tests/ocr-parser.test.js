@@ -92,4 +92,39 @@ assert.equal(wrongCui.validacao.cui, false, "rejects electricity operator prefix
 const malformed = parse("CPE PT0002AB");
 assert.equal(malformed.validacao.cpe, false, "rejects malformed CPE");
 
-console.log("OCR parser tests: PASS (26 checks)");
+
+const noisyHeader = parse([
+  "EDP Comercial",
+  "Titular do contrato:",
+  "Maria da Silva",
+  "Data de emissão: 12/10/2026",
+  "Morada de fornecimento:",
+  "Rua de Demonstração, 12",
+  "Período de consumo: 01/09/2026 a 30/09/2026",
+  "NIF 123456789",
+  "CPE PT0002123456789123AB",
+  "CUI PT1002123456789123AB",
+  "Potência contratada 6,90 kVA"
+].join("\\n"));
+assert.equal(noisyHeader.fornecedor, "EDP", "identifies the supplier from its invoice masthead");
+assert.equal(noisyHeader.titular, "Maria da Silva", "extracts the customer name after the holder label");
+assert.notEqual(noisyHeader.titular, "Data de emissão", "never treats a neighbouring field label as the holder");
+assert.equal(noisyHeader.morada, "", "rejects demonstration addresses rather than filling a false supply address");
+assert.equal(noisyHeader.nif, "123456789", "extracts NIF in a noisy invoice");
+assert.equal(noisyHeader.cpe, "PT0002123456789123AB", "extracts CPE in a noisy invoice");
+assert.equal(noisyHeader.cui, "PT1002123456789123AB", "extracts CUI in a noisy invoice");
+assert.equal(noisyHeader.potencia, "6.90", "keeps valid contracted power extraction");
+
+const inlineNoise = parse([
+  "Comercializador: Galp",
+  "Titular do contrato: Data de emissão",
+  "Nome do cliente: Ana Costa",
+  "Morada: Rua de Demonstração, 12 Período de consumo",
+  "CPE PT0002123456789123AB",
+  "CUI PT1002123456789123AB"
+].join("\\n"));
+assert.equal(inlineNoise.fornecedor, "Galp");
+assert.equal(inlineNoise.titular, "Ana Costa", "skips invalid inline holder labels and continues to a valid customer name");
+assert.equal(inlineNoise.morada, "", "rejects demo address even when followed by a consumption-period label");
+
+console.log("OCR parser tests: PASS (39+ checks)");
