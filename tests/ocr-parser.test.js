@@ -127,4 +127,27 @@ assert.equal(inlineNoise.fornecedor, "Galp");
 assert.equal(inlineNoise.titular, "Ana Costa", "skips invalid inline holder labels and continues to a valid customer name");
 assert.equal(inlineNoise.morada, "", "rejects demo address even when followed by a consumption-period label");
 
-console.log("OCR parser tests: PASS (39+ checks)");
+
+const mixedLabels = parse([
+  "Titular do contrato",
+  "Data de emissão: 12/10/2026",
+  "Período de consumo: 01/09/2026 a 30/09/2026",
+  "Morada de fornecimento",
+  "Rua de Demonstração, 12",
+  "NIF 123456789"
+].join("\\n"));
+assert.equal(mixedLabels.titular, "", "does not promote invoice date/period labels to contract holder");
+assert.equal(mixedLabels.morada, "", "never accepts demonstration street as supply address");
+
+const dateOnly = parse("Titular do contrato: 12/10/2026\\nMorada de fornecimento: Rua de Demonstração, 12");
+assert.equal(dateOnly.titular, "", "rejects a date as a person name");
+assert.equal(dateOnly.morada, "", "rejects demonstration address on the same line");
+
+elements.get("ocr-titular").value = "Nome antigo";
+elements.get("ocr-morada").value = "Morada antiga";
+context.resetInvoiceSession();
+assert.equal(elements.get("ocr-titular").value, "", "new invoice session clears previous holder");
+assert.equal(elements.get("ocr-morada").value, "", "new invoice session clears previous address");
+assert.equal(elements.get("ocr-texto").value, "", "new invoice session clears previous recognized text");
+
+console.log("OCR parser tests: PASS (45+ checks)");
