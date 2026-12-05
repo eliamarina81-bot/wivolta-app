@@ -1147,7 +1147,7 @@ async function analisarComIA(){
   status.textContent="Análise assistida "+(data.mode==="vision"?"visual":"de texto")+" concluída: "+count+" campo(s) em falta preenchido(s)."+(conflicts.length?" ATENÇÃO: a IA divergiu da leitura local em "+conflicts.join(", ")+". Nenhum valor divergente foi substituído; confirme na fatura.":"") +" Confiança indicada: "+(d.confianca||"não indicada")+". Confirme os valores com a fatura."+notes;
   const validation=$("ocr-validacao");if(validation)validation.textContent+=" · Confirme todos os valores com a fatura.";
   transferirParaCalculadora(false);
- }catch(error){status.textContent=error?.name==="AbortError"?"A análise demorou demasiado tempo. Tente novamente ou preencha os campos manualmente.":"Não foi possível completar a leitura. A leitura local mantém-se disponível.";}
+ }catch(error){const detail=String(error?.message||"").trim();status.textContent=error?.name==="AbortError"?"A análise demorou demasiado tempo. Tente novamente ou preencha os campos manualmente.":(detail||"Não foi possível completar a leitura.")+" A leitura local mantém-se disponível.";}
  finally{button.disabled=!consent.checked||window.wivoltaInvoiceAIAvailable!==true||String(window.wivoltaOcrText||$("ocr-texto")?.value||"").trim().length<20;button.textContent="Completar leitura";}
 }
 function calculateAnnualCost(consumptionKwh, energyPrice, powerDaily, discount=0){
