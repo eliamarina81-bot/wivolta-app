@@ -836,7 +836,7 @@ function getWivoltaLocalSummary(d){
    ponta:d.ponta||null,
    cheias:d.cheias||null
   },
-  total_fatura_eur:d.total_fatura_eur||null,
+  total_fatura_eur:d.total_fatura||null,
   warnings:Array.isArray(d.warnings)?d.warnings:[]
  };
 }
@@ -845,7 +845,8 @@ function shouldOfferSecondaryOpenRouterReading(localSummary={}){
  const c=localSummary.consumo_kwh||{};
  const hasConsumption=[c.simples_total,c.vazio,c.fora_de_vazio,c.ponta,c.cheias].some(v=>v!==null&&v!==undefined&&String(v).trim()!=="");
  const missingCore=!hasConsumption||!localSummary.ciclo_horario||!localSummary.fornecedor;
- return Boolean(hasWarnings||missingCore);
+ const missingUseful=!localSummary.potencia_kva||!localSummary.total_fatura_eur;
+ return Boolean(hasWarnings||missingCore||missingUseful);
 }
 function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,statusEl,onStateChange}={}){
  let needsConfirmation=true,confirmedSnapshot=null;
@@ -1044,10 +1045,24 @@ async function processarFatura(event){
   const found=[parsed.simples,parsed.fora,parsed.vazio,parsed.cheias,parsed.ponta,parsed.gas].filter(Boolean).length;
   const localSummary=getWivoltaLocalSummary(parsed);
   window.wivoltaNeedsAiReview=shouldOfferSecondaryOpenRouterReading(localSummary)||found===0;
+  const assist=$("wivolta-ai-assist");
+  if(assist){
+   assist.hidden=!window.wivoltaNeedsAiReview;
+   assist.style.display=window.wivoltaNeedsAiReview?"block":"none";
+  }
+  if(window.wivoltaNeedsAiReview){
+   const consent=$("ocr-openai-consent"),button=$("ocr-openai-button");
+   if(consent)consent.checked=false;
+   if(button)button.disabled=window.wivoltaInvoiceAIAvailable!==true;
+   const aiStatus=$("ocr-openai-status");
+   if(aiStatus)aiStatus.textContent=window.wivoltaInvoiceAIAvailable===true
+    ?"Faltam dados importantes. Se autorizares, a Wivolta tenta completar a leitura automaticamente."
+    :"A leitura automática não conseguiu identificar todos os dados e a análise assistida não está disponível neste ambiente. Podes corrigir os campos manualmente.";
+  }
   transferirParaCalculadora(false);
   status.textContent=window.wivoltaNeedsAiReview
-   ?"A leitura local ficou incompleta. Confirme ou preencha os campos abaixo; pode continuar sem análise por IA."
-   :(found?"Leitura inicial concluída. Confirme os dados antes de utilizar.":"Não foi possível identificar consumos com segurança. Preencha os campos da fatura abaixo.");
+   ?"A leitura ficou incompleta. Vê os dados em falta abaixo; se a análise assistida estiver disponível, podes autorizá-la."
+   :(found?"Leitura inicial concluída. Confirma o resumo antes de comparar.":"Não foi possível identificar consumos com segurança. Confirma os dados da fatura.");
  }catch(e){
   if(worker)await worker.terminate();
   if(sessionId!==window.wivoltaInvoiceSessionId)return;
