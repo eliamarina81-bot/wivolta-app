@@ -222,7 +222,7 @@ a{ text-underline-offset:3px}
 #ocr-resultados>details+details{display:none!important}
 #wivolta-ai-details[open] #wivolta-ai-assist{display:block!important}
 #wivolta-ai-details #wivolta-ai-assist[hidden]{display:none!important}
-#wivolta-ai-details summary{font-weight:750;color:#806b86}
+#wivolta-ai-details summary{font-weight:750;color:#20252b}#ocr-openai-button{display:none!important}#ocr-openai-consent{accent-color:#087f9b;width:18px;height:18px}#wivolta-ai-assist h3{color:#20252b!important}
 #ocr-resultados>p[style*="Confirme sempre"]{display:none!important}
 #ocr-texto{font-size:12px}
 #ocr-resultados .ocr-grid{grid-template-columns:1fr}
@@ -290,8 +290,8 @@ footer{background:#fff!important;border-top:1px solid #dce1e5!important}
         <section id="fatura-card" class="card card-highlight"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="font-size:24px">⚡</span><div><h2 style="margin:0">Descobre se podes poupar na energia</h2><p class="subtitle" style="margin:0">Carrega a tua última fatura. Analisamos o consumo e mostramos ofertas compatíveis.</p></div></div><div class="upload-box" style="position:relative;overflow:hidden"><input type="file" id="fatura-input" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" aria-label="Adicionar fatura" onchange="processarFatura(event)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.01;cursor:pointer;z-index:2"><div style="pointer-events:none"><div style="font-size:28px;margin-bottom:6px">📄</div><p style="font-size:14px;font-weight:600;color:#1e293b">Selecionar fatura PDF ou imagem</p><p style="font-size:12px;color:#64748b;margin-top:4px">PDF ou fotografia · análise gratuita e sem compromisso</p></div></div><p id="ocr-status" class="status-banner" style="display:none"></p><section id="wivolta-ai-assist" hidden aria-live="polite" style="display:none">
 <h3 style="margin:0 0 5px;color:#56386d;font-size:17px">Completar dados em falta</h3>
 <p style="font-size:13px;color:#514a55;margin:0 0 9px">A leitura automática não identificou tudo. Pode completar os campos manualmente ou autorizar uma análise adicional.</p>
-<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:600;line-height:1.4"><input id="ocr-openai-consent" type="checkbox" style="margin-top:2px;flex:0 0 auto"> Autorizo o envio das páginas desta fatura e do texto extraído para análise automática por IA através da OpenRouter, para identificar consumos, preços e condições. Posso recusar e continuar manualmente.</label>
-<p style="font-size:11px;color:#766e78;margin:6px 0">Após esta autorização, as páginas da fatura são enviadas à OpenRouter para leitura. As imagens não são guardadas pela Wivolta. <a href="/privacidade.html">Consultar privacidade e serviço externo</a>.</p>
+<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:600;line-height:1.4"><input id="ocr-openai-consent" type="checkbox" style="margin-top:2px;flex:0 0 auto"> Aceito que a Wivolta envie esta fatura a um serviço externo de IA para identificar os consumos, preços e condições e preparar a comparação. Sei que posso continuar sem esta análise.</label>
+<p style="font-size:11px;color:#766e78;margin:6px 0">A leitura começa automaticamente após aceitares. A fatura é analisada por um serviço externo (OpenRouter); a Wivolta não guarda as imagens. Consulta a <a href="/privacidade.html">política de privacidade</a>. <a href="/privacidade.html">Consultar privacidade e serviço externo</a>.</p>
 <p id="ocr-openai-consent-record" style="font-size:11px;color:#766e78;margin:5px 0" aria-live="polite">Sem autorização, pode continuar manualmente.</p>
 <button id="ocr-openai-button" type="button" onclick="analisarComIA()" disabled style="margin-top:8px;padding:10px 14px;border:0;border-radius:10px;background:#9ca3af;color:white;font-weight:700;width:100%;cursor:not-allowed">Completar dados</button>
 <p id="ocr-openai-status" style="font-size:12px;color:#514a55;margin-top:7px" aria-live="polite">A leitura local mantém-se disponível.</p>
@@ -881,8 +881,8 @@ async function verificarDisponibilidadeIA(){
    status.textContent="A análise por IA está desligada neste ambiente de testes. Não será enviada nenhuma fatura nem será feita qualquer cobrança. A leitura local continua disponível.";
    return;
   }
-  window.wivoltaInvoiceAIAvailable=true;button.style.display="block";button.disabled=!$("ocr-openai-consent")?.checked;button.style.background="#56386d";button.style.cursor="pointer";button.textContent="Completar leitura";
-  status.textContent="A análise assistida está disponível, se a autorizar.";
+  window.wivoltaInvoiceAIAvailable=true;button.style.display="block";button.disabled=!$("ocr-openai-consent")?.checked;button.style.background="#56386d";button.style.cursor="pointer";button.textContent="Leitura automática";
+  status.textContent="A análise automática está disponível. Aceite a utilização da IA para iniciar a leitura.";
  }catch{
   window.wivoltaInvoiceAIAvailable=false;button.disabled=true;button.textContent="IA indisponível";
   status.textContent="Não foi possível confirmar a disponibilidade da IA. Por segurança, a análise remota fica bloqueada; pode continuar com a leitura local.";
@@ -1174,13 +1174,13 @@ function anonymizeInvoiceText(raw){
  }
  return safe.join("\n").slice(0,14000);
 }
-const OPENAI_CONSENT_VERSION="2026-12-05-v2";
+const OPENAI_CONSENT_VERSION="2026-12-05-v3";
 (function setupOpenRouterConsentRecord(){
  const checkbox=document.getElementById("ocr-openai-consent");
  const record=document.getElementById("ocr-openai-consent-record");
  if(!checkbox||!record)return;
  const key="wivolta_openai_consent_history";
- const PURPOSE="analisar as páginas da fatura (imagens) e o texto extraído, para identificar dados de consumo, preços e condições e apoiar a comparação de tarifas";
+ const PURPOSE="enviar esta fatura a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
  function read(){try{return JSON.parse(localStorage.getItem(key)||"[]");}catch{return [];}}
  function write(entry){try{const history=read();history.push(entry);localStorage.setItem(key,JSON.stringify(history.slice(-50)));}catch{}}
  checkbox.checked=false;
@@ -1214,7 +1214,7 @@ async function analisarComIA(){
  const safeText=anonymizeInvoiceText(raw);
  const images=Array.isArray(window.wivoltaOcrImages)?window.wivoltaOcrImages:[];
  if(safeText.length<20&&!images.length){status.textContent="Não foi possível preparar texto ou imagens para análise. Confirme os campos manualmente.";return;}
- button.disabled=true;button.textContent="A completar…";status.textContent="A completar a leitura. Pode demorar alguns segundos.";
+ button.disabled=true;button.textContent="A completar…";status.textContent="A ler a fatura completa automaticamente. Pode demorar alguns segundos.";
  try{
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),24500);let response;try{response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:consentRecord,text:safeText,images})});}finally{clearTimeout(timeout);}
   const data=await response.json();
@@ -1236,7 +1236,7 @@ async function analisarComIA(){
   const validation=$("ocr-validacao");if(validation)validation.textContent+=" · Confirme todos os valores com a fatura.";
   transferirParaCalculadora(false);
  }catch(error){const detail=String(error?.message||"").trim();status.textContent=error?.name==="AbortError"?"A análise demorou demasiado tempo. Tente novamente ou preencha os campos manualmente.":(detail||"Não foi possível completar a leitura.")+" A leitura local mantém-se disponível.";}
- finally{button.disabled=!consent.checked||window.wivoltaInvoiceAIAvailable!==true||String(window.wivoltaOcrText||$("ocr-texto")?.value||"").trim().length<20;button.textContent="Completar leitura";}
+ finally{button.disabled=!consent.checked||window.wivoltaInvoiceAIAvailable!==true||(!window.wivoltaOcrImages?.length&&String(window.wivoltaOcrText||$("ocr-texto")?.value||"").trim().length<20);button.textContent="Leitura automática";}
 }
 function atualizarResumoWivoltaAposIA(){
  const value=id=>String($(id)?.value||"").trim();
