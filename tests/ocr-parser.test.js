@@ -9,6 +9,12 @@ const inline = scripts.map(m => m[1]).find(s => s.includes("function parseFatura
 assert.ok(inline, "OCR parser must exist in index.html");
 
 const elements = new Map();
+for (const match of html.matchAll(/\\bid=["']([^"']+)["']/g)) {
+  const id = match[1];
+  if (!id.startsWith("wivolta-gemini") && !id.toLowerCase().includes("consent")) {
+    elements.set(id, { id, value: "", textContent: "", innerHTML: "", checked: false, style: {}, dataset: {}, replaceChildren() {}, addEventListener() {}, setAttribute() {}, classList: { add() {}, remove() {}, contains() {} } });
+  }
+}
 const context = {
   window: {},
   document: {
