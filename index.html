@@ -1093,7 +1093,7 @@ async function processarFatura(event){
   if(worker){await worker.terminate();worker=null;}
   // Uma fatura mais recente pode ter sido selecionada enquanto esta leitura aguardava PDF.js/OCR.
   if(sessionId!==window.wivoltaInvoiceSessionId)return;
-  if(!text.trim())throw new Error("Não foi possível extrair texto desta fatura.");
+  if(!text.trim()&&!window.wivoltaOcrImages?.length)throw new Error("Não foi possível extrair texto nem preparar imagens desta fatura.");
   window.wivoltaOcrText=text;
   const parsed=parseFaturaText(text);mostrarCampos(parsed,text);
   const aiStatus=$("ocr-openai-status");if(aiStatus)aiStatus.textContent="A análise assistida não é necessária para continuar.";
