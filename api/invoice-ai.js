@@ -34,8 +34,20 @@ async function revokeConsent(submissionId) {
   if (!response.ok) throw new Error("Falha ao registar revogação do consentimento (HTTP " + response.status + ").");
 }
 function getMessageText(message) {
-  if (typeof message?.content === "string") return message.content.trim();
-  if (Array.isArray(message?.content)) return message.content.filter(p => p?.type === "text" && typeof p.text === "string").map(p => p.text).join("\n").trim();
+  const content = message?.content;
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) return content.map(part => {
+    if (typeof part === "string") return part;
+    if (typeof part?.text === "string") return part.text;
+    if (typeof part?.content === "string") return part.content;
+    return "";
+  }).filter(Boolean).join("\n").trim();
+  if (content && typeof content === "object") {
+    if (typeof content.text === "string") return content.text.trim();
+    if (typeof content.content === "string") return content.content.trim();
+    if (content.json && typeof content.json === "object") return JSON.stringify(content.json);
+    return JSON.stringify(content);
+  }
   return "";
 }
 function parseJson(text) {
@@ -108,7 +120,7 @@ export default async function handler(req, res) {
     const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, { type: "string" }])), required: schemaKeys, additionalProperties: false };
     const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
     const requestModel = async (messages, repair = false, previousOutput = "") => {
-      const payload = { model: "nvidia/nemotron-3.5-super-vl:free", messages, temperature: 0.1, max_tokens: 4200 };
+      const payload = { model: "nvidia/nemotron-3.5-super-vl:free", messages, temperature: 0.1, max_tokens: 7000 };
       // O modelo gratuito de visão escolhido explicitamente não anuncia suporte consistente a JSON Schema.
       // A instrução pede JSON estrito e a resposta é validada pelo parser antes de ser aceite.
       if (repair) {
