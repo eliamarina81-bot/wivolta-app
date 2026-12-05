@@ -11,7 +11,7 @@ async function saveConsent(consent, state = "aceite") {
     submission_id: consent.submission_id,
     finalidade: "extracao_dados_fatura_ia",
     versao_texto: "2026-12-01-v1",
-    texto_apresentado: "Autorizo, de forma opcional e apenas para esta fatura, o envio do texto extraído localmente e filtrado para retirar identificadores pessoais à OpenRouter, incluindo eventual encaminhamento para o fornecedor do modelo selecionado dinamicamente, para identificar dados contratuais e consumos em falta e apoiar a comparação de tarifas. Não são enviados PDF, imagens, nome, morada, NIF, CPE ou CUI. A Wivolta não controla os prazos de conservação nem os destinos dos fornecedores de modelos encaminhados; podem ocorrer transferências para fora do EEE conforme as condições aplicáveis. Posso recusar e continuar manualmente.",
+    texto_apresentado: "Autorizo a análise assistida do texto extraído e filtrado desta fatura para completar os dados em falta. Posso recusar e continuar manualmente. A análise é opcional; não são enviados o ficheiro PDF nem fotografias. O serviço externo e o tratamento de dados estão descritos na Política de Privacidade.",
     estado: state,
     aceite_em: consent.timestamp_iso || now,
     revogado_em: state === "revogado" ? now : null,
@@ -117,7 +117,7 @@ export default async function handler(req, res) {
       }
       const result = await fetch(endpoint, { method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey, "HTTP-Referer": "https://wivolta.vercel.app", "X-Title": "Wivolta invoice extraction" },
-        body: JSON.stringify(payload) });
+        body: JSON.stringify(payload) }); } finally { clearTimeout(timeout); }
       const rawBody = await result.text();
       let parsedBody = {}; try { parsedBody = rawBody ? JSON.parse(rawBody) : {}; } catch {}
       return { response: result, data: parsedBody, rawBody };
@@ -146,9 +146,14 @@ export default async function handler(req, res) {
     const allowed = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
     const result = {};
     for (const key of allowed) result[key] = typeof extracted[key] === "string" ? extracted[key].slice(0, 300) : "";
+    const normalizeForMatch = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const supplierToken = normalizeForMatch(result.fornecedor);
+    const invoiceToken = normalizeForMatch(text);
+    if (!supplierToken || supplierToken.length < 4 || !invoiceToken.includes(supplierToken)) result.fornecedor = "";
     return res.status(200).json({ extracted: result, mode: images.length ? "vision" : "text", provider: "openrouter", model: data?.model || "openrouter/free" });
   } catch (error) {
     console.error("Wivolta invoice AI error", String(error?.message || error).slice(0, 180));
-    return res.status(500).json({ error: "Erro interno ao analisar a fatura." });
+    if (error?.name === "AbortError") return res.status(504).json({ error: "A análise demorou demasiado tempo. Pode tentar novamente ou preencher os campos manualmente." });
+    return res.status(500).json({ error: "Não foi possível completar a análise. A leitura local continua disponível." });
   }
 }
