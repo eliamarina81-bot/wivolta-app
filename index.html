@@ -229,6 +229,33 @@ a{ text-underline-offset:3px}
 #ocr-resultados details summary{color:#806b86}
 @media(min-width:640px){#ocr-resultados .ocr-grid{grid-template-columns:1fr 1fr}}
 </style>
+
+<style id="wivolta-monochrome-refresh">
+:root{--ink:#20252b;--muted:#626b75;--paper:#f5f6f7;--white:#ffffff;--lilac:#edf0f2;--lilac-strong:#cbd2d8;--purple:#087f9b;--purple-deep:#075c70;--line:#dce1e5}
+html,body{background:#f5f6f7!important;color:#20252b!important}
+header{background:#fff!important;border-bottom:1px solid #dce1e5!important;box-shadow:0 2px 12px rgba(20,30,40,.04)!important}
+h1,h2,h3,h4,.brand-title,strong,b,label{color:#20252b!important}
+p,small,.subtitle{color:#626b75}
+.card,.wivolta-steps>div,.tarifa-card,#fatura-card{background:#fff!important;border:1px solid #dce1e5!important;box-shadow:0 5px 22px rgba(20,30,40,.035)!important}
+.wivolta-hero,#fatura-card.card-highlight{background:#edf1f3!important;color:#20252b!important;border:1px solid #d5dde2!important}
+.wivolta-hero h2,.wivolta-hero p,.wivolta-hero .subtitle{color:#20252b!important}
+.hero-cta,.btn-primary,.seg-btn.active,button[type=submit],#ocr-openai-button:not(:disabled){background:#087f9b!important;color:#fff!important;border:1px solid #087f9b!important;box-shadow:none!important}
+.hero-cta:hover,.btn-primary:hover,button[type=submit]:hover{background:#075c70!important}
+.upload-box{background:#fff!important;border:2px dashed #9aa8b2!important;color:#20252b!important}
+.upload-box p{color:#20252b!important}
+input,select,textarea{background:#fff!important;color:#20252b!important;border:1px solid #aeb8c0!important}
+input:focus,select:focus,textarea:focus{border-color:#087f9b!important;box-shadow:0 0 0 3px rgba(8,127,155,.12)!important;outline:none!important}
+nav a,footer a{color:#087f9b!important}nav a:hover,nav a.highlight{color:#075c70!important}
+.badge{background:#edf1f3!important;color:#34414a!important;border:1px solid #d5dde2!important}
+.autoswitch-card{background:#edf1f3!important;color:#20252b!important}
+.autoswitch-card h2,.autoswitch-card p,.autoswitch-card strong{color:#20252b!important}
+.autoswitch-card .as-step{background:#fff!important;border:1px solid #dce1e5!important}
+.autoswitch-card .as-step *{color:#20252b!important}
+#wivolta-invoice-summary>div{background:#fff!important;border:1px solid #dce1e5!important}
+footer{background:#fff!important;border-top:1px solid #dce1e5!important}
+.brand-logo{background:#edf1f3!important;color:#087f9b!important}
+#ocr-openai-button:disabled{background:#aeb8c0!important;border-color:#aeb8c0!important}
+</style>
 </head>
 <body>
     <header>
@@ -1205,10 +1232,22 @@ async function analisarComIA(){
   }
   const notes=d.observacoes?(" "+d.observacoes):"";
   status.textContent="Análise assistida "+(data.mode==="vision"?"visual":"de texto")+" concluída: "+count+" campo(s) em falta preenchido(s)."+(conflicts.length?" ATENÇÃO: a IA divergiu da leitura local em "+conflicts.join(", ")+". Nenhum valor divergente foi substituído; confirme na fatura.":"") +" Confiança indicada: "+(d.confianca||"não indicada")+". Confirme os valores com a fatura."+notes;
+  atualizarResumoWivoltaAposIA();
   const validation=$("ocr-validacao");if(validation)validation.textContent+=" · Confirme todos os valores com a fatura.";
   transferirParaCalculadora(false);
  }catch(error){const detail=String(error?.message||"").trim();status.textContent=error?.name==="AbortError"?"A análise demorou demasiado tempo. Tente novamente ou preencha os campos manualmente.":(detail||"Não foi possível completar a leitura.")+" A leitura local mantém-se disponível.";}
  finally{button.disabled=!consent.checked||window.wivoltaInvoiceAIAvailable!==true||String(window.wivoltaOcrText||$("ocr-texto")?.value||"").trim().length<20;button.textContent="Completar leitura";}
+}
+function atualizarResumoWivoltaAposIA(){
+ const value=id=>String($(id)?.value||"").trim();
+ const supplier=value("ocr-fornecedor"),power=value("ocr-potencia"),total=value("ocr-total-fatura");
+ const consumption=["ocr-simples","ocr-fora","ocr-vazio","ocr-cheias","ocr-ponta"].map(id=>parseLocaleNumber(value(id))).filter(v=>v!==null).reduce((a,b)=>a+b,0);
+ const set=(id,v)=>{const el=$(id);if(el)el.textContent=v||"Não identificado";};
+ set("wivolta-summary-supplier",supplier);
+ set("wivolta-summary-consumption",consumption>0?consumption.toLocaleString("pt-PT")+" kWh no período":"Não identificado");
+ set("wivolta-summary-power",power?power+" kVA":"Não identificada");
+ set("wivolta-summary-total",total?total+" €":"Não identificado");
+ window.wivoltaLocalInvoiceSummary=getWivoltaLocalSummary({fornecedor:supplier,potencia:power,total_fatura:total,simples:value("ocr-simples"),fora:value("ocr-fora"),vazio:value("ocr-vazio"),cheias:value("ocr-cheias"),ponta:value("ocr-ponta"),tarifa:value("ocr-tarifa")});
 }
 function calculateAnnualCost(consumptionKwh, energyPrice, powerDaily, discount=0){
   const values=[consumptionKwh,energyPrice,powerDaily,discount];
