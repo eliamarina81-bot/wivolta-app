@@ -171,6 +171,39 @@ footer{background:var(--white)!important;border-color:var(--line)!important}
 #autoswitch-intake .form-grid>div{width:100%;min-width:0}
 #autoswitch-intake #as-name{display:block;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box}
 </style>
+<style id="wivolta-contraste-acessivel">
+:root{--ink:#30243a;--muted:#51475a;--paper:#f6f1e9;--white:#fffdf9;--lilac:#eee3f3;--lilac-strong:#c5a9d2;--purple:#563568;--purple-deep:#3e254d;--line:#cfc3d3}
+body{background:var(--paper)!important;color:var(--ink)!important}
+h1,h2,h3,h4,strong,b,label,.brand-title{color:var(--ink)!important}
+p,small,summary,.subtitle{color:#51475a}
+.card,.wivolta-steps>div,.tarifa-card{background:#fffdf9!important;border:1px solid #cfc3d3!important;color:var(--ink)!important}
+.card-highlight,#fatura-card{background:#f0e7f3!important;border:1px solid #b99bc8!important}
+.wivolta-hero{background:#e8d9ed!important;color:#30243a!important;border:1px solid #b99bc8!important}
+.wivolta-hero h2,.wivolta-hero p,.wivolta-hero .subtitle{color:#30243a!important}
+.hero-cta,.btn-primary,.seg-btn.active,button[type=submit],#ocr-openai-button:not(:disabled){background:#563568!important;color:#fff!important;border:2px solid #563568!important;font-weight:750!important}
+.hero-cta:hover,.btn-primary:hover,button[type=submit]:hover{background:#3e254d!important;color:#fff!important}
+.upload-box{background:#fffdf9!important;border:2px dashed #76518d!important;color:#30243a!important}
+.upload-box p{color:#30243a!important}
+input,select,textarea{background:#fff!important;color:#30243a!important;border:1.5px solid #8b7b91!important}
+input::placeholder,textarea::placeholder{color:#665c6b!important;opacity:1}
+input:focus,select:focus,textarea:focus{border:2px solid #563568!important;outline:2px solid #d9c2e8!important;box-shadow:0 0 0 3px rgba(86,53,104,.2)!important}
+nav a,footer a{color:#563568!important;font-weight:700}
+nav a:hover,nav a.highlight{color:#3e254d!important;text-decoration:underline}
+.badge{background:#e8d9ed!important;color:#3e254d!important;border:1px solid #b99bc8!important}
+.status-banner{background:#e8f3ee!important;color:#174b39!important;border:1px solid #80ad99!important}
+.autoswitch-card{background:#563568!important;color:#fff!important}
+.autoswitch-card h2,.autoswitch-card p,.autoswitch-card strong{color:#fff!important}
+.autoswitch-card .as-step{background:#fffdf9!important;border:1px solid #d1c5d8!important}
+.autoswitch-card .as-step *{color:#30243a!important}
+#ocr-resultados,#wivolta-invoice-summary{color:#30243a!important}
+#wivolta-invoice-summary>div{background:#fffdf9!important;border:1px solid #c5a9d2!important}
+#wivolta-invoice-summary small{display:block;color:#51475a!important;font-weight:650}
+#wivolta-invoice-summary strong{color:#30243a!important}
+#ocr-resultados details,#ocr-resultados summary{color:#30243a!important}
+footer{background:#fffdf9!important;color:#51475a!important;border-top:1px solid #cfc3d3!important}
+a{ text-underline-offset:3px}
+@media(prefers-reduced-motion:no-preference){button,.hero-cta,.upload-box{transition:background-color .15s ease,border-color .15s ease}}
+</style>
 </head>
 <body>
     <header>
