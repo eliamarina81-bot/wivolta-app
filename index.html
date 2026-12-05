@@ -824,9 +824,10 @@ document.addEventListener("DOMContentLoaded",()=>{
  if(assist&&results&&!assist.closest("#wivolta-ai-details")){
   const details=document.createElement("details");
   details.id="wivolta-ai-details";
+  details.open=true;
   details.style.cssText="margin:12px 0;border:1px solid #c5a9d2;border-radius:12px;padding:12px;background:#fffdf9";
   const summary=document.createElement("summary");
-  summary.textContent="A leitura ficou incompleta? Tentar completar automaticamente";
+  summary.textContent="Autorizar leitura automática da fatura";
   summary.style.cssText="font-weight:700;color:#563568;cursor:pointer";
   details.appendChild(summary);
   assist.hidden=false;
@@ -1084,6 +1085,7 @@ async function processarFatura(event){
    }
    if(pdf.numPages>5)text+="\n[Nota: apenas as primeiras 5 páginas foram lidas.]";
   }else if(window.Tesseract){
+   window.wivoltaOcrImages=await prepararImagensFatura(file,null);
    status.textContent="OCR local a processar imagem…";
    worker=await Tesseract.createWorker("por",1,{logger:m=>{if(m.status==="recognizing text")status.textContent="A ler fatura… "+Math.round((m.progress||0)*100)+"%";}});
    const result=await worker.recognize(file);text=result.data.text;
@@ -1094,15 +1096,14 @@ async function processarFatura(event){
   if(!text.trim())throw new Error("Não foi possível extrair texto desta fatura.");
   window.wivoltaOcrText=text;
   const parsed=parseFaturaText(text);mostrarCampos(parsed,text);
-  window.wivoltaOcrImages=[];
   const aiStatus=$("ocr-openai-status");if(aiStatus)aiStatus.textContent="A análise assistida não é necessária para continuar.";
   const found=[parsed.simples,parsed.fora,parsed.vazio,parsed.cheias,parsed.ponta,parsed.gas].filter(Boolean).length;
   const localSummary=getWivoltaLocalSummary(parsed);
-  window.wivoltaNeedsAiReview=shouldOfferSecondaryOpenRouterReading(localSummary)||found===0;
+  window.wivoltaNeedsAiReview=true;
   const assist=$("wivolta-ai-assist");
   if(assist){
-   assist.hidden=!window.wivoltaNeedsAiReview;
-   assist.style.display=window.wivoltaNeedsAiReview?"block":"none";
+   assist.hidden=false;
+   assist.style.display="block";
   }
   if(window.wivoltaNeedsAiReview){
    const consent=$("ocr-openai-consent"),button=$("ocr-openai-button");
