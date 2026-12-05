@@ -108,7 +108,7 @@ export default async function handler(req, res) {
     const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, { type: "string" }])), required: schemaKeys, additionalProperties: false };
     const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
     const requestModel = async (messages, repair = false, previousOutput = "") => {
-      const payload = { model: "google/gemma-4-26b-a4b-it:free", messages, temperature: 0.1, max_tokens: 4200 };
+      const payload = { model: "nvidia/nemotron-3.5-super-vl:free", messages, temperature: 0.1, max_tokens: 4200 };
       // O modelo gratuito de visão escolhido explicitamente não anuncia suporte consistente a JSON Schema.
       // A instrução pede JSON estrito e a resposta é validada pelo parser antes de ser aceite.
       if (repair) {
