@@ -124,7 +124,7 @@ export default async function handler(req, res) {
     let { response, data, rawBody } = await requestModel(baseMessages);
     let lastMessage = data?.choices?.[0]?.message;
     let extracted = response.ok ? parseJson(getMessageText(lastMessage)) : null;
-    const needsRepair = (!response.ok && response.status !== 429) || !extracted || typeof extracted !== "object" || Array.isArray(extracted);
+    const needsRepair = response.status !== 429 && ((!response.ok) || !extracted || typeof extracted !== "object" || Array.isArray(extracted));
     if (needsRepair) {
       // Uma única tentativa adicional para erro de formato HTTP ou JSON inválido.
       const prior = response.ok ? getMessageText(lastMessage) : ("HTTP " + response.status + ": " + String(data?.error?.message || rawBody || "resposta inválida").slice(0, 1200));
