@@ -1158,7 +1158,7 @@ const OPENAI_CONSENT_VERSION="2026-12-05-v2";
    const consent={accepted:true,timestamp_iso:new Date().toISOString(),version:OPENAI_CONSENT_VERSION,purpose:PURPOSE,submission_id:String(window.wivoltaInvoiceSessionId||"")};
    window.wivoltaInvoiceConsent=consent;write({...consent,event:"autorizacao_concedida"});
    record.textContent="Autorização registada. A leitura automática vai começar."; if(window.wivoltaInvoiceAIAvailable===true&&(window.wivoltaOcrImages?.length||String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length>=20))analisarComIA();
-   const button=document.getElementById("ocr-openai-button");if(button)button.disabled=window.wivoltaInvoiceAIAvailable!==true||String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length<20;
+   const button=document.getElementById("ocr-openai-button");if(button)button.disabled=window.wivoltaInvoiceAIAvailable!==true||(String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length<20&&!window.wivoltaOcrImages?.length);
   }else{
    const previous=window.wivoltaInvoiceConsent;window.wivoltaInvoiceConsent=null;
    const aiButton=document.getElementById("ocr-openai-button");if(aiButton)aiButton.disabled=true;
@@ -1176,7 +1176,7 @@ const OPENAI_CONSENT_VERSION="2026-12-05-v2";
 async function analisarComIA(){
  const consent=$("ocr-openai-consent"),status=$("ocr-openai-status"),button=$("ocr-openai-button");
  const raw=window.wivoltaOcrText||$("ocr-texto").value||"";
- if(!raw.trim()){status.textContent="Não existe texto extraído para enviar. Confirme os dados manualmente ou tente novamente com um PDF pesquisável.";return;}
+ if(!raw.trim()&&!window.wivoltaOcrImages?.length){status.textContent="Não foi possível preparar texto ou imagens para análise. Confirme os dados manualmente.";return;}
  const consentRecord=window.wivoltaInvoiceConsent;
  if(!consent.checked||!consentRecord?.accepted||consentRecord.submission_id!==String(window.wivoltaInvoiceSessionId||"")){status.textContent="Para analisar esta fatura, marque a autorização específica. A autorização é válida apenas para o documento atual.";return;}
  const safeText=anonymizeInvoiceText(raw);
