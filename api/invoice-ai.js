@@ -85,7 +85,7 @@ export default async function handler(req, res) {
     }
     const text = typeof body?.text === "string" ? body.text.trim() : "";
     const suppliedImages = Array.isArray(body?.images) ? body.images : [];
-    if (suppliedImages.length > 5) return res.status(413).json({ error: "A fatura excede o limite de cinco páginas para análise visual." });
+    if (suppliedImages.length > 8) return res.status(413).json({ error: "A fatura excede o limite de oito páginas para análise visual." });
     const images = [];
     let imageBytes = 0;
     for (const image of suppliedImages) {
