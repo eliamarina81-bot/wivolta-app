@@ -10,8 +10,8 @@ async function saveConsent(consent, state = "aceite") {
   const row = {
     submission_id: consent.submission_id,
     finalidade: "extracao_dados_fatura_ia",
-    versao_texto: "v1.0",
-    texto_apresentado: "Autorizo o envio desta fatura (PDF ou imagem), incluindo o texto extraído e as imagens necessárias, para análise automatizada por IA através da OpenRouter, com a finalidade exclusiva de extrair os dados do contrato e apoiar o cálculo de alternativas tarifárias. Compreendo que o documento pode conter dados pessoais e que posso continuar pela introdução manual sem enviar a fatura para a IA.",
+    versao_texto: "2026-12-01-v1",
+    texto_apresentado: "Autorizo, de forma opcional e apenas para esta fatura, o envio do texto extraído localmente e filtrado para retirar identificadores pessoais à OpenRouter, incluindo eventual encaminhamento para o fornecedor do modelo selecionado dinamicamente, para identificar dados contratuais e consumos em falta e apoiar a comparação de tarifas. Não são enviados PDF, imagens, nome, morada, NIF, CPE ou CUI. A Wivolta não controla os prazos de conservação nem os destinos dos fornecedores de modelos encaminhados; podem ocorrer transferências para fora do EEE conforme as condições aplicáveis. Posso recusar e continuar manualmente.",
     estado: state,
     aceite_em: consent.timestamp_iso || now,
     revogado_em: state === "revogado" ? now : null,
@@ -78,13 +78,14 @@ export default async function handler(req, res) {
     const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) return res.status(503).json({ error: "A análise inteligente de faturas não está configurada neste ambiente." });
     const consent = body?.consent;
-    const consentPurpose = "extrair os dados do contrato e apoiar o cálculo de alternativas tarifárias";
+    const consentPurpose = "extrair dados contratuais e consumos em falta a partir de texto da fatura filtrado, para apoiar a comparação de tarifas";
     const consentAt = typeof consent?.timestamp_iso === "string" ? Date.parse(consent.timestamp_iso) : NaN;
-    if (consent?.accepted !== true || consent?.version !== "v1.0" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
+    if (consent?.accepted !== true || consent?.version !== "2026-12-01-v1" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
       return res.status(403).json({ error: "É necessária autorização explícita, válida e associada a esta fatura antes do envio para análise IA." });
     }
     const text = typeof body?.text === "string" ? body.text.trim() : "";
-    const suppliedImages = Array.isArray(body?.images) ? body.images.slice(0, 3) : [];
+    const suppliedImages = Array.isArray(body?.images) ? body.images : [];
+    if (suppliedImages.length) return res.status(400).json({ error: "Por proteção de dados, esta versão aceita apenas texto filtrado; não são aceites imagens nem ficheiros." });
     const images = [];
     for (const image of suppliedImages) {
       if (typeof image !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(image)) continue;
@@ -97,7 +98,7 @@ export default async function handler(req, res) {
     await saveConsent(consent, "aceite");
     const instruction = "Analisa esta fatura de eletricidade e/ou gás em Portugal. Extrai apenas informação explicitamente visível; não inventes, não estimes e não faças conversões. Não somes leituras de contador nem linhas repetidas em tarifas de acesso, impostos ou resumos. Em faturas Galp, conta os consumos da secção Comercialização uma única vez. Distingue kWh, kVA, euros, €/kWh e €/dia. Os preços devem ser os preços unitários de comercialização, não tarifas de acesso à rede. Regista separadamente preços simples, fora de vazio, vazio, cheias, ponta e gás. Regista separadamente os termos fixos diários de eletricidade e gás. Indica se os preços incluem IVA apenas quando a fatura o disser claramente. Extrai datas de início e fim do período faturado e total da fatura. Só preenche consumo_anual_* se a fatura identificar claramente um total dos últimos 12 meses/ano; nunca anualizes o consumo de um período de faturação curto. Só preenche fim_desconto ou fim_fidelizacao se existir uma data explícita; em fidelizacao_condicoes descreve brevemente as condições visíveis, sem concluir que não existe fidelização quando não está indicada. Se o gás estiver em m³, deixa gas vazio e assinala que não converteste. Não devolvas nome, morada, NIF, CPE, CUI, telefone ou email. Devolve APENAS JSON com as chaves fornecedor,potencia,tarifa,simples,fora,vazio,cheias,ponta,gas,preco_energia,preco_simples,preco_fora_vazio,preco_vazio,preco_cheias,preco_ponta,preco_gas_kwh,termo_fixo_dia,termo_fixo_gas_dia,periodo_fatura,periodo_inicio,periodo_fim,total_fatura,iva_incluido,fim_desconto,fim_fidelizacao,fidelizacao_condicoes,consumo_anual_simples,consumo_anual_fora,consumo_anual_vazio,consumo_anual_cheias,consumo_anual_ponta,consumo_anual_gas,confianca (alta|media|baixa),observacoes. Usa sempre strings; deixa vazio quando incerto. Para iva_incluido usa apenas sim, nao ou vazio. Para datas usa AAAA-MM-DD apenas se inequívocas.\n\nTexto extraído localmente:\n" + text;
     const content = [{ type: "text", text: instruction }];
-    for (const image of images) content.push({ type: "image_url", image_url: { url: image, detail: "high" } });
+
     const endpoint = "https://openrouter.ai/api/v1/chat/completions";
     const systemPrompt = "És um extrator técnico de faturas de eletricidade e gás em Portugal. Nunca inventes nem calcules consumos. Se houver ambiguidade deixa o campo vazio e explica em observacoes. Nunca incluas dados pessoais do titular.";
     const schemaKeys = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
