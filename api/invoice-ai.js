@@ -115,9 +115,14 @@ export default async function handler(req, res) {
           { role: "assistant", content: previousOutput || "A resposta anterior falhou ou não respeitou o contrato de saída." },
           { role: "user", content: "Faz uma única tentativa de reparação. Devolve APENAS um objeto JSON válido e completo, sem markdown nem texto extra. Cumpre o JSON Schema enviado, mantém todas as chaves obrigatórias como strings e não inventes valores. Se o formato estruturado não for suportado, devolve JSON simples com as mesmas chaves." }];
       }
-      const result = await fetch(endpoint, { method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey, "HTTP-Referer": "https://wivolta.vercel.app", "X-Title": "Wivolta invoice extraction" },
-        body: JSON.stringify(payload) }); } finally { clearTimeout(timeout); }
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      let result;
+      try {
+        result = await fetch(endpoint, { method: "POST", signal: controller.signal,
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey, "HTTP-Referer": "https://wivolta.vercel.app", "X-Title": "Wivolta invoice extraction" },
+          body: JSON.stringify(payload) });
+      } finally { clearTimeout(timeout); }
       const rawBody = await result.text();
       let parsedBody = {}; try { parsedBody = rawBody ? JSON.parse(rawBody) : {}; } catch {}
       return { response: result, data: parsedBody, rawBody };
