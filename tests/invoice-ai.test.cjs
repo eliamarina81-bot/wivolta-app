@@ -173,6 +173,22 @@ test("POST accepts markdown fences and explanatory text around a valid JSON obje
   } finally { global.fetch = originalFetch; restore(); }
 });
 
+test("POST does not retry when OpenRouter returns HTTP 429 rate limiting", async () => {
+  const restore = withKey();
+  const originalFetch = global.fetch; let providerCalls = 0;
+  global.fetch = async (url) => {
+    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
+    providerCalls++;
+    return { ok: false, status: 429, text: async () => JSON.stringify({ error: { message: "rate limit" } }) };
+  };
+  try {
+    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "fatura" } });
+    assert.equal(res.statusCode, 429);
+    assert.equal(providerCalls, 1);
+    assert.match(res.payload.error, /limite gratuito/);
+  } finally { global.fetch = originalFetch; restore(); }
+});
+
 test("Unsupported methods return 405 and advertise allowed methods", async () => {
   const res = await invoke({ method: "PUT", body: {} });
   assert.equal(res.statusCode, 405);
