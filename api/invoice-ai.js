@@ -10,8 +10,8 @@ async function saveConsent(consent, state = "aceite") {
   const row = {
     submission_id: consent.submission_id,
     finalidade: "extracao_dados_fatura_ia",
-    versao_texto: "2026-12-05-v2",
-    texto_apresentado: "Autorizo o envio das páginas desta fatura (imagens) e do texto extraído para análise automática por IA através da OpenRouter, para identificar consumos, preços e condições. Posso recusar e continuar manualmente. As imagens não são guardadas pela Wivolta.",
+    versao_texto: "2026-12-05-v3",
+    texto_apresentado: "Aceito que a Wivolta envie esta fatura a um serviço externo de IA para identificar os consumos, preços e condições e preparar a comparação. Sei que posso continuar sem esta análise.",
     estado: state,
     aceite_em: consent.timestamp_iso || now,
     revogado_em: state === "revogado" ? now : null,
@@ -78,9 +78,9 @@ export default async function handler(req, res) {
     const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) return res.status(503).json({ error: "A análise inteligente de faturas não está configurada neste ambiente." });
     const consent = body?.consent;
-    const consentPurpose = "analisar as páginas da fatura (imagens) e o texto extraído, para identificar dados de consumo, preços e condições e apoiar a comparação de tarifas";
+    const consentPurpose = "enviar esta fatura a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
     const consentAt = typeof consent?.timestamp_iso === "string" ? Date.parse(consent.timestamp_iso) : NaN;
-    if (consent?.accepted !== true || consent?.version !== "2026-12-05-v2" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
+    if (consent?.accepted !== true || consent?.version !== "2026-12-05-v3" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
       return res.status(403).json({ error: "É necessária autorização explícita, válida e associada a esta fatura antes do envio para análise IA." });
     }
     const text = typeof body?.text === "string" ? body.text.trim() : "";
