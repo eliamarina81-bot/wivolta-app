@@ -706,7 +706,7 @@ function findInvoicePeriod(text){
 }
 function findInvoiceTotal(text){
  const lines=String(text||"").replace(/\u00a0/g," ").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const label=/\b(?:total\s+(?:da\s+)?fatura|total\s+a\s+pagar|valor\s+a\s+pagar|montante\s+total|valor\s+total\s+(?:da\s+)?fatura|total\s+do\s+documento)\b/i;
+ const label=/\b(?:total\s+(?:da\s+)?fatura|total\s+a\s+pagar|valor\s+a\s+pagar|montante\s+total|valor\s+total\s+(?:da\s+)?fatura|total\s+do\s+documento|total)\b/i;
  const money=/((?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d{2}))\s*(?:€|eur)?\b|(?:€|eur)\s*((?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d{2}))/i;
  const parseAmount=line=>{
   const m=String(line||"").match(money);if(!m)return "";
