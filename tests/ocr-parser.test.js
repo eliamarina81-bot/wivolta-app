@@ -13,9 +13,10 @@ const context = {
   window: {},
   document: {
     addEventListener() {},
+    querySelectorAll: selector => selector === "[id]" ? [...elements.values()] : [],
     getElementById: id => {
       if (id.startsWith("wivolta-gemini") || id.toLowerCase().includes("consent")) return null;
-      if (!elements.has(id)) elements.set(id, { value: "", textContent: "", innerHTML: "", checked: false, style: {}, replaceChildren() {}, addEventListener() {}, classList: { remove() {} } });
+      if (!elements.has(id)) elements.set(id, { id, value: "", textContent: "", innerHTML: "", checked: false, style: {}, replaceChildren() {}, addEventListener() {}, classList: { remove() {} } });
       return elements.get(id);
     }
   },
