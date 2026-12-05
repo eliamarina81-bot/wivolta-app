@@ -219,7 +219,11 @@ a{ text-underline-offset:3px}
 #portal h2{max-width:680px}
 #fatura-card .subtitle{margin-top:5px!important}
 #ocr-resultados{scroll-margin-top:90px}
-#ocr-resultados>details+details{display:none!important}\n#wivolta-ai-details[open] #wivolta-ai-assist{display:block!important}\n#wivolta-ai-details #wivolta-ai-assist[hidden]{display:none!important}\n#wivolta-ai-details summary{font-weight:750;color:#563568}\n#ocr-resultados>p[style*="Confirme sempre"]{display:none!important}
+#ocr-resultados>details+details{display:none!important}
+#wivolta-ai-details[open] #wivolta-ai-assist{display:block!important}
+#wivolta-ai-details #wivolta-ai-assist[hidden]{display:none!important}
+#wivolta-ai-details summary{font-weight:750;color:#563568}
+#ocr-resultados>p[style*="Confirme sempre"]{display:none!important}
 #ocr-texto{font-size:12px}
 #ocr-resultados .ocr-grid{grid-template-columns:1fr}
 #ocr-resultados details summary{color:#563568}
@@ -1081,9 +1085,9 @@ async function processarFatura(event){
     :"A leitura automática não conseguiu identificar todos os dados e a análise assistida não está disponível neste ambiente. Podes corrigir os campos manualmente.";
   }
   transferirParaCalculadora(false);
-  status.textContent=window.wivoltaNeedsAiReview
-   ?"A leitura ficou incompleta. Vê os dados em falta abaixo; se a análise assistida estiver disponível, podes autorizá-la."
-   :(found?"Leitura inicial concluída. Confirma o resumo antes de comparar.":"Não foi possível identificar consumos com segurança. Confirma os dados da fatura.");
+  status.textContent=found
+   ?"Fatura analisada. Confirma o resumo e consulta as ofertas compatíveis."
+   :"Não identificámos consumo suficiente para comparar. Confirma os dados essenciais da fatura.";
  }catch(e){
   if(worker)await worker.terminate();
   if(sessionId!==window.wivoltaInvoiceSessionId)return;
