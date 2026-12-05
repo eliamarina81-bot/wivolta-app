@@ -208,6 +208,23 @@ footer{background:#fffdf9!important;color:#51475a!important;border-top:1px solid
 a{ text-underline-offset:3px}
 @media(prefers-reduced-motion:no-preference){button,.hero-cta,.upload-box{transition:background-color .15s ease,border-color .15s ease}}
 </style>
+<style id="wivolta-percurso-simples">
+/* Percurso público: uma ação principal, sem ferramentas internas a competir pela atenção. */
+.wivolta-steps{display:none!important}
+#simulador{display:none!important}
+#simulador.wivolta-comparison-active{display:block!important}
+#comparador-gas,#analise-gas,#calculadora,#auto-switch,#adesao,#contacto-wivolta{display:none!important}
+#fatura-card{scroll-margin-top:88px}
+#portal{padding:clamp(22px,4vw,36px)!important}
+#portal h2{max-width:680px}
+#fatura-card .subtitle{margin-top:5px!important}
+#ocr-resultados{scroll-margin-top:90px}
+#ocr-resultados>details+details{display:none!important}
+#ocr-texto{font-size:12px}
+#ocr-resultados .ocr-grid{grid-template-columns:1fr}
+#ocr-resultados details summary{color:#563568}
+@media(min-width:640px){#ocr-resultados .ocr-grid{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 <body>
     <header>
@@ -216,10 +233,9 @@ a{ text-underline-offset:3px}
                 <span class="brand-logo" aria-label="Raio Wivolta"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M37 3 12 35h17l-3 26 26-36H35z" fill="currentColor"/></svg></span>
                 <h1 class="brand-title">Wivolta</h1>
             </div>
-            <nav>
-                <a href="#fatura-card">Enviar fatura</a>
-                <a href="#analise-gas">Eletricidade e gás</a>
-                <a href="#adesao">Aderir</a>
+            <nav aria-label="Navegação principal">
+                <a href="#fatura-card">Analisar fatura</a>
+                <a href="#como-funciona">Como funciona</a>
             </nav>
         </div>
     </header>
@@ -232,7 +248,7 @@ a{ text-underline-offset:3px}
 <a class="hero-cta" href="#fatura-card">Analisar a minha fatura <span aria-hidden="true">→</span></a>
 <div class="hero-trust"><span>✓ Sem registo</span><span>✓ Acompanhamento humano</span><span>✓ Decisão sempre tua</span></div>
 </section>
-<section class="wivolta-steps" aria-label="Como funciona">
+<section id="como-funciona" class="wivolta-steps" aria-label="Como funciona">
 <div><span>01</span><strong>Envia a fatura</strong><small>Eletricidade ou gás, em PDF ou imagem</small></div>
 <div><span>02</span><strong>Analisamos contigo</strong><small>Consumos, preços e condições</small></div>
 <div><span>03</span><strong>Escolhes com confiança</strong><small>Acompanhamos os próximos passos</small></div>
@@ -1187,6 +1203,7 @@ function continuarParaComparacaoWivolta(){
  if(cycle==="bi-horario")$("of-vazio").value=String(parseLocaleNumber(get("ocr-anual-vazio"))??annualEmpty??"");
  if(cycle==="tri-horario"){$("of-ponta").value=String(parseLocaleNumber(get("ocr-anual-ponta"))??annualPeak??"");$("of-cheias").value=String(parseLocaleNumber(get("ocr-anual-cheias"))??annualFull??"");$("of-tri-vazio").value=String(parseLocaleNumber(get("ocr-anual-vazio"))??annualEmpty??"");}
  if(hint&&!window.wivoltaAnnualizedEstimate)hint.textContent="Dados anuais e potência transferidos. A consultar as ofertas aprovadas para este perfil…";
+ $("simulador").classList.add("wivolta-comparison-active");
  $("simulador").scrollIntoView({behavior:"smooth",block:"start"});
  $("of-comparar").click();
 }
