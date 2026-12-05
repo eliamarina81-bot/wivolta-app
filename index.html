@@ -879,8 +879,8 @@ async function processarFatura(event){
  }catch(e){
   if(worker)await worker.terminate();
   if(sessionId!==window.wivoltaInvoiceSessionId)return;
-  status.textContent="Falha de leitura: "+(e?.message||e);
-  alert("Não foi possível ler esta fatura. Pode confirmar os campos manualmente.");
+  status.textContent="Não foi possível ler a fatura localmente: "+(e?.message||e)+". Pode preencher os dados manualmente.";
+  $("wivolta-ai-assist").hidden=false;$("wivolta-ai-assist").scrollIntoView({behavior:"smooth",block:"center"});
  }
 }
 async function prepararImagensParaOpenRouter(file,isPdf,pdf){
@@ -987,13 +987,13 @@ const OPENAI_CONSENT_VERSION="2026-12-01-v1";
 async function analisarComIA(){
  const consent=$("ocr-openai-consent"),status=$("ocr-openai-status"),button=$("ocr-openai-button");
  const raw=window.wivoltaOcrText||$("ocr-texto").value||"";
- if(!raw.trim()&&!(Array.isArray(window.wivoltaOcrImages)&&window.wivoltaOcrImages.length)){status.textContent="Primeiro selecione uma fatura.";return;}
+ if(!raw.trim()){status.textContent="Não existe texto extraído para enviar. Confirme os dados manualmente ou tente novamente com um PDF pesquisável.";return;}
  const consentRecord=window.wivoltaInvoiceConsent;
  if(!consent.checked||!consentRecord?.accepted||consentRecord.submission_id!==String(window.wivoltaInvoiceSessionId||"")){status.textContent="Para analisar esta fatura, marque a autorização específica. A autorização é válida apenas para o documento atual.";return;}
  const safeText=anonymizeInvoiceText(raw);
- const images=Array.isArray(window.wivoltaOcrImages)?window.wivoltaOcrImages:[];
- if(safeText.length<20&&!images.length){status.textContent="Não há texto nem imagem suficiente para análise. Confirme os campos manualmente.";return;}
- button.disabled=true;button.textContent="A IA Wivolta está a analisar…";status.textContent=images.length?"A enviar imagens da fatura e texto filtrado para a IA Wivolta…":"A enviar apenas texto filtrado à IA Wivolta…";
+ const images=[];
+ if(safeText.length<20){status.textContent="O texto extraído é demasiado curto para uma análise útil. Confirme os campos manualmente.";return;}
+ button.disabled=true;button.textContent="A analisar…";status.textContent="A enviar apenas texto filtrado à OpenRouter. O PDF e as imagens ficam no seu dispositivo.";
  try{
   const response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:consentRecord,text:safeText,images})});
   const data=await response.json();
