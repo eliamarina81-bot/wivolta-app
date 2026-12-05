@@ -64,7 +64,7 @@ function parseJson(text) {
   return null;
 }
 export default async function handler(req, res) {
-  if (req.method === "GET") return res.status(200).json({ enabled: Boolean(process.env.OPENROUTER_API_KEY), provider: "openrouter", mode: "free" });
+  if (req.method === "GET") { const configured = Boolean(process.env.OPENROUTER_API_KEY && (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) && process.env.SUPABASE_SERVICE_ROLE_KEY); return res.status(200).json({ enabled: configured, provider: "openrouter", mode: "free" }); }
   if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ error: "Método não permitido." }); }
   try {
     let body = req.body;
