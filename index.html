@@ -706,7 +706,7 @@ function findInvoicePeriod(text){
 }
 function findInvoiceTotal(text){
  const lines=String(text||"").replace(/\u00a0/g," ").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const label=/\b(?:total\s+(?:da\s+)?fatura|total\s+a\s+pagar|valor\s+a\s+pagar|montante\s+total|valor\s+total\s+(?:da\s+)?fatura|total\s+do\s+documento|total)\b/i;
+ const label=/\b(?:total\s+(?:da\s+)?fatura|total\s+a\s+pagar|valor\s+a\s+pagar|montante\s+total|valor\s+total\s+(?:da\s+)?fatura|total\s+do\s+documento)\b/i;
  const money=/((?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d{2}))\s*(?:€|eur)?\b|(?:€|eur)\s*((?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d{2}))/i;
  const parseAmount=line=>{
   const m=String(line||"").match(money);if(!m)return "";
@@ -714,13 +714,18 @@ function findInvoiceTotal(text){
   const value=Number(raw);
   return Number.isFinite(value)&&value>=0?value.toFixed(2):"";
  };
- // Percorrer do fim para o início dá prioridade ao resumo final da fatura.
+ // "TOTAL" isolado é comum no rodapé Galp; nunca confundir "Total s/IVA" ou "consumo total".
  for(let i=lines.length-1;i>=0;i--){
   const normalized=normalizeOcrLine(lines[i]);
+  if(/^total\s*:?\s*\d/i.test(normalized)){
+   const value=parseAmount(lines[i].replace(/^total\s*:?/i,""));
+   if(value)return value;
+  }
+  if(/^total\s*:?$/i.test(normalized)){
+   for(let j=i+1;j<Math.min(lines.length,i+3);j++){const value=parseAmount(lines[j]);if(value)return value;}
+  }
   if(!label.test(normalized))continue;
-  // Evitar subtotais e linhas que mencionam apenas o total de energia/consumos.
   if(/subtotal|total\s+de\s+energia|total\s+de\s+consumos/.test(normalized))continue;
-  if(/^total\s*:?$/i.test(normalized)&&!parseAmount(lines[i].replace(/^total\s*:?/i,"")))continue;
   const sameLine=parseAmount(lines[i].replace(label," "));
   if(sameLine)return sameLine;
   for(let j=i+1;j<Math.min(lines.length,i+3);j++){
