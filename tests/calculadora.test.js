@@ -11,6 +11,7 @@ assert.ok(inline, "calculator helper must exist in index.html");
 const elements = new Map();
 const context = {
   document: {
+    addEventListener() {},
     getElementById: id => {
       if (!elements.has(id)) elements.set(id, { value: "", innerHTML: "" });
       return elements.get(id);
