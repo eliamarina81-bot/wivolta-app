@@ -21,3 +21,13 @@ test("Passo 2B mostra custo, energia, termo fixo, diferença e avisos",()=>{
 test("Passo 2B não executa escrita no catálogo",()=>{
  assert.doesNotMatch(html,/\.from\("ofertas_energia"\)\.(insert|upsert|update|delete)\(/);
 });
+
+test("Passo 2B consulta o catálogo sem a coluna opcional inexistente termo_fixo_gas_dia",()=>{
+ const match=html.match(/const fields="([^"]+)";\\s*const \\{data,error\\}=await client\\.from\\("ofertas_energia"\\)\\.select\\(fields\\)/);
+ assert.ok(match,"consulta principal do catálogo deve usar a lista explícita de colunas");
+ const selected=match[1].split(",");
+ assert.ok(selected.includes("termo_fixo_dia"),"termo fixo diário comum");
+ assert.ok(selected.includes("termo_fixo_gas_dia_com_iva"),"termo fixo de gás com IVA, se disponível no esquema");
+ assert.ok(!selected.includes("termo_fixo_gas_dia"),"não pedir coluna de gás que não existe");
+ assert.match(html,/num\\(row\\.termo_fixo_gas_dia_com_iva\\?\\?row\\.termo_fixo_dia\\)/,"leitura de gás deve usar coluna com IVA ou termo fixo comum");
+});
