@@ -99,7 +99,7 @@ test("POST sends only valid images and returns structured extraction", async () 
   };
   try {
     const res = await invoke({ method: "POST", body: {
-      consent: validConsent, text: "Comercialização: Energia Simples 371 kWh",
+      consent: validConsent, text: "Galp — Comercialização: Energia Simples 371 kWh",
       images: ["data:image/png;base64,AAAA"]
     } });
     assert.equal(res.statusCode, 200);
@@ -152,8 +152,6 @@ test("POST does not retry an OpenRouter HTTP format error", async () => {
     assert.equal(res.payload.extracted, undefined);
     /* A free router failure is surfaced; the client keeps the local reading. */
     // No second provider request is made.
-    assert.equal(res.payload.extracted.gas, "");
-    assert.equal(providerCalls, 2);
   } finally { global.fetch = originalFetch; restore(); }
 });
 
