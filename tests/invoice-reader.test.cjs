@@ -229,7 +229,7 @@ test("PDF.js: recompõe texto pela posição x/y e mantém a ordem das colunas",
 
 test("Inicialização do leitor: não chama integrações Gemini nem funções inexistentes", () => {
   assert.ok(html.includes("function setupWivoltaConfirmationGate("));
-  assert.ok(html.includes('DOMContentLoaded",()=>{setupWivoltaConfirmationGate();verificarDisponibilidadeIA();}'));
+  assert.match(html,/DOMContentLoaded["\']\s*,\s*\(\)\s*=>\s*\{\s*setupWivoltaConfirmationGate\(\);\s*verificarDisponibilidadeIA\(\);/);
   assert.ok(!html.includes("setupWivoltaGeminiPanel("));
   assert.ok(!html.includes("initOptionalGeminiUi({localSummary:window.wivoltaLocalInvoiceSummary"));
 });
@@ -338,7 +338,7 @@ test("Isolamento entre faturas: limpa imagens, texto, campos e autorização Ope
   assert.equal(values.get("ocr-confirmar").checked, false);
   assert.equal(values.get("ocr-openai-consent").checked, false);
   assert.match(values.get("ocr-openai-consent-record").textContent, /nova autorização para cada fatura/);
-  assert.equal(values.get("ocr-openai-button").disabled, false);
+  assert.equal(values.get("ocr-openai-button").disabled, true, "mantém a IA bloqueada até nova autorização para a fatura seguinte");
   assert.equal(values.get("ocr-resultados").classList.added, "hidden");
 });
 
@@ -352,7 +352,7 @@ test("Leitura assíncrona antiga não pode substituir uma fatura mais recente", 
   assert.match(html, /window\.wivoltaInvoiceSessionId=window\.crypto\?\.randomUUID\?window\.crypto\.randomUUID\(\):\(/);
   assert.match(html, /const sessionId=window\.wivoltaInvoiceSessionId/);
   assert.match(html, /if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
-  assert.match(html, /catch\(imageError\)\{\s*if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
+  assert.match(html, /catch\(e\)\{\s*if\(worker\)await worker\.terminate\(\);\s*if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
   assert.match(html, /catch\(e\)\{\s*if\(worker\)await worker\.terminate\(\);\s*if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
 });
 
