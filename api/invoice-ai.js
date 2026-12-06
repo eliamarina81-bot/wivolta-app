@@ -161,7 +161,7 @@ export default async function handler(req, res) {
     const supplierToken = normalizeForMatch(result.fornecedor);
     const invoiceToken = normalizeForMatch(text);
     if (!supplierToken || supplierToken.length < 4 || (text.trim() && !invoiceToken.includes(supplierToken))) result.fornecedor = "";
-    return res.status(200).json({ extracted: result, mode: images.length ? "vision" : "text" });
+    return res.status(200).json({ extracted: result, provider: "openrouter", model: data?.model || null, mode: images.length ? "vision" : "text" });
   } catch (error) {
     console.error("Wivolta invoice AI error", String(error?.message || error).slice(0, 180));
     if (error?.name === "AbortError") return res.status(504).json({ error: "A análise demorou demasiado tempo. Pode tentar novamente ou preencher os campos manualmente." });
