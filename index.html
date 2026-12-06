@@ -1185,7 +1185,7 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
  const riskClear=()=>{const social=$('ocr-tarifa-social')?.value||'';const loyalty=$('ocr-fidelizacao')?.value||'';return social!=='sim'&&loyalty!=='sim';};
  const sync=()=>{
   const invoiceLoaded=window.wivoltaInvoiceFileLoaded===true;
-  const allowed=!invoiceLoaded||(!needsConfirmation&&riskClear());
+  const allowed=!invoiceLoaded||!needsConfirmation;
   window.wivoltaInvoiceNeedsConfirmation=needsConfirmation;
   window.wivoltaComparisonAllowed=allowed;
   if(compareButtonEl){compareButtonEl.disabled=!allowed;compareButtonEl.setAttribute("aria-disabled",String(!allowed));}
@@ -1203,14 +1203,14 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
   confirmedSnapshot=serializedSnapshot();needsConfirmation=false;sync();return true;
  };
  const canProceedToCompare=()=>{
-  if(needsConfirmation||!riskClear())return false;
+  if(needsConfirmation)return false;
   if(confirmedSnapshot!==serializedSnapshot()){
    invalidateOnDataChange("Os valores mudaram após a confirmação.");return false;
   }
   return true;
  };
  resetForNewInvoice();
- return {resetForNewInvoice,invalidateOnDataChange,confirmManually,canProceedToCompare,isInvoiceConfirmed:()=>!needsConfirmation&&confirmedSnapshot===serializedSnapshot(),isComparisonAllowed:()=>!needsConfirmation&&riskClear(),getConfirmedSnapshot:()=>{if(needsConfirmation||confirmedSnapshot!==serializedSnapshot())return null;return {...readSnapshot()};}};
+ return {resetForNewInvoice,invalidateOnDataChange,confirmManually,canProceedToCompare,isInvoiceConfirmed:()=>!needsConfirmation&&confirmedSnapshot===serializedSnapshot(),isComparisonAllowed:()=>!needsConfirmation,getConfirmedSnapshot:()=>{if(needsConfirmation||confirmedSnapshot!==serializedSnapshot())return null;return {...readSnapshot()};}};
 }
 let wivoltaConfirmationGate=null;
 function usarDadosConfirmadosNoAutoSwitch(){
