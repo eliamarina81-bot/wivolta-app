@@ -1100,7 +1100,7 @@ async function processarFatura(event){
     pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
     pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise;
     window.wivoltaOcrImages=await prepararImagensFatura(file,pdf);
-    const pages=Math.min(pdf.numPages,5);
+    const pages=Math.min(pdf.numPages,8);
     for(let p=1;p<=pages;p++){
      status.textContent="A extrair texto original do PDF: página "+p+" de "+pages+"…";
      const page=await pdf.getPage(p);
@@ -1121,7 +1121,7 @@ async function processarFatura(event){
     status.textContent=pdfReadError?"A extração de texto falhou. A tentar leitura visual do PDF…":"O PDF não revelou consumos estruturados. A ativar OCR visual…";
     worker=await Tesseract.createWorker("por",1,{logger:m=>{if(m.status==="recognizing text")status.textContent="OCR local: "+Math.round((m.progress||0)*100)+"%";}});
     let ocrText="";
-    const pages=Math.min(pdf.numPages,5);
+    const pages=Math.min(pdf.numPages,8);
     for(let p=1;p<=pages;p++){
      status.textContent="OCR visual: página "+p+" de "+pages+"…";
      const page=await pdf.getPage(p),viewport=page.getViewport({scale:3}),canvas=document.createElement("canvas");
@@ -1134,7 +1134,7 @@ async function processarFatura(event){
     }
     if(consumoDetetado(parseFaturaText(ocrText))>=parsedText&&ocrText.trim())text=ocrText;
    }
-   if(pdf.numPages>5)text+="\n[Nota: apenas as primeiras 5 páginas foram lidas.]";
+   if(pdf.numPages>8)text+="\n[Nota: apenas as primeiras 5 páginas foram lidas.]";
   }else if(window.Tesseract){
    window.wivoltaOcrImages=await prepararImagensFatura(file,null);
    status.textContent="OCR local a processar imagem…";
