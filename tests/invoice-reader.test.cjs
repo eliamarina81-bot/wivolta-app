@@ -465,7 +465,7 @@ test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segun
     "22/09/2026 - 21/10/2026 Energia Simples (medida) kWh 0,0139000 €/kWh",
     "Taxas e Impostos",
     "ISPE 371 kWh 0,00000000 €/kWh"
-  ].join("\\n");
+  ].join("\n");
   const result = context.parseFaturaText(imageOcrText);
   assert.equal(result.fornecedor, "Galp");
   assert.equal(result.potencia, "6.9");
