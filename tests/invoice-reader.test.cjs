@@ -470,7 +470,7 @@ test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segun
   assert.equal(result.fornecedor, "Galp");
   assert.equal(result.potencia, "6.9");
   assert.equal(result.simples, "", "não deve aceitar a soma OCR errada 200 + 11 = 211 kWh");
-  assert.ok(result.warnings.some(w => /Comercialização/.test(w) && /ISPE/.test(w)));
+  assert.ok(result.warnings.some(w => /Comercialização/.test(w) && /ISPE/.test(w)), JSON.stringify({warnings:result.warnings,commercial:context.extractCommercializationSimpleTotal(imageOcrText),ispe:context.extractGalpIspeTotal(imageOcrText),simple:result.simples,tariff:result.tarifa}));
   const aiStart = html.indexOf("function getWivoltaLocalSummary");
   const aiEnd = html.indexOf("function createWivoltaConfirmationGate", aiStart);
   assert.ok(aiStart >= 0 && aiEnd > aiStart, "regras de fallback IA encontradas");
