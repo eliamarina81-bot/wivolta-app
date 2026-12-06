@@ -117,7 +117,7 @@ export default async function handler(req, res) {
     const endpoint = "https://openrouter.ai/api/v1/chat/completions";
     const systemPrompt = "És um extrator técnico de faturas de eletricidade e gás em Portugal. Nunca inventes nem calcules consumos. Se houver ambiguidade deixa o campo vazio e explica em observacoes. Nunca incluas dados pessoais do titular.";
     const schemaKeys = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","gas_escalao","descontos","iva_detalhe","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
-    const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, { type: "string" }])), required: schemaKeys, additionalProperties: false };
+    const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, key === "descontos" || key === "iva_detalhe" ? { type: "array", items: { type: "object", additionalProperties: true } } : { type: "string" }])), required: schemaKeys, additionalProperties: false };
     const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
     const requestModel = async (messages, repair = false, previousOutput = "") => {
       const payload = { model: "nvidia/nemotron-3.5-super-vl:free", messages, temperature: 0.1, max_tokens: 7000, chat_template_kwargs: { enable_thinking: false } };
