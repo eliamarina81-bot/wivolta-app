@@ -614,6 +614,21 @@ function extractCommercializationSimpleTotal(input){
  }
  return count?Number(total.toFixed(3)):null;
 }
+function extractGalpIspeTotal(input){
+ const lines=String(input||"").split(/\r?\n/);
+ let inTaxes=false;
+ for(const raw of lines){
+  const line=String(raw||"").replace(/\u00a0/g," ").trim();
+  if(!line)continue;
+  const n=normalizeOcrLine(line);
+  if(/^taxas? e impostos\b/.test(n)){inTaxes=true;continue;}
+  if(inTaxes&&/^ispe\b/.test(n)){
+   const m=line.match(/(\d+(?:[.,]\d+)?)\s*kwh\b/i);
+   return m?parsePtNumber(m[1]):null;
+  }
+ }
+ return null;
+}
 function extractStructuredConsumptions(input){
  const lines=Array.isArray(input)?input.flatMap(entry=>typeof entry==="string"?[entry]:Array.isArray(entry?.gridRows)?entry.gridRows.map(row=>row.filter(Boolean).join(" | ")):Array.isArray(entry?.rows)?entry.rows.map(row=>row.text||""):[]):String(input||"").split(/\r?\n/);
  let section="desconhecida";const entries=[],warnings=[];let pendingLabel="";
@@ -815,11 +830,13 @@ function parseFaturaText(text){
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
  // O mesmo consumo repete-se em Tarifas de Acesso e no ISPE; usar apenas a secção comercial.
  const galpCommercialTotal=galpInvoice?extractCommercializationSimpleTotal(clean):null;
+ const galpIspeTotal=galpInvoice?extractGalpIspeTotal(clean):null;
+ const galpConsumptionMismatch=galpCommercialTotal!==null&&galpIspeTotal!==null&&Math.abs(galpCommercialTotal-galpIspeTotal)>0.5;
  const simpleRows=parseSimpleConsumptionRows(clean);
  const hourly=parseMeterReadingTable(clean)||parseHourlyConsumptionTable(clean);
  const hasHourlyLabels=Boolean(hourly)||["bi-horário","tri-horário"].includes(tarifaDeclarada||tarifaPorRotulos||structured?.ciclo);
  // Nunca deixar o leitor antigo contornar uma ambiguidade detetada pelo motor genérico.
- const hasAmbiguityOrWarning=Boolean(structured?.needsManualConfirmation)||(Array.isArray(structured?.warnings)&&structured.warnings.length>0);
+ const hasAmbiguityOrWarning=Boolean(structured?.needsManualConfirmation)||(Array.isArray(structured?.warnings)&&structured.warnings.length>0)||galpConsumptionMismatch;
  const legacyRaw=simpleRows?.value;
  const legacyNumber=typeof legacyRaw==="number"?legacyRaw:(typeof legacyRaw==="string"&&legacyRaw.trim()!==""?Number(legacyRaw.replace(",", ".")):NaN);
  const legacySimpleValue=Number.isFinite(legacyNumber)&&legacyNumber>0?legacyNumber:null;
@@ -827,9 +844,10 @@ function parseFaturaText(text){
  const tariffConflict=Boolean(tarifaDeclarada&&detectedTableCycle&&tarifaDeclarada!==detectedTableCycle);
  const ignoreHistoricalPeriods=Boolean(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples"));
  const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;
- const resolvedStructuredTotal=galpCommercialTotal!==null?galpCommercialTotal:structuredTotal;const consumoFinalKwh=resolvedStructuredTotal!==null?resolvedStructuredTotal:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue);
+ const resolvedStructuredTotal=galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal);const consumoFinalKwh=resolvedStructuredTotal!==null?resolvedStructuredTotal:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue);
  const warnings=[
   ...(Array.isArray(structured?.warnings)?structured.warnings:[]),
+  ...(galpConsumptionMismatch?[`A soma da secção Comercialização (${galpCommercialTotal} kWh) diverge do ISPE (${galpIspeTotal} kWh); consumo por confirmar e análise IA recomendada.`]:[]),
   ...(tariffConflict?[`A tarifa declarada (${tarifaDeclarada}) diverge dos períodos detetados na tabela (${detectedTableCycle}); ciclo e consumos por confirmar manualmente.`]:[]),
   ...(hasAmbiguityOrWarning&&legacySimpleValue!==null?[`Leitura antiga (${legacySimpleValue} kWh) ignorada por existir ambiguidade/aviso na estrutura; confirme o consumo manualmente.`]:[])
  ];
