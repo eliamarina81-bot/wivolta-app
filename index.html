@@ -1753,7 +1753,7 @@ $("gas-compare").addEventListener("click",async()=>{
  }
  function render(result,counts){
   const warnings=(result.warnings||[]).map(w=>'<li>'+esc(w.message)+'</li>').join("");
-  const cards=(result.results||[]).map((r,i)=>'<article class="tarifa-card"><div><strong>'+esc(r.tarifa.comercializador||"Comercializador")+' — '+esc(r.tarifa.plano||"Tarifa")+'</strong><p>Período: '+r.dias+' dias</p><p>Energia: '+money(r.custos.energia)+'</p><p>Termo fixo: '+money(r.custos.termoFixo)+'</p><p><b>Custo no período: '+money(r.custos.total)+'</b></p><p>Custo atual calculado com os preços confirmados da fatura: '+money(r.custoAtual.total)+'</p><p><b>Diferença: '+money(r.diferenca)+(r.diferenca>0?" de poupança potencial":r.diferenca<0?" mais caro":" — sem diferença")+'</b></p><small>Preços-base do catálogo, sem descontos condicionais. Fonte documental: '+esc(r.tarifa.fonteDocumental||"registo do catálogo")+'</small><button type="button" class="btn-primary wa-select-offer" data-offer-index="'+i+'" style="margin-top:10px">Escolher esta oferta</button></div></article>').join("");
+  const cards=(result.results||[]).map((r,i)=>'<article class="tarifa-card"><div><strong>'+esc(r.tarifa.comercializador||"Comercializador")+' — '+esc(r.tarifa.plano||"Tarifa")+'</strong><p>Período: '+r.dias+' dias</p><p>Energia: '+money(r.custos.energia)+'</p><p>Termo fixo: '+money(r.custos.termoFixo)+'</p><p><b>Custo no período: '+money(r.custos.total)+'</b></p>'+(r.custoAtual?'<p>Custo atual calculado com os preços confirmados da fatura: '+money(r.custoAtual.total)+'</p><p><b>Diferença: '+money(r.diferenca)+(r.diferenca>0?" de poupança potencial":r.diferenca<0?" mais caro":" — sem diferença")+'</b></p>':'<p><b>Poupança não calculada:</b> faltam preços atuais confirmados na fatura.</p>')+'<small>Preços-base do catálogo, sem descontos condicionais. Fonte documental: '+esc(r.tarifa.fonteDocumental||"registo do catálogo")+'</small><button type="button" class="btn-primary wa-select-offer" data-offer-index="'+i+'" style="margin-top:10px">Escolher esta oferta</button></div></article>').join("");
   out.innerHTML='<h3>Comparação com tarifas do catálogo</h3>'+ (cards||'<p><b>Não existe uma tarifa real compatível e completa para os dados confirmados.</b></p>')+
    (warnings?'<h4 style="margin-top:14px">Avisos da comparação</h4><ul>'+warnings+'</ul>':'')+
    '<p style="font-size:12px;margin-top:12px">Ofertas ativas e dentro da validade documental: '+counts.active+' · Com ficha completa: '+counts.complete+'. Não foram aplicados descontos condicionais nem estimados preços em falta.</p>';
@@ -1777,10 +1777,14 @@ $("gas-compare").addEventListener("click",async()=>{
    const complete=active.filter(o=>o.comercializador&&o.plano&&o.fonte_documental&&o.iva_incluido!==null&&o.iva_incluido!==undefined&&
     (o.energia==="gas"?(num(o.escalao_gas)!=null&&(num(o.preco_gas_kwh)!=null||num(o.preco_gas_kwh_com_iva)!=null)&&(num(o.termo_fixo_gas_dia)!=null||num(o.termo_fixo_gas_dia_com_iva)!=null||num(o.termo_fixo_dia)!=null)):
     (o.ciclo&&num(o.termo_fixo_dia)!=null&&(o.ciclo==="simples"?num(o.preco_simples)!=null:o.ciclo==="bi-horario"?num(o.preco_fora_vazio)!=null&&num(o.preco_vazio)!=null:o.ciclo==="tri-horario"?num(o.preco_ponta)!=null&&num(o.preco_cheias)!=null&&num(o.preco_vazio)!=null:false))));
-   const tariffs=complete.map(mapOffer);
+   const gasMentioned=Boolean(raw.gas||raw.gasM3||raw.gasPcs||raw.gasEscalao);
+   const gasIncomplete=gasMentioned&&!exposed.snapshot.gas;
+   const eligible=gasIncomplete?complete.filter(o=>o.energia==="eletricidade"):complete;
+   const tariffs=eligible.map(mapOffer);
    const result=engine.compareConfirmedInvoice(exposed.snapshot,tariffs);
+   if(gasIncomplete)result.warnings.unshift({code:"GAS_DATA_INCOMPLETE",message:"Gás não comparado: consumo em kWh não identificado. Não convertemos m³ nem estimamos PCS; a comparação apresentada considera apenas a eletricidade."});
    window.wivoltaLastComparisonResult=result;
-   render(result,{active:active.length,complete:complete.length});
+   render(result,{active:active.length,complete:eligible.length});
   }catch(error){out.textContent="Não foi possível consultar o catálogo de tarifas: "+(error.message||"erro desconhecido")+". Não calculámos poupanças.";}
  },true);
 })();
