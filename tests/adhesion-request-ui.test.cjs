@@ -14,6 +14,17 @@ test("Passo 3B: interface de adesão está ligada à validação do Passo 3A",()
  assert.match(browser,/function buildAdhesionRequest/);
  assert.match(browser,/estado:"Rascunho"/);
 });
+test("Passo 3B: apresenta os dados herdados do retrato confirmado e da oferta real",()=>{
+ assert.ok(html.includes('id="wivolta-adhesion-contract-summary"'));
+ assert.match(html,/selectedOffer=result\.results\[index\]\.tarifa/);
+ assert.match(html,/fornecedor:raw\.fornecedor/);
+ assert.match(html,/Potência contratada/);
+ assert.match(html,/Ciclo horário/);
+ assert.match(html,/Escalão de gás/);
+ assert.match(html,/value\("ocr-cpe"\)/);
+ assert.match(html,/value\("ocr-cui"\)/);
+ assert.match(html,/renderContractSummary\(\)/);
+});
 test("Passo 3B: moradas separadas e opção de reutilizar morada",()=>{
  for(const id of ["wa-supply-address","wa-billing-address","wa-same-address"])assert.ok(html.includes('id="'+id+'"'));
  assert.match(html,/if\(same\)\{billing\.value=value\("wa-supply-address"\);billing\.readOnly=true;\}/);
