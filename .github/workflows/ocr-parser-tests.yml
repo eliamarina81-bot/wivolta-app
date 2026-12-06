@@ -30,5 +30,7 @@ jobs:
         run: node --test tests/real-tariff-comparison.test.cjs
       - name: Testes de integração da interface de comparação (Passo 2B)
         run: node --test tests/real-tariff-comparison-ui.test.cjs
+      - name: Testes unitários da lógica de adesão (Passo 3A)
+        run: node --test tests/adhesion-request.test.cjs
       - name: Validar estrutura HTML, IDs, sintaxe JavaScript e seleção de fatura
         run: node tests/validate-index-structure.cjs
