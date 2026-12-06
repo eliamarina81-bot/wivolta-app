@@ -150,4 +150,21 @@ assert.equal(elements.get("ocr-titular").value, "", "new invoice session clears 
 assert.equal(elements.get("ocr-morada").value, "", "new invoice session clears previous address");
 assert.equal(elements.get("ocr-texto").value, "", "new invoice session clears previous recognized text");
 
+const goldenergySimple = parse([
+  "Goldenergy",
+  "Eletricidade — Tarifa Simples",
+  "Potência contratada 3,45 kVA",
+  "Energia ativa consumida (kWh)",
+  "Energia ativa 300 kWh",
+  "Acesso às redes — Energia ativa 300 kWh",
+  "Impostos e taxas — IVA 23% 69,00 €",
+  "Leitura anterior 12000 kWh",
+  "Leitura atual 12300 kWh",
+  "Total da fatura 56,78 €"
+].join("\\n"));
+assert.equal(goldenergySimple.fornecedor, "Goldenergy");
+assert.equal(goldenergySimple.potencia, "3.45");
+assert.equal(goldenergySimple.tarifa, "simples");
+assert.equal(goldenergySimple.simples, "300", "Goldenergy simple electricity extracts the commercial energy quantity once, excluding network, tax and historical meter rows");
+
 console.log("OCR parser tests: PASS (45+ checks)");
