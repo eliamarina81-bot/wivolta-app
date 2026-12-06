@@ -1767,7 +1767,7 @@ $("gas-compare").addEventListener("click",async()=>{
   out.textContent="A consultar apenas tarifas ativas, válidas e documentadas…";
   try{
    const client=window.supabase.createClient("https://awhfvgzajfkxwtridqft.supabase.co","sb_publishable_lgP_OLkaHrXtc1NKJmMUww_KMH0UETf");
-   const fields="id,comercializador,plano,ciclo,potencia_min_kva,potencia_max_kva,preco_simples,preco_fora_vazio,preco_vazio,preco_cheias,preco_ponta,termo_fixo_dia,energia,escalao_gas,preco_gas_kwh,preco_gas_kwh_com_iva,termo_fixo_gas_dia,termo_fixo_gas_dia_com_iva,iva_incluido,validade_inicio,validade_fim,fonte_documental,estado,segmento";
+   const fields="id,comercializador,plano,ciclo,potencia_min_kva,potencia_max_kva,preco_simples,preco_fora_vazio,preco_vazio,preco_cheias,preco_ponta,termo_fixo_dia,energia,escalao_gas,preco_gas_kwh,preco_gas_kwh_com_iva,termo_fixo_gas_dia_com_iva,iva_incluido,validade_inicio,validade_fim,fonte_documental,estado,segmento";
    const {data,error}=await client.from("ofertas_energia").select(fields).in("energia",["eletricidade","gas","dual"]).eq("segmento","residencial").eq("estado","ativo");
    if(error)throw error;
    const today=new Date().toISOString().slice(0,10),all=data||[];
