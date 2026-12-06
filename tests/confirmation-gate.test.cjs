@@ -8,6 +8,8 @@ const html = fs.readFileSync("index.html", "utf8");
 const start = html.indexOf("function createWivoltaConfirmationGate(");
 const end = html.indexOf("\nlet wivoltaConfirmationGate=null;", start);
 assert.ok(start >= 0 && end > start, "confirmation gate must exist in index.html");
+assert.doesNotMatch(html.slice(start,end), /confirmedSnapshot|serializedSnapshot/, "confirmation state must not depend on comparing serialized field values");
+assert.match(html, /field\.addEventListener\("input",event=>\{if\(event\.isTrusted\)/, "only trusted human input events invalidate the confirmation");
 const source = html.slice(start, end);
 
 function setup() {

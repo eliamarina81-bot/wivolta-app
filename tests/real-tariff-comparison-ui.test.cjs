@@ -27,9 +27,9 @@ test("Passo 2B consulta o catálogo sem a coluna opcional inexistente termo_fixo
  assert.ok(match,"consulta principal do catálogo deve usar a lista explícita de colunas");
  const selected=match[1].split(",");
  assert.ok(selected.includes("termo_fixo_dia"),"termo fixo diário comum");
- assert.ok(selected.includes("termo_fixo_gas_dia_com_iva"),"termo fixo de gás com IVA, se disponível no esquema");
- assert.ok(!selected.includes("termo_fixo_gas_dia"),"não pedir coluna de gás que não existe");
- assert.ok(html.includes("num(row.termo_fixo_gas_dia_com_iva??row.termo_fixo_dia)"),"leitura de gás deve usar coluna com IVA ou termo fixo comum");
+ assert.ok(!selected.includes("termo_fixo_gas_dia"),"não pedir coluna de gás opcional/inexistente");
+ assert.ok(!selected.includes("termo_fixo_gas_dia_com_iva"),"não depender de coluna específica de gás");
+ assert.ok(html.includes("const gasFixed=num(row.termo_fixo_dia)"),"gás usa o termo fixo diário comum confirmado");
 });
 
 test("Passo 2B não altera campos OCR anualizados depois da confirmação",()=>{
@@ -49,4 +49,19 @@ test("Passo 2B isola gás incompleto e apresenta aviso sem conversão automátic
 test("Ofertas sem preços atuais confirmados não mostram poupança fictícia",()=>{
  assert.match(html,/r\.custoAtual\?'<p>Custo atual calculado/);
  assert.match(html,/Poupança não calculada:/);
+});
+
+test("comparador autónomo de gás consulta apenas o termo fixo diário comum",()=>{
+ const query=html.match(/S\.from\("ofertas_energia"\)\.select\("([^"]+)"\)\.in\("energia",\["gas","dual"\]\)/);
+ assert.ok(query,"consulta do comparador autónomo de gás encontrada");
+ const fields=query[1].split(",");
+ assert.ok(fields.includes("termo_fixo_dia"));
+ assert.ok(!fields.some(field=>field.startsWith("termo_fixo_gas_dia")));
+ assert.match(html,/Number\(o\.termo_fixo_dia\)/);
+});
+test("tema claro verde e estrutura de adesão são preservados",()=>{
+ assert.match(html,/id="wivolta-esmeralda-refresh"/);
+ assert.match(html,/--teal:#0F766E/);
+ assert.match(html,/id="wivolta-adhesion-ui"/);
+ assert.match(html,/id="wivolta-adhesion-form"/);
 });

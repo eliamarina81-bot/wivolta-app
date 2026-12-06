@@ -31,3 +31,31 @@ test("Endesa dual com gás não identificado: compara apenas eletricidade sem in
  assert.equal(result.results[0].diferenca,null);
  assert.ok(result.warnings.some(w=>/preços atuais confirmados/.test(w.message)));
 });
+
+
+test("consumo anual confirmado permite comparar sem datas do período",()=>{
+ const raw={potencia:"6.9",tarifa:"Simples",anualSimples:"3000",gasM3:"18",gasPcs:"11.11",gasEscalao:"1",ivaIncluido:"Não",precoSimples:"0.2",termoEletricidade:"0.3"};
+ const exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
+ assert.equal(exposed.status,"confirmed");
+ assert.equal(exposed.snapshot.periodo.dias,365);
+ assert.equal(exposed.snapshot.eletricidade.simplesKwh,3000);
+ assert.equal(exposed.snapshot.gas,null,"gás sem kWh explícito não bloqueia eletricidade");
+ const offer={tipo:"electricidade",plano:"Oferta anual",ivaIncluido:false,eletricidade:{ciclo:"simples",potenciaKva:6.9,precoSimples:0.1,termoFixoDia:0.25}};
+ const result=engine.compareConfirmedInvoice(exposed.snapshot,[offer]);
+ assert.equal(result.status,"compared");
+ assert.equal(result.days,365);
+ assert.equal(result.results[0].custos.termoFixo,91.25);
+ assert.equal(result.results[0].custos.energia,300);
+});
+test("gás com consumo anual confirmado permite comparação sem datas e sem potência elétrica",()=>{
+ const raw={tarifa:"Simples",anualGas:"1200",gasEscalao:"1",ivaIncluido:"Não",precoGas:"0.1",termoGas:"0.2"};
+ const exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
+ assert.equal(exposed.snapshot.eletricidade,null);
+ assert.equal(exposed.snapshot.gas.consumoKwh,1200);
+ assert.equal(exposed.snapshot.periodo.dias,365);
+ const offer={tipo:"gas",plano:"Gás anual",ivaIncluido:false,gas:{escalao:1,precoKwh:0.08,termoFixoDia:0.15}};
+ const result=engine.compareConfirmedInvoice(exposed.snapshot,[offer]);
+ assert.equal(result.status,"compared");
+ assert.equal(result.results[0].custos.energia,96);
+ assert.equal(result.results[0].custos.termoFixo,54.75);
+});
