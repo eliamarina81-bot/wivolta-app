@@ -9,8 +9,8 @@ const end = html.indexOf("\nfunction getWivoltaLocalSummary", start);
 assert.notEqual(end, -1, "availability function must have a clear boundary");
 const fn = html.slice(start, end);
 
-assert.match(fn, /response\.ok\s*&&\s*data\.enabled\s*!==\s*true/, "AI must remain blocked unless health endpoint confirms enabled");
-assert.match(fn, /button\.style\.display\s*=\s*"block"\s*;\s*button\.disabled\s*=\s*false/, "enabled AI action must be made visible and enabled");
+assert.match(fn, /!response\.ok\s*\|\|\s*data\.enabled\s*!==\s*true/, "AI must remain blocked unless health endpoint confirms enabled");
+assert.match(fn, /button\.disabled\s*=\s*!\$\("ocr-openai-consent"\)\?\.checked/, "AI action must remain disabled until explicit consent is checked");
 assert.match(fn, /button\.disabled\s*=\s*true/, "AI action must remain disabled when provider is unavailable");
 
 assert.match(html, /window\.wivoltaNeedsAiReview\s*=\s*shouldOfferSecondaryOpenRouterReading\(localSummary\)/, "secondary AI must only be requested when the local summary is incomplete or ambiguous");
