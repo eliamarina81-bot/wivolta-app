@@ -1116,7 +1116,7 @@ async function processarFatura(event){
     }
     if(consumoDetetado(parseFaturaText(ocrText))>=parsedText&&ocrText.trim())text=ocrText;
    }
-   if(pdf.numPages>8)text+="\n[Nota: apenas as primeiras 8 páginas foram lidas.]";
+   if(pdf.numPages>5)text+="\n[Nota: apenas as primeiras 5 páginas foram lidas.]";
   }else if(window.Tesseract){
    window.wivoltaOcrImages=await prepararImagensFatura(file,null);
    status.textContent="OCR local a processar imagem…";
