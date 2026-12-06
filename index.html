@@ -1171,6 +1171,17 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
   periodoInicio:$("ocr-periodo-inicio")?.value||"",periodoFim:$("ocr-periodo-fim")?.value||"",totalFatura:$("ocr-total-fatura")?.value||"",precoSimples:$("ocr-preco-simples")?.value||"",precoFora:$("ocr-preco-fora")?.value||"",precoVazio:$("ocr-preco-vazio")?.value||"",precoCheias:$("ocr-preco-cheias")?.value||"",precoPonta:$("ocr-preco-ponta")?.value||"",precoGas:$("ocr-preco-gas")?.value||"",termoEletricidade:$("ocr-termo-eletricidade")?.value||"",termoGas:$("ocr-termo-gas")?.value||"",ivaIncluido:$("ocr-iva-incluido")?.value||"",fimDesconto:$("ocr-fim-desconto")?.value||"",fimFidelizacao:$("ocr-fim-fidelizacao")?.value||"",fidelizacaoCondicoes:$("ocr-fidelizacao-condicoes")?.value||"",anualSimples:$("ocr-anual-simples")?.value||"",anualFora:$("ocr-anual-fora")?.value||"",anualVazio:$("ocr-anual-vazio")?.value||"",anualCheias:$("ocr-anual-cheias")?.value||"",anualPonta:$("ocr-anual-ponta")?.value||"",anualGas:$("ocr-anual-gas")?.value||"",tarifaSocial:$("ocr-tarifa-social")?.value||"",
   fidelizacao:$("ocr-fidelizacao")?.value||""
  });
+ // Inputs numéricos podem ser reformatados pelo browser (ex.: 6.90 → 6.9).
+ // Compara o valor numérico, não a representação textual; não arredonda valores.
+ const numericFields=new Set(["potencia","simples","fora","vazio","cheias","ponta","gas","gasM3","gasPcs","gasEscalao","totalFatura","precoSimples","precoFora","precoVazio","precoCheias","precoPonta","precoGas","termoEletricidade","termoGas","anualSimples","anualFora","anualVazio","anualCheias","anualPonta","anualGas"]);
+ const snapshotForComparison=snapshot=>Object.fromEntries(Object.entries(snapshot).map(([key,value])=>{
+  if(!numericFields.has(key))return [key,String(value??"").trim()];
+  const raw=String(value??"").trim().replace(",",".");
+  if(raw==="")return [key,""];
+  const number=Number(raw);
+  return [key,Number.isFinite(number)?String(number):raw];
+ }));
+ const serializedSnapshot=()=>JSON.stringify(snapshotForComparison(readSnapshot()));
  const riskClear=()=>{const social=$('ocr-tarifa-social')?.value||'';const loyalty=$('ocr-fidelizacao')?.value||'';return social!=='sim'&&loyalty!=='sim';};
  const sync=()=>{
   const invoiceLoaded=window.wivoltaInvoiceFileLoaded===true;
@@ -1189,17 +1200,17 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
  };
  const confirmManually=()=>{
   if(!confirmCheckboxEl?.checked){invalidateOnDataChange("A confirmação manual não foi assinalada.");return false;}
-  confirmedSnapshot=JSON.stringify(readSnapshot());needsConfirmation=false;sync();return true;
+  confirmedSnapshot=serializedSnapshot();needsConfirmation=false;sync();return true;
  };
  const canProceedToCompare=()=>{
   if(needsConfirmation||!riskClear())return false;
-  if(confirmedSnapshot!==JSON.stringify(readSnapshot())){
+  if(confirmedSnapshot!==serializedSnapshot()){
    invalidateOnDataChange("Os valores mudaram após a confirmação.");return false;
   }
   return true;
  };
  resetForNewInvoice();
- return {resetForNewInvoice,invalidateOnDataChange,confirmManually,canProceedToCompare,isInvoiceConfirmed:()=>!needsConfirmation&&confirmedSnapshot===JSON.stringify(readSnapshot()),isComparisonAllowed:()=>!needsConfirmation&&riskClear(),getConfirmedSnapshot:()=>{if(needsConfirmation||confirmedSnapshot!==JSON.stringify(readSnapshot()))return null;return {...readSnapshot()};}};
+ return {resetForNewInvoice,invalidateOnDataChange,confirmManually,canProceedToCompare,isInvoiceConfirmed:()=>!needsConfirmation&&confirmedSnapshot===serializedSnapshot(),isComparisonAllowed:()=>!needsConfirmation&&riskClear(),getConfirmedSnapshot:()=>{if(needsConfirmation||confirmedSnapshot!==serializedSnapshot())return null;return {...readSnapshot()};}};
 }
 let wivoltaConfirmationGate=null;
 function usarDadosConfirmadosNoAutoSwitch(){
@@ -1221,8 +1232,8 @@ function setupWivoltaConfirmationGate(){
  });
  ["ocr-fornecedor","ocr-titular","ocr-morada","ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias","ocr-ponta","ocr-gas","ocr-gas-m3","ocr-gas-pcs","ocr-gas-escalao","ocr-periodo-inicio","ocr-periodo-fim","ocr-total-fatura","ocr-preco-simples","ocr-preco-fora","ocr-preco-vazio","ocr-preco-cheias","ocr-preco-ponta","ocr-preco-gas","ocr-termo-eletricidade","ocr-termo-gas","ocr-iva-incluido","ocr-fim-desconto","ocr-fim-fidelizacao","ocr-fidelizacao-condicoes","ocr-anual-simples","ocr-anual-fora","ocr-anual-vazio","ocr-anual-cheias","ocr-anual-ponta","ocr-anual-gas","ocr-tarifa-social","ocr-fidelizacao"].forEach(id=>{
   const field=$(id);if(!field)return;
-  field.addEventListener("input",()=>{wivoltaConfirmationGate.invalidateOnDataChange();syncBridgeButton();});
-  field.addEventListener("change",()=>{wivoltaConfirmationGate.invalidateOnDataChange();syncBridgeButton();});
+  field.addEventListener("input",event=>{if(event.isTrusted){wivoltaConfirmationGate.invalidateOnDataChange();syncBridgeButton();}});
+  field.addEventListener("change",event=>{if(event.isTrusted){wivoltaConfirmationGate.invalidateOnDataChange();syncBridgeButton();}});
  });syncBridgeButton();
 }
 function extrairTextoPdf(page){
