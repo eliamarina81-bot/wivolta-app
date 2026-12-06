@@ -20,3 +20,5 @@ test("bloqueia sem consentimento RGPD",()=>{const r=buildAdhesionRequest({invoic
 test("impede iniciar adesão sem oferta real selecionada",()=>{const r=buildAdhesionRequest({invoiceConfirmed:true,confirmedSnapshot:dual,holder:validHolder,consentRGPD:true});assert.equal(r.status,"blocked");assert.ok(r.errors.some(e=>e.includes("oferta real")));});
 test("IBAN português tem checksum mod-97",()=>{assert.equal(validPortugueseIban("PT50 0002 0123 1234 5678 9015 4"),true);assert.equal(validPortugueseIban("PT50 0002 0123 1234 5678 9015 5"),false);});
 test("consentimento é falso por defeito e não há submissão automática",()=>{const r=buildAdhesionRequest({invoiceConfirmed:true,confirmedSnapshot:dual,selectedOffer:dualOffer,holder:validHolder});assert.equal(r.status,"blocked");assert.equal(r.request,null);});
+
+test("bloqueia adesão quando falta o retrato confirmado da fatura",()=>{const r=buildAdhesionRequest({invoiceConfirmed:true,selectedOffer:dualOffer,holder:validHolder,consentRGPD:true});assert.equal(r.status,"blocked");assert.equal(r.request,null);assert.ok(r.errors.some(e=>e.includes("fatura confirmada manualmente")));});
