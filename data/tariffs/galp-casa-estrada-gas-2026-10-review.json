@@ -1,0 +1,211 @@
+{
+  "fornecedor": "Galp",
+  "plano": "Casa & Estrada",
+  "energia": "gas",
+  "segmento": "residencial",
+  "modalidade": "fixa",
+  "estado": "aguarda_validacao_tecnica",
+  "importavel": false,
+  "fonte_documental": "Tabela_Galp_Casa_Estrada.pdf",
+  "fonte_paginas": [
+    1,
+    6,
+    7
+  ],
+  "data_inicio_preco": "2026-10-01",
+  "validade_campanha_adesao_ate": "2026-12-31",
+  "duracao_desconto": "12 meses a partir da ativação do contrato",
+  "ambito": "Portugal Continental; clientes particulares para uso não profissional; gás natural até 10.000 m3/ano",
+  "iva_incluido": false,
+  "iva_acresce": true,
+  "inclui_tarifas_acesso_redes": true,
+  "ciclo": "nao_aplicavel",
+  "escalao_unidade": "m3/ano",
+  "conversao_m3_para_kwh_aplicada": false,
+  "motivo_nao_importavel": "O catálogo e a função de aprovação atuais guardam limites anuais em kWh, enquanto este documento define escalões em m3/ano. Não converter sem fator explícito aplicável ao contrato e sem confirmar o mapeamento do escalão.",
+  "escaloes": [
+    {
+      "escalao": 1,
+      "consumo_min_m3_ano": 0,
+      "consumo_max_m3_ano": 220,
+      "preco_base_eur_kwh_sem_iva": 0.1048,
+      "termo_fixo_base_eur_dia_sem_iva": 0.0917,
+      "precos_variavel_por_desconto": {
+        "0": 0.1048,
+        "2": 0.1027,
+        "4": 0.1006,
+        "6": 0.0985,
+        "8": 0.0964,
+        "10": 0.0943,
+        "12": 0.0922
+      },
+      "termo_fixo_por_desconto": {
+        "0": 0.0917,
+        "2": 0.0899,
+        "4": 0.088,
+        "6": 0.0862,
+        "8": 0.0844,
+        "10": 0.0825,
+        "12": 0.0807
+      }
+    },
+    {
+      "escalao": 2,
+      "consumo_min_m3_ano": 221,
+      "consumo_max_m3_ano": 500,
+      "preco_base_eur_kwh_sem_iva": 0.1037,
+      "termo_fixo_base_eur_dia_sem_iva": 0.1629,
+      "precos_variavel_por_desconto": {
+        "0": 0.1037,
+        "2": 0.1016,
+        "4": 0.0996,
+        "6": 0.0975,
+        "8": 0.0954,
+        "10": 0.0933,
+        "12": 0.0913
+      },
+      "termo_fixo_por_desconto": {
+        "0": 0.1629,
+        "2": 0.1596,
+        "4": 0.1564,
+        "6": 0.1531,
+        "8": 0.1499,
+        "10": 0.1466,
+        "12": 0.1434
+      }
+    },
+    {
+      "escalao": 3,
+      "consumo_min_m3_ano": 501,
+      "consumo_max_m3_ano": 1000,
+      "preco_base_eur_kwh_sem_iva": 0.1032,
+      "termo_fixo_base_eur_dia_sem_iva": 0.2338,
+      "precos_variavel_por_desconto": {
+        "0": 0.1032,
+        "2": 0.1011,
+        "4": 0.0991,
+        "6": 0.097,
+        "8": 0.0949,
+        "10": 0.0929,
+        "12": 0.0908
+      },
+      "termo_fixo_por_desconto": {
+        "0": 0.2338,
+        "2": 0.2291,
+        "4": 0.2244,
+        "6": 0.2198,
+        "8": 0.2151,
+        "10": 0.2104,
+        "12": 0.2057
+      }
+    },
+    {
+      "escalao": 4,
+      "consumo_min_m3_ano": 1001,
+      "consumo_max_m3_ano": 10000,
+      "preco_base_eur_kwh_sem_iva": 0.1029,
+      "termo_fixo_base_eur_dia_sem_iva": 0.375,
+      "precos_variavel_por_desconto": {
+        "0": 0.1029,
+        "2": 0.1008,
+        "4": 0.0988,
+        "6": 0.0967,
+        "8": 0.0947,
+        "10": 0.0926,
+        "12": 0.0906
+      },
+      "termo_fixo_por_desconto": {
+        "0": 0.375,
+        "2": 0.3675,
+        "4": 0.36,
+        "6": 0.3525,
+        "8": 0.345,
+        "10": 0.3375,
+        "12": 0.33
+      }
+    }
+  ],
+  "elegibilidade_descontos": {
+    "regra_geral": "Os descontos aplicam-se ao total da fatura (termo fixo e variável), excluindo taxa DGEG, contribuição audiovisual e imposto especial sobre o consumo de eletricidade.",
+    "uma_energia": [
+      {
+        "debito_direto": false,
+        "servicos_opcionais": 0,
+        "desconto_percentual": 4
+      },
+      {
+        "debito_direto": false,
+        "servicos_opcionais": 1,
+        "desconto_percentual": 6
+      },
+      {
+        "debito_direto": false,
+        "servicos_opcionais": 2,
+        "desconto_percentual": 8
+      },
+      {
+        "debito_direto": true,
+        "servicos_opcionais": 0,
+        "desconto_percentual": 6
+      },
+      {
+        "debito_direto": true,
+        "servicos_opcionais": 1,
+        "desconto_percentual": 8
+      },
+      {
+        "debito_direto": true,
+        "servicos_opcionais": 2,
+        "desconto_percentual": 10
+      }
+    ],
+    "duas_energias": [
+      {
+        "debito_direto": false,
+        "servicos_opcionais": 0,
+        "desconto_percentual": 6
+      },
+      {
+        "debito_direto": false,
+        "servicos_opcionais": 1,
+        "desconto_percentual": 8
+      },
+      {
+        "debito_direto": false,
+        "servicos_opcionais": 2,
+        "desconto_percentual": 10
+      },
+      {
+        "debito_direto": true,
+        "servicos_opcionais": 0,
+        "desconto_percentual": 8
+      },
+      {
+        "debito_direto": true,
+        "servicos_opcionais": 1,
+        "desconto_percentual": 10
+      },
+      {
+        "debito_direto": true,
+        "servicos_opcionais": 2,
+        "desconto_percentual": 12
+      }
+    ]
+  },
+  "servicos_opcionais": [
+    {
+      "nome": "360 Casa",
+      "preco_eur_mes": 4.9
+    },
+    {
+      "nome": "360 Casa Plus",
+      "preco_eur_mes": 6.9
+    },
+    {
+      "nome": "360 Saúde",
+      "preco_eur_mes": 6.9
+    }
+  ],
+  "fidelizacao": "Não identificada explicitamente no documento; confirmar condições contratuais antes de qualquer proposta.",
+  "notas": "Os preços da tabela incluem tarifas de acesso às redes aprovadas pela ERSE e acresce IVA à taxa legal. Os preços de gás podem ser revistos trimestralmente conforme as condições indicadas pelo comercializador. Não aplicar qualquer desconto sem confirmar elegibilidade e custo dos serviços opcionais."
+}
