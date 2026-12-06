@@ -67,10 +67,11 @@ test("uma alteração real de um valor após confirmação continua a bloquear a
 });
 
 test("Tarifa Social e fidelização identificadas não bloqueiam a comparação após confirmação",()=>{
-  const {values,gate,button}=setup();
-  assert.equal(gate.confirmManually(),true);
+  const {values,gate,button,checkbox}=setup();
   values["ocr-tarifa-social"]="sim";
   values["ocr-fidelizacao"]="sim";
+  checkbox.checked=true;
+  assert.equal(gate.confirmManually(),true);
   assert.equal(gate.canProceedToCompare(),true);
   assert.equal(gate.isComparisonAllowed(),true);
   assert.equal(button.disabled,false);
