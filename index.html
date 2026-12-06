@@ -834,8 +834,8 @@ function extractNaturalGasDetails(text){
   if(/\b(?:pcs|fator\s+de\s+convers[aã]o)\b/i.test(line)){
    const m=line.match(/([\d.,]+)\s*kwh\s*\/\s*m[³3]/i);if(m)pcs=number(m[1]);
   }
-  if(/\b(?:escal[aã]o\s+(?:tarif[aá]rio\s+)?(?:de\s+)?g[aá]s|g[aá]s\s+natural\s+escal[aã]o)\b/i.test(line)){
-   const m=line.match(/escal[aã]o\s*(?:tarif[aá]rio\s*)?(?:de\s+)?(?:g[aá]s\s*)?(\d+)/i)||line.match(/g[aá]s\s+natural\s+escal[aã]o\s*(\d+)/i);
+  if(/\bescal[aã]o\b/i.test(line)){
+   const m=line.match(/escal[aã]o(?:\s+tarif[aá]rio)?\s*:?\s*(?:escal[aã]o\s*)?(\d+)/i)||line.match(/g[aá]s\s+natural\s+escal[aã]o\s*(\d+)/i);
    if(m)escalo=Number(m[1]);
   }
   if(/\b(?:consumo\s+(?:de\s+)?g[aá]s|g[aá]s\s+natural|consumo\s+medido)\b/i.test(line)&&/\bkwh\b/i.test(line)&&!/(?:isp|imposto|taxa|iva|acesso)/i.test(line)){
