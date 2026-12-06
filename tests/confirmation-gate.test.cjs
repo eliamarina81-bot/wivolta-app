@@ -43,6 +43,7 @@ function setup() {
   const checkbox = { checked: true };
   const button = { disabled: true, setAttribute() {} };
   const gate = context.createWivoltaConfirmationGate({ confirmCheckboxEl: checkbox, compareButtonEl: button });
+  checkbox.checked = true; // utilizador assinala a confirmação depois de carregar a fatura
   return { values, listeners, gate, button, checkbox };
 }
 
