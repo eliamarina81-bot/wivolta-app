@@ -337,6 +337,56 @@ nav a,footer a,.badge{color:#0F766E!important}
 #wivolta-adhesion-ui .adhesion-muted{font-size:12px;color:#475854!important}
 @media(max-width:640px){body{background:#F6F8F7!important}.card{border-radius:18px!important}#wivolta-adhesion-ui{padding:15px}}
 </style>
+
+<style id="wivolta-mobile-contrast-polish">
+/* Ajuste exclusivamente visual: contraste, contornos e hierarquia no telemóvel */
+:root{
+ --ink:#172b3a!important;
+ --muted:#394f5e!important;
+ --paper:#f1f5f6!important;
+ --white:#ffffff!important;
+ --line:#aebfc8!important;
+ --purple:#087f78!important;
+ --purple-deep:#075e59!important;
+}
+body{background:#f1f5f6!important;color:#172b3a!important}
+p,small,summary,.subtitle,.muted,
+.card p,.tarifa-card p,.ocr-field label,
+#ocr-resultados p,#ocr-resultados small,
+#wivolta-invoice-summary small,
+#of-resultados small{color:#394f5e!important;opacity:1!important}
+label,h1,h2,h3,h4,strong,b,.brand-title{color:#172b3a!important}
+.card,.wivolta-steps>div,.tarifa-card,
+#wivolta-invoice-summary>div{
+ border:1.5px solid #aebfc8!important;
+ box-shadow:0 3px 12px rgba(23,43,58,.08)!important
+}
+.card-highlight,#fatura-card{border-color:#8fa8b4!important}
+.wivolta-hero{border:1.5px solid #087f78!important}
+.hero-cta,.btn-primary,.seg-btn.active,
+button[type=submit],#ocr-openai-button:not(:disabled){
+ background:#087f78!important;color:#fff!important;
+ border:2px solid #075e59!important;
+ box-shadow:0 3px 8px rgba(7,94,89,.22)!important;
+ font-weight:800!important
+}
+.hero-cta:hover,.btn-primary:hover,
+button[type=submit]:hover{background:#075e59!important}
+.badge{background:#d9efec!important;color:#075e59!important;border:1px solid #78aaa4!important}
+.upload-box{border:2px dashed #087f78!important;background:#fff!important}
+input,select,textarea{border:1.5px solid #8299a5!important;color:#172b3a!important}
+input::placeholder,textarea::placeholder{color:#526875!important;opacity:1!important}
+.status-banner{background:#e0f1ed!important;color:#075e59!important;border:1.5px solid #77aaa1!important}
+footer{color:#394f5e!important;border-top:1.5px solid #aebfc8!important}
+nav a,footer a{color:#075e59!important}
+@media(max-width:640px){
+ .card{border-radius:18px!important}
+ .card p,.tarifa-card p,.ocr-field label,
+ #ocr-resultados p,#ocr-resultados small,
+ #wivolta-invoice-summary small{font-size:14px!important;line-height:1.55!important}
+ .hero-trust,.hero-trust span{color:#263d4a!important;opacity:1!important}
+}
+</style>
 </head>
 <body>
     <header>
