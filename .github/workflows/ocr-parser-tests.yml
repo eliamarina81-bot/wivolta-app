@@ -28,5 +28,7 @@ jobs:
         run: node --test tests/invoice-reader.test.cjs tests/invoice-ai.test.cjs tests/invoice-ai-ui.test.js tests/comparison-engine.test.cjs tests/supabase-offer-adapter.test.cjs tests/import-tariffs.test.cjs tests/send-email.test.cjs
       - name: Testes do novo motor de tarifas reais (Passo 2A)
         run: node --test tests/real-tariff-comparison.test.cjs
+      - name: Testes de integração da interface de comparação (Passo 2B)
+        run: node --test tests/real-tariff-comparison-ui.test.cjs
       - name: Validar estrutura HTML, IDs, sintaxe JavaScript e seleção de fatura
         run: node tests/validate-index-structure.cjs
