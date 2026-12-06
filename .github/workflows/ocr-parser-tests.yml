@@ -34,5 +34,7 @@ jobs:
         run: node --test tests/adhesion-request.test.cjs
       - name: Testes da interface de adesão (Passo 3B)
         run: node --test tests/adhesion-request-ui.test.cjs
+      - name: Teste de regressão da confirmação manual
+        run: node --test tests/confirmation-gate.test.cjs
       - name: Validar estrutura HTML, IDs, sintaxe JavaScript e seleção de fatura
         run: node tests/validate-index-structure.cjs
