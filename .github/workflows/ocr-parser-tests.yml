@@ -22,6 +22,8 @@ jobs:
           node-version: 22
       - name: Teste de regressão do parser OCR (26 verificações)
         run: node tests/ocr-parser.test.js
+      - name: Teste Goldenergy — eletricidade e gás natural
+        run: node tests/goldenergy-gas-parser.test.cjs
       - name: Testes automáticos do leitor, IA e comparador
         run: node --test tests/invoice-reader.test.cjs tests/invoice-ai.test.cjs tests/invoice-ai-ui.test.js tests/comparison-engine.test.cjs tests/supabase-offer-adapter.test.cjs tests/import-tariffs.test.cjs tests/send-email.test.cjs
       - name: Validar estrutura HTML, IDs, sintaxe JavaScript e seleção de fatura
