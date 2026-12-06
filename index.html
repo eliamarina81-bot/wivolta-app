@@ -821,7 +821,7 @@ function extractNaturalGasDetails(text){
  const source=String(text||"").replace(/\u00a0/g," ");
  const lines=source.split(/\r?\n/);
  const number=(raw)=>{if(raw==null)return null;const v=String(raw).replace(/[ .](?=\d{3}(?:\D|$))/g,"").replace(",",".");const n=Number(v);return Number.isFinite(n)?n:null;};
- let gasM3=null,pcs=null,gasKwh=null,escalo=null;
+ let gasM3=null,pcs=null,gasKwh=null,escalo=null;const gasKwhRows=[];
  for(const line of lines){
   if(/\b(?:contador|leitura)\b/i.test(line)&&/m[³3]/i.test(line)){
    const m=line.match(/(?:=|consumo(?:\s+medido)?\s*[:=]?)\s*([\d.,]+)\s*m[³3]/i);
@@ -842,7 +842,7 @@ function extractNaturalGasDetails(text){
    const m=line.match(/([\d.]+(?:,[\d]+)?)\s*kwh\b/i);if(m)gasKwh=number(m[1]);
   }
  }
- if(gasKwh===null&&gasM3!==null&&pcs!==null)gasKwh=Number((gasM3*pcs).toFixed(2));
+ const measured=gasKwhRows.filter(x=>x.kind==="medido"),estimated=gasKwhRows.filter(x=>x.kind==="estimado");\n if(measured.length&&estimated.length)gasKwh=Number([...measured,...estimated].reduce((sum,x)=>sum+(x.value||0),0).toFixed(2));\n else if(gasKwhRows.length===1)gasKwh=gasKwhRows[0].value;\n if(gasKwh===null&&gasM3!==null&&pcs!==null)gasKwh=Number((gasM3*pcs).toFixed(2));
  return {gas_m3:gasM3,gas_pcs_kwh_m3:pcs,gas_kwh:gasKwh,gas_escalao:escalo};
 }
 function extractElectricityMeterDeltas(text){
