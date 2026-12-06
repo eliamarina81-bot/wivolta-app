@@ -1048,7 +1048,7 @@ function usarDadosConfirmadosNoAutoSwitch(){
 function setupWivoltaConfirmationGate(){
  const checkbox=$("ocr-confirmar"),button=$("of-comparar"),status=$("ocr-validacao");
  if(!checkbox||!button)return;
- wivoltaConfirmationGate=createWivoltaConfirmationGate({confirmCheckboxEl:checkbox,compareButtonEl:button,statusEl:status});
+ wivoltaConfirmationGate=createWivoltaConfirmationGate({confirmCheckboxEl:checkbox,compareButtonEl:button,statusEl:status});window.wivoltaConfirmationGate=wivoltaConfirmationGate;
  const bridgeButton=$("ocr-usar-autoswitch");const syncBridgeButton=()=>{if(bridgeButton){bridgeButton.disabled=!wivoltaConfirmationGate.isInvoiceConfirmed();bridgeButton.style.opacity=bridgeButton.disabled?".65":"1";}};
  checkbox.addEventListener("change",()=>{
   if(checkbox.checked)wivoltaConfirmationGate.confirmManually();else wivoltaConfirmationGate.invalidateOnDataChange("Confirmação retirada.");syncBridgeButton();
@@ -1546,7 +1546,7 @@ $("gas-compare").addEventListener("click",async()=>{
 })();
 </script>
 
-<script src="/lib/real-tariff-comparison.cjs"></script>
+<script src="/lib/real-tariff-comparison.js"></script>
 <script>
 (()=>{
  "use strict";
