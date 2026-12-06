@@ -549,7 +549,7 @@ function parseSimpleConsumptionRows(text){
  const lines=String(text||"").split(/\r?\n/).map(line=>line.replace(/\u00a0/g," ").replace(/[ \t]+/g," ").trim()).filter(Boolean);
  const seen=new Set();let total=0,count=0;
  const parse=value=>Number(String(value||"").replace(/\.(?=\d{3}(?:[,\.]|$))/g,"").replace(",","."));
- const forbidden=/(?:acesso\s+as?\s+redes|redes\s+de\s+acesso|impostos?|taxas?|iva|ispe|leitura\s+(?:anterior|atual|inicial|final)|contador|potencia|termo\s+de\s+energia\s+reativa)/i;
+ const forbidden=/(?:acesso\s+as?\s+redes|redes\s+de\s+acesso|impostos?|taxas?|\\biva\\b|ispe|leitura\s+(?:anterior|atual|inicial|final)|contador|potencia|termo\s+de\s+energia\s+reativa)/i;
  const isEnergyLabel=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade)|energia\s+simples|consumo\s+simples|consumo\s+normal)/i;
  const add=(key,raw)=>{const value=parse(raw);if(!Number.isFinite(value)||value<=0||seen.has(key))return;seen.add(key);total+=value;count++;};
  for(let i=0;i<lines.length;i++){
@@ -564,7 +564,7 @@ function parseSimpleConsumptionRows(text){
   const candidates=[line,lines[i+1]||"",lines[i+2]||""];
   for(let j=0;j<candidates.length;j++){
    const candidate=candidates[j];
-   if(j>0&&/(?:imposto|taxa|iva|ispe|rede|leitura|contador)/i.test(candidate))break;
+   if(j>0&&/(?:imposto|taxa|\\biva\\b|ispe|rede|leitura|contador)/i.test(candidate))break;
    const values=[...candidate.matchAll(/([\d]{1,3}(?:[ .]\d{3})*(?:[,.]\d+)?)\s*k\s*w\s*h\b/gi)];
    if(values.length===1){add("simple:"+line+"|"+candidate,values[0][1]);break;}
    if(values.length>1)break;
@@ -635,7 +635,7 @@ function parsePtNumber(raw){
 function classifySection(lineText,currentSection="desconhecida"){
  const text=normalizeOcrLine(String(lineText||""));
  if(/acesso as redes|tarifas? de acesso|uso da rede/.test(text))return "acesso_redes";
- if(/impostos?|taxas?|iva|audiovisual|cav|iec/.test(text)&&!/kwh/.test(text))return "impostos_taxas";
+ if(/impostos?|taxas?|\\biva\\b|audiovisual|cav|iec/.test(text)&&!/kwh/.test(text))return "impostos_taxas";
  if(/leituras?|contador|contagem|leitura anterior|leitura atual/.test(text))return "leituras";
  if(/comercializacao|energia ativa|fornecimento|consumos?/.test(text))return "comercializacao";
  if(/resumo|sintese|quadro resumo|dados do consumo/.test(text))return "resumo";
@@ -695,7 +695,7 @@ function extractStructuredConsumptions(input){
   else if(/(?:energia|consumo)/.test(rawNorm)&&/\bkwh\b/i.test(line)){pendingLabel="";}
   const norm=normalizeOcrLine(analysisLine);
   const explicitSimpleConsumption=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade)|energia\s+simples|consumo\s+simples)/i.test(rawNorm);
-  const forbiddenLine=/(?:leitura\s+(?:anterior|atual|inicial|final)|contador|rede\s+de\s+transporte|acesso\s+as?\s+redes|imposto|taxa|iva|ispe|contribuicao)/i.test(rawNorm);
+  const forbiddenLine=/(?:leitura\s+(?:anterior|atual|inicial|final)|contador|rede\s+de\s+transporte|acesso\s+as?\s+redes|imposto|taxa|\\biva\\b|ispe|contribuicao)/i.test(rawNorm);
   if(section==="acesso_redes"||section==="impostos_taxas"||(section==="leituras"&&(!explicitSimpleConsumption||forbiddenLine)))continue;
   if(/leitura anterior|leitura atual|contador|total a pagar|potencia contratada|\beur\b|\bkva\b/.test(norm))continue;
   const valueLine=analysisLine.replace(/\b\d+(?:[,.]\d+)?\s*(?:€|eur)\s*\/\s*kwh\b/gi," ").replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g," ").replace(/\b\d{1,2}\s+(?:jan(?:eiro)?|fev(?:ereiro)?|mar(?:ço|co)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)\s+\d{2,4}\b/gi," ");
@@ -902,7 +902,7 @@ function extractNaturalGasDetails(text){
    const m=line.match(/escal[aã]o(?:\s+tarif[aá]rio)?\s*:?\s*(?:escal[aã]o\s*)?(\d+)/i)||line.match(/g[aá]s\s+natural\s+escal[aã]o\s*(\d+)/i);
    if(m)escalo=Number(m[1]);
   }
-  if(/\b(?:consumo\s+(?:de\s+)?g[aá]s|g[aá]s\s+natural|consumo\s+medido)\b/i.test(line)&&/\bkwh\b/i.test(line)&&!/(?:isp|imposto|taxa|iva|acesso)/i.test(line)){
+  if(/\b(?:consumo\s+(?:de\s+)?g[aá]s|g[aá]s\s+natural|consumo\s+medido)\b/i.test(line)&&/\bkwh\b/i.test(line)&&!/(?:isp|imposto|taxa|\\biva\\b|acesso)/i.test(line)){
    const m=line.match(/([\d.]+(?:,[\d]+)?)\s*kwh\b/i);if(m)gasKwhRows.push({value:number(m[1]),kind:/estimad[oa]/i.test(line)?"estimado":/medid[oa]/i.test(line)?"medido":"unico"});
   }
  }
