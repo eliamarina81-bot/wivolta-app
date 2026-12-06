@@ -234,3 +234,44 @@ test("POST revokes an accepted submission without requiring the AI provider key"
     assert.ok(JSON.parse(request.options.body).revogado_em);
   } finally { global.fetch = originalFetch; restore(); }
 });
+
+
+test("POST returns structured discounts and multiple VAT rates without treating them as consumption", async () => {
+  const restore = withKey();
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
+    return { ok: true, status: 200, text: async () => JSON.stringify({ model: "test-model", choices: [{ message: { content: JSON.stringify({
+      fornecedor: "Endesa", potencia: "6,90", tarifa: "bi-horário", fora: "320", vazio: "180",
+      gas: "", gas_escalao: "", total_fatura: "149,32", confianca: "alta",
+      descontos: [{ descricao: "Campanha Happy", valor_eur: "-12,50", base_iva: "23%", certeza: "alta" }],
+      iva_detalhe: [{ taxa_percentagem: "23", base_tributavel_eur: "90,00", valor_iva_eur: "20,70" }, { taxa_percentagem: "6", base_tributavel_eur: "10,00", valor_iva_eur: "0,60" }]
+    }) } }] }) };
+  };
+  try {
+    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Endesa Happy Luz bi-horária 6,90 kVA fora de vazio 320 kWh vazio 180 kWh total 149,32 euros" } });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.payload.extracted.descontos, [{ descricao: "Campanha Happy", valor_eur: "-12,50", base_iva: "23%", certeza: "alta" }]);
+    assert.equal(res.payload.extracted.iva_detalhe.length, 2);
+    assert.equal(res.payload.extracted.iva_detalhe[1].taxa_percentagem, "6");
+    assert.equal(res.payload.extracted.fora, "320");
+    assert.equal(res.payload.extracted.vazio, "180");
+  } finally { global.fetch = originalFetch; restore(); }
+});
+
+test("low-confidence AI extraction cannot populate operational consumption or total fields", async () => {
+  const restore = withKey();
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
+    return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: JSON.stringify({
+      fornecedor: "Endesa", potencia: "6,90", tarifa: "bi-horário", fora: "320", vazio: "180", total_fatura: "149,32", confianca: "baixa"
+    }) } }] }) };
+  };
+  try {
+    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Endesa fatura" } });
+    assert.equal(res.statusCode, 200);
+    for (const key of ["potencia", "tarifa", "fora", "vazio", "total_fatura"]) assert.equal(res.payload.extracted[key], "");
+    assert.equal(res.payload.extracted.fornecedor, "Endesa");
+  } finally { global.fetch = originalFetch; restore(); }
+});
