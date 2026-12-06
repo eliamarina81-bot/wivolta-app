@@ -16,3 +16,17 @@ test("ausência de tarifa real compatível devolve aviso",()=>{const r=engine.co
 test("dados da fatura e tarifas incompletos não geram estimativas",()=>{const bad={...invoice,eletricidade:{...invoice.eletricidade,potenciaKva:null}};assert.equal(engine.compareConfirmedInvoice(bad,[good]).status,"insufficient_data");const incomplete={...good,gas:{...good.gas,precoKwh:null}};const r=engine.compareConfirmedInvoice(invoice,[incomplete]);assert.equal(r.results.length,0);assert.ok(r.warnings.length);});
 test("base de IVA diferente bloqueia comparação",()=>{const r=engine.compareConfirmedInvoice(invoice,[{...good,ivaIncluido:true}]);assert.equal(r.results.length,0);assert.ok(r.warnings.some(w=>/IVA/.test(w.message)));});
 test("retratro só é exposto após confirmação manual",()=>{assert.equal(engine.exposeConfirmedInvoiceSnapshot({},false).status,"unconfirmed");const x=engine.exposeConfirmedInvoiceSnapshot({periodoInicio:"2026-10-01",periodoFim:"2026-10-30",potencia:"6.9",tarifa:"Simples",simples:"300",ivaIncluido:"Não"},true);assert.equal(x.snapshot.periodo.dias,30);assert.equal(x.snapshot.eletricidade.potenciaKva,6.9);});
+\ntest("Endesa dual com gás não identificado: compara apenas eletricidade sem inventar consumo nem bloquear",()=>{
+ const raw={periodoInicio:"2026-11-01",periodoFim:"2026-11-30",ivaIncluido:"Não",potencia:"6.90",tarifa:"Simples",simples:"4323",gas:"",gasM3:"Não identificado",gasPcs:"Não identificado",gasEscalao:"3",precoSimples:"",termoEletricidade:""};
+ const exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
+ assert.equal(exposed.status,"confirmed");
+ assert.equal(exposed.snapshot.gas,null,"gás sem kWh explícito não entra no cálculo");
+ assert.equal(exposed.snapshot.tarifaAtual.tipo,"electricidade");
+ const electric={tipo:"electricidade",plano:"Oferta elétrica real",ivaIncluido:false,eletricidade:{ciclo:"simples",potenciaMinKva:6.9,potenciaMaxKva:6.9,precoSimples:0.12,termoFixoDia:0.25}};
+ const result=engine.compareConfirmedInvoice(exposed.snapshot,[electric]);
+ assert.equal(result.status,"compared");
+ assert.equal(result.results.length,1);
+ assert.equal(result.results[0].custoAtual,null);
+ assert.equal(result.results[0].diferenca,null);
+ assert.ok(result.warnings.some(w=>/preços atuais confirmados/.test(w.message)));
+});
