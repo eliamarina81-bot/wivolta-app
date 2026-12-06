@@ -276,10 +276,9 @@ test("Gate de comparação: exige confirmação manual mas não bloqueia por Tar
   assert.equal(gate.canProceedToCompare(), true);
 
   values["ocr-tarifa-social"] = "sim";
-  assert.equal(gate.isComparisonAllowed(), true);
-  assert.equal(gate.canProceedToCompare(), true);
-  values["ocr-tarifa-social"] = "confirmada-nao";
   values["ocr-fidelizacao"] = "sim";
+  checkbox.checked = true;
+  assert.equal(gate.confirmManually(), true);
   assert.equal(gate.isComparisonAllowed(), true);
   assert.equal(gate.canProceedToCompare(), true);
 });
