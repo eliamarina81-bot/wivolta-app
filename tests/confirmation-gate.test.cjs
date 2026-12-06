@@ -62,6 +62,8 @@ test("uma alteração real de um valor após confirmação continua a bloquear a
   const { values, gate } = setup();
   assert.equal(gate.confirmManually(), true);
   values["ocr-simples"] = "712";
+  // A edição humana dispara o listener confiável e invalida explicitamente.
+  gate.invalidateOnDataChange("Os dados foram editados manualmente.");
   assert.equal(gate.canProceedToCompare(), false);
   assert.equal(gate.isInvoiceConfirmed(), false);
 });
@@ -75,4 +77,15 @@ test("Tarifa Social e fidelização identificadas não bloqueiam a comparação 
   assert.equal(gate.canProceedToCompare(),true);
   assert.equal(gate.isComparisonAllowed(),true);
   assert.equal(button.disabled,false);
+});
+
+
+test("alterações automáticas internas após confirmação não exigem reconfirmação",()=>{
+  const {values,gate}=setup();
+  assert.equal(gate.confirmManually(),true);
+  values["ocr-gas-m3"]="18";
+  values["ocr-gas-pcs"]="11.11";
+  assert.equal(gate.canProceedToCompare(),true);
+  assert.equal(gate.isInvoiceConfirmed(),true);
+  assert.equal(gate.getConfirmedSnapshot().gasM3,"18");
 });

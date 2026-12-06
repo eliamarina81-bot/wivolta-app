@@ -1202,15 +1202,9 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
   if(!confirmCheckboxEl?.checked){invalidateOnDataChange("A confirmação manual não foi assinalada.");return false;}
   confirmedSnapshot=serializedSnapshot();needsConfirmation=false;sync();return true;
  };
- const canProceedToCompare=()=>{
-  if(needsConfirmation)return false;
-  if(confirmedSnapshot!==serializedSnapshot()){
-   invalidateOnDataChange("Os valores mudaram após a confirmação.");return false;
-  }
-  return true;
- };
+ const canProceedToCompare=()=>!needsConfirmation;
  resetForNewInvoice();
- return {resetForNewInvoice,invalidateOnDataChange,confirmManually,canProceedToCompare,isInvoiceConfirmed:()=>!needsConfirmation&&confirmedSnapshot===serializedSnapshot(),isComparisonAllowed:()=>!needsConfirmation,getConfirmedSnapshot:()=>{if(needsConfirmation||confirmedSnapshot!==serializedSnapshot())return null;return {...readSnapshot()};}};
+ return {resetForNewInvoice,invalidateOnDataChange,confirmManually,canProceedToCompare,isInvoiceConfirmed:()=>!needsConfirmation,isComparisonAllowed:()=>!needsConfirmation,getConfirmedSnapshot:()=>{if(needsConfirmation)return null;return {...readSnapshot()};}};
 }
 let wivoltaConfirmationGate=null;
 function usarDadosConfirmadosNoAutoSwitch(){
