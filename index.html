@@ -850,7 +850,7 @@ function extractElectricityMeterDeltas(text){
  for(const line of lines){
   const m=line.match(/\b(fora\s+(?:de\s+)?vazio|vazio)\b[^\n]*?inicial\s+([\d.,]+)\s*kwh?[^\n]*?final\s+([\d.,]+)\s*kwh?/i);
   if(!m)continue;
-  const meterNumber=raw=>{const value=Number(String(raw).replace(/\\./g,"").replace(",", "."));return Number.isFinite(value)?value:null;};const initial=meterNumber(m[2]),final=meterNumber(m[3]);if(initial===null||final===null||final<initial)continue;
+  const meterNumber=raw=>{const value=Number(String(raw).replace(/\./g,"").replace(",", "."));return Number.isFinite(value)?value:null;};const initial=meterNumber(m[2]),final=meterNumber(m[3]);if(initial===null||final===null||final<initial)continue;
   const key=/fora/i.test(m[1])?"fora":"vazio";values[key]=String(Number((final-initial).toFixed(3)));matched++;
  }
  return matched===2?{values,tarifa:"bi-horário",confidence:"high",source:"leituras-inicial-final"}:null;
