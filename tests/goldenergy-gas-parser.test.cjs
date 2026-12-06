@@ -74,4 +74,11 @@ assert.equal(d.total_eletricidade,79.67);
 assert.equal(d.subtotal_gas_sem_iva,39.40);
 assert.equal(d.total_gas,48.46);
 assert.match(html,/if\(window\.wivoltaInvoiceAIAvailable===true[\s\S]{0,250}analisarComIA\(\)/,"consentimento encaminha automaticamente para IA quando disponível");
+for(const id of ["ocr-gas-m3","ocr-gas-pcs","ocr-gas-escalao"])assert.match(html,new RegExp('id="'+id+'"'),"campo de confirmação "+id);
+for(const id of ["wivolta-summary-gas-m3","wivolta-summary-gas-pcs","wivolta-summary-gas-escalao"])assert.ok(html.includes('id="'+id+'"'),"resumo local "+id);
+assert.match(html,/gas_m3:"ocr-gas-m3"[\s\S]{0,100}gas_pcs_kwh_m3:"ocr-gas-pcs"[\s\S]{0,100}gas_escalao:"ocr-gas-escalao"/,"parser local preenche os três campos próprios");
+assert.match(html,/gasM3:\$\("ocr-gas-m3"\)[\s\S]{0,100}gasPcs:\$\("ocr-gas-pcs"\)[\s\S]{0,100}gasEscalao:\$\("ocr-gas-escalao"\)/,"retrato de confirmação inclui os três campos");
+assert.match(html,/gas_m3:get\("ocr-gas-m3"\)[\s\S]{0,100}gas_pcs_kwh_m3:get\("ocr-gas-pcs"\)[\s\S]{0,100}gas_escalao:get\("ocr-gas-escalao"\)/,"dados confirmados incluem m³ PCS e escalão");
+assert.match(html,/summaryText\("wivolta-summary-gas-m3"[\s\S]{0,400}summaryText\("wivolta-summary-gas-escalao"/,"resumo visual atualizado logo na leitura local");
+
 console.log("PASS — Goldenergy luz+gás; parser local e encaminhamento automático verificado.");
