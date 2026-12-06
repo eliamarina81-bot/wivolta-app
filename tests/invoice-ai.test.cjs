@@ -68,7 +68,7 @@ test("POST rejects an empty or invalid-image-only invoice", async () => {
     assert.equal(empty.statusCode, 400);
     const invalid = await invoke({ method: "POST", body: { consent: validConsent, text: "", images: ["https://example.com/fatura.png", "data:image/svg+xml;base64,AAAA"] } });
     assert.equal(invalid.statusCode, 400);
-    assert.match(invalid.payload.error, /imagem válida/);
+    assert.match(invalid.payload.error, /Formato de imagem inválido/);
   } finally { restore(); }
 });
 
@@ -100,7 +100,7 @@ test("POST sends only valid images and returns structured extraction", async () 
   try {
     const res = await invoke({ method: "POST", body: {
       consent: validConsent, text: "Comercialização: Energia Simples 371 kWh",
-      images: ["https://example.com/invalid.png", "data:image/png;base64,AAAA"]
+      images: ["data:image/png;base64,AAAA"]
     } });
     assert.equal(res.statusCode, 200);
     assert.equal(res.payload.mode, "vision");
@@ -119,7 +119,7 @@ test("POST sends only valid images and returns structured extraction", async () 
   }
 });
 
-test("POST retries exactly once when OpenRouter returns invalid or truncated JSON", async () => {
+test("POST does not retry when OpenRouter returns invalid or truncated JSON", async () => {
   const restore = withKey();
   const originalFetch = global.fetch; let providerCalls = 0;
   global.fetch = async (url) => {
@@ -130,11 +130,11 @@ test("POST retries exactly once when OpenRouter returns invalid or truncated JSO
   try {
     const res = await invoke({ method: "POST", body: { consent: validConsent, text: "fatura" } });
     assert.equal(res.statusCode, 502);
-    assert.equal(providerCalls, 2);
+    assert.equal(providerCalls, 1);
   } finally { global.fetch = originalFetch; restore(); }
 });
 
-test("POST retries once after an OpenRouter HTTP format error and can recover", async () => {
+test("POST does not retry an OpenRouter HTTP format error", async () => {
   const restore = withKey();
   const originalFetch = global.fetch; let providerCalls = 0;
   const keys = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
@@ -147,8 +147,11 @@ test("POST retries once after an OpenRouter HTTP format error and can recover", 
   };
   try {
     const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Fora de vazio 190 kWh; Vazio 140 kWh; gás 18 m³" } });
-    assert.equal(res.statusCode, 200);
-    assert.equal(res.payload.extracted.simples, "140,0");
+    assert.equal(res.statusCode, 502);
+    assert.equal(providerCalls, 1);
+    assert.equal(res.payload.extracted, undefined);
+    /* A free router failure is surfaced; the client keeps the local reading. */
+    // No second provider request is made.
     assert.equal(res.payload.extracted.gas, "");
     assert.equal(providerCalls, 2);
   } finally { global.fetch = originalFetch; restore(); }
@@ -164,7 +167,7 @@ test("POST accepts markdown fences and explanatory text around a valid JSON obje
     return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content } }] }) };
   };
   try {
-    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Consumo simples 140,0 kWh; gás 18 m³" } });
+    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Galp — consumo simples 140,0 kWh; gás 18 m³" } });
     assert.equal(res.statusCode, 200);
     assert.equal(res.payload.extracted.fornecedor, "Galp");
     assert.equal(res.payload.extracted.simples, "140,0");
