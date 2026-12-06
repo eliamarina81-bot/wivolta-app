@@ -808,7 +808,8 @@ function parseFaturaText(text){
  const tarifaDeclarada=detectExplicitTariffCycle(clean);
  const tarifaPorRotulos=detectNearbyTariffLabels(clean);
  const tarifaFallback=tarifaDeclarada||tarifaPorRotulos||"simples/por confirmar";
- const galpInvoice=/\bgalp\b|petrogal\s+s\.a\.|casa\.galp\.pt/i.test(clean);\n const fornecedor=galpInvoice?"Galp":findInvoiceSupplier(clean);
+ const galpInvoice=/\bgalp\b|petrogal\s+s\.a\.|casa\.galp\.pt/i.test(clean);
+ const fornecedor=galpInvoice?"Galp":findInvoiceSupplier(clean);
  // Motor genérico: identifica secções e natureza dos valores, sem regras por fornecedor.
  const structured=extractStructuredConsumptions(clean);
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
