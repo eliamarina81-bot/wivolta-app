@@ -949,7 +949,7 @@ function parseFaturaText(text){
  const tariffConflict=Boolean(tarifaDeclarada&&detectedTableCycle&&tarifaDeclarada!==detectedTableCycle);
  const ignoreHistoricalPeriods=Boolean(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples"));
  const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;
- const resolvedStructuredTotal=galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal);const consumoFinalKwh=resolvedStructuredTotal!==null?resolvedStructuredTotal:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue);
+ const resolvedStructuredTotal=galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal);const confirmedSimpleLegacy=tarifaDeclarada==="simples"&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue));
  const warnings=[
   ...(Array.isArray(structured?.warnings)?structured.warnings:[]),
   ...(galpConsumptionMismatch?[`A soma da secção Comercialização (${galpCommercialTotal} kWh) diverge do ISPE (${galpIspeTotal} kWh); consumo por confirmar e análise IA recomendada.`]:[]),
