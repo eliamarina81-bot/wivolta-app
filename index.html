@@ -1033,7 +1033,7 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
   return true;
  };
  resetForNewInvoice();
- return {resetForNewInvoice,invalidateOnDataChange,confirmManually,canProceedToCompare,isInvoiceConfirmed:()=>!needsConfirmation&&confirmedSnapshot===JSON.stringify(readSnapshot()),isComparisonAllowed:()=>!needsConfirmation&&riskClear()};
+ return {resetForNewInvoice,invalidateOnDataChange,confirmManually,canProceedToCompare,isInvoiceConfirmed:()=>!needsConfirmation&&confirmedSnapshot===JSON.stringify(readSnapshot()),isComparisonAllowed:()=>!needsConfirmation&&riskClear(),getConfirmedSnapshot:()=>{if(needsConfirmation||confirmedSnapshot!==JSON.stringify(readSnapshot()))return null;return {...readSnapshot()};}};
 }
 let wivoltaConfirmationGate=null;
 function usarDadosConfirmadosNoAutoSwitch(){
