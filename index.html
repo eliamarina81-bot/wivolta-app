@@ -845,6 +845,16 @@ function extractNaturalGasDetails(text){
  if(gasKwh===null&&gasM3!==null&&pcs!==null)gasKwh=Number((gasM3*pcs).toFixed(2));
  return {gas_m3:gasM3,gas_pcs_kwh_m3:pcs,gas_kwh:gasKwh,gas_escalao:escalo};
 }
+function extractElectricityMeterDeltas(text){
+ const lines=String(text||"").split(/\r?\n/);const values={};let matched=0;
+ for(const line of lines){
+  const m=line.match(/\b(fora\s+(?:de\s+)?vazio|vazio)\b[^\n]*?inicial\s+([\d.,]+)\s*kwh?[^\n]*?final\s+([\d.,]+)\s*kwh?/i);
+  if(!m)continue;
+  const initial=parsePtNumber(m[2]),final=parsePtNumber(m[3]);if(initial===null||final===null||final<initial)continue;
+  const key=/fora/i.test(m[1])?"fora":"vazio";values[key]=String(Number((final-initial).toFixed(3)));matched++;
+ }
+ return matched===2?{values,tarifa:"bi-horário",confidence:"high",source:"leituras-inicial-final"}:null;
+}
 function parseFaturaText(text){
  const clean=String(text||"").replace(/\u00a0/g," ");
  const normalized=normalizeOcrLine(clean);
@@ -861,7 +871,7 @@ function parseFaturaText(text){
  const galpIspeTotal=galpInvoice?extractGalpIspeTotal(clean):null;
  const galpConsumptionMismatch=galpCommercialTotal!==null&&galpIspeTotal!==null&&Math.abs(galpCommercialTotal-galpIspeTotal)>0.5;
  const simpleRows=parseSimpleConsumptionRows(clean);
- const hourly=parseMeterReadingTable(clean)||parseHourlyConsumptionTable(clean);
+ const hourly=parseMeterReadingTable(clean)||parseHourlyConsumptionTable(clean)||extractElectricityMeterDeltas(clean);
  const hasHourlyLabels=Boolean(hourly)||["bi-horário","tri-horário"].includes(tarifaDeclarada||tarifaPorRotulos||structured?.ciclo);
  // Nunca deixar o leitor antigo contornar uma ambiguidade detetada pelo motor genérico.
  const hasAmbiguityOrWarning=Boolean(structured?.needsManualConfirmation)||(Array.isArray(structured?.warnings)&&structured.warnings.length>0)||galpConsumptionMismatch;
