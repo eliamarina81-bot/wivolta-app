@@ -52,7 +52,7 @@ Total Eletricidade (c/ IVA): 79,67 €
 Total Gás Natural (c/ IVA): 48,46 €
 VALOR TOTAL A PAGAR NESTE PERÍODO (c/ IVA): 128,13 €`;
 const d=ctx.parseFaturaText(invoice);
-const out={fornecedor:d.fornecedor,cpe:d.cpe,cui:d.cui,potencia_kva:d.potencia,opcao_horaria:d.tarifa,fora_de_vazio_kwh:d.fora,vazio_kwh:d.vazio,gas_m3:d.gas_m3,pcs_kwh_m3:d.gas_pcs_kwh_m3,gas_kwh:d.gas_kwh,escalao_gas:d.gas_escalao,periodo_inicio:d.periodo_inicio,periodo_fim:d.periodo_fim,total_fatura:d.total_fatura,subtotal_eletricidade_sem_iva:"69.85",total_eletricidade:"79.67",subtotal_gas_sem_iva:"39.40",total_gas:"48.46",total_conjunto:"128.13"};
+const out={fornecedor:d.fornecedor,cpe:d.cpe,cui:d.cui,potencia_kva:d.potencia,opcao_horaria:d.tarifa,fora_de_vazio_kwh:d.fora,vazio_kwh:d.vazio,gas_m3:d.gas_m3,pcs_kwh_m3:d.gas_pcs_kwh_m3,gas_kwh:d.gas_kwh,escalao_gas:d.gas_escalao,periodo_inicio:d.periodo_inicio,periodo_fim:d.periodo_fim,total_fatura:d.total_fatura,subtotal_eletricidade_sem_iva:d.subtotal_eletricidade_sem_iva,total_eletricidade:d.total_eletricidade,subtotal_gas_sem_iva:d.subtotal_gas_sem_iva,total_gas:d.total_gas,total_conjunto:d.total_fatura};
 console.log("GOLDENERGY TEST — OUTPUT REAL DO PARSER LOCAL");
 console.log(JSON.stringify(out,null,2));
 assert.equal(d.fornecedor,"Goldenergy");
@@ -69,5 +69,9 @@ assert.equal(d.gas_escalao,2);
 assert.equal(d.periodo_inicio,"2026-10-01");
 assert.equal(d.periodo_fim,"2026-10-31");
 assert.equal(d.total_fatura,"128.13");
+assert.equal(d.subtotal_eletricidade_sem_iva,69.85);
+assert.equal(d.total_eletricidade,79.67);
+assert.equal(d.subtotal_gas_sem_iva,39.40);
+assert.equal(d.total_gas,48.46);
 assert.match(html,/if\(window\.wivoltaInvoiceAIAvailable===true[\s\S]{0,250}analisarComIA\(\)/,"consentimento encaminha automaticamente para IA quando disponível");
 console.log("PASS — Goldenergy luz+gás; parser local e encaminhamento automático verificado.");
