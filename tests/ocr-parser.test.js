@@ -161,7 +161,7 @@ const goldenergySimple = parse([
   "Leitura anterior 12000 kWh",
   "Leitura atual 12300 kWh",
   "Total da fatura 56,78 €"
-].join("\\n"));
+].join("\n"));
 assert.equal(goldenergySimple.fornecedor, "Goldenergy");
 assert.equal(goldenergySimple.potencia, "3.45");
 assert.equal(goldenergySimple.tarifa, "simples");
