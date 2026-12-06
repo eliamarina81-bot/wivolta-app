@@ -408,6 +408,8 @@ nav a,footer a,.badge{color:#0F766E!important}
  <form id="wivolta-adhesion-form" novalidate>
   <div class="adhesion-grid">
    <div class="adhesion-field"><label for="wa-holder-name">Nome completo do titular</label><input id="wa-holder-name" autocomplete="name" required></div>
+   <div class="adhesion-field"><label for="wa-contract-cpe">CPE da instalação elétrica</label><input id="wa-contract-cpe" autocomplete="off" placeholder="PT0…" ></div>
+   <div class="adhesion-field"><label for="wa-contract-cui">CUI da instalação de gás</label><input id="wa-contract-cui" autocomplete="off" placeholder="PT1…"></div>
    <div class="adhesion-field"><label for="wa-holder-nif">NIF/NIPC</label><input id="wa-holder-nif" inputmode="numeric" autocomplete="off" required></div>
    <div class="adhesion-field"><label for="wa-holder-email">E-mail</label><input id="wa-holder-email" type="email" autocomplete="email" required></div>
    <div class="adhesion-field"><label for="wa-holder-phone">Telemóvel</label><input id="wa-holder-phone" type="tel" autocomplete="tel" placeholder="+351 9XXXXXXXX" required></div>
@@ -1738,9 +1740,9 @@ $("gas-compare").addEventListener("click",async()=>{
   selectedOffer=result.results[index].tarifa;
   const engine=window.WivoltaRealTariffComparison,exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
   if(exposed.status!=="confirmed"){status.textContent=exposed.warning||"Retrato confirmado indisponível.";return;}
-  confirmedSnapshot={...exposed.snapshot,fornecedor:raw.fornecedor,cpe:value("ocr-cpe"),cui:value("ocr-cui")};
+  confirmedSnapshot={...exposed.snapshot,fornecedor:raw.fornecedor};
   $("wivolta-adhesion-offer").textContent="Oferta selecionada: "+selectedOffer.comercializador+" — "+selectedOffer.plano+" ("+selectedOffer.tipo+").";
-  $("wa-holder-name").value=value("ocr-titular");$("wa-holder-nif").value=value("ocr-nif");$("wa-supply-address").value=value("ocr-morada");syncBilling();
+  $("wa-holder-name").value=value("ocr-titular");$("wa-holder-nif").value=value("ocr-nif");$("wa-contract-cpe").value=value("ocr-cpe");$("wa-contract-cui").value=value("ocr-cui");$("wa-supply-address").value=value("ocr-morada");syncBilling();
   panel.classList.add("is-visible");panel.scrollIntoView({behavior:"smooth",block:"start"});
   status.textContent="Oferta selecionada. Completa os contactos, confirma as moradas e dá consentimento apenas se quiseres criar o rascunho.";
  });
@@ -1749,7 +1751,8 @@ $("gas-compare").addEventListener("click",async()=>{
   if(!selectedOffer||!confirmedSnapshot){status.textContent="Seleciona uma oferta real depois de confirmares a fatura.";return;}
   syncBilling();
   const holder={nome:value("wa-holder-name"),nif:value("wa-holder-nif"),email:value("wa-holder-email"),telemovel:value("wa-holder-phone"),morada:value("wa-supply-address"),iban:value("wa-holder-iban")};
-  const result=window.WivoltaAdhesionRequest.buildAdhesionRequest({invoiceConfirmed:window.wivoltaConfirmationGate?.isInvoiceConfirmed()===true,confirmedSnapshot,selectedOffer,holder,consentRGPD:$("wa-rgpd").checked,ibanRequired:false});
+  const adhesionSnapshot={...confirmedSnapshot,cpe:value("wa-contract-cpe"),cui:value("wa-contract-cui")};
+  const result=window.WivoltaAdhesionRequest.buildAdhesionRequest({invoiceConfirmed:window.wivoltaConfirmationGate?.isInvoiceConfirmed()===true,confirmedSnapshot:adhesionSnapshot,selectedOffer,holder,consentRGPD:$("wa-rgpd").checked,ibanRequired:false});
   if(result.status!=="ready_to_submit"){status.textContent="Não foi possível criar o rascunho: "+result.errors.join(" ");return;}
   result.request.titular.moradaFornecimento=value("wa-supply-address");
   result.request.titular.moradaFaturacao=value("wa-billing-address");
