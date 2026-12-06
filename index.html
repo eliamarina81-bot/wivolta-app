@@ -454,6 +454,7 @@ nav a,footer a{color:#075e59!important}
  <h2 id="wivolta-adhesion-title">Preparar adesão</h2>
  <p class="subtitle">Confirma os dados do titular e as moradas antes de criar o rascunho.</p>
  <div id="wivolta-adhesion-offer" class="adhesion-notice">Seleciona primeiro uma oferta real na comparação.</div>
+ <div id="wivolta-adhesion-contract-summary" class="adhesion-notice" aria-live="polite" style="white-space:pre-line">Os dados do contrato confirmado serão apresentados aqui após a seleção da oferta.</div>
  <div class="adhesion-notice"><strong>A mudança de comercializador não interrompe o fornecimento.</strong> A energia continua a chegar pela mesma rede; muda apenas a entidade que te fatura.</div>
  <form id="wivolta-adhesion-form" novalidate>
   <div class="adhesion-grid">
@@ -1792,7 +1793,21 @@ $("gas-compare").addEventListener("click",async()=>{
   if(exposed.status!=="confirmed"){status.textContent=exposed.warning||"Retrato confirmado indisponível.";return;}
   confirmedSnapshot={...exposed.snapshot,fornecedor:raw.fornecedor};
   $("wivolta-adhesion-offer").textContent="Oferta selecionada: "+selectedOffer.comercializador+" — "+selectedOffer.plano+" ("+selectedOffer.tipo+").";
-  $("wa-holder-name").value=value("ocr-titular");$("wa-holder-nif").value=value("ocr-nif");$("wa-contract-cpe").value=value("ocr-cpe");$("wa-contract-cui").value=value("ocr-cui");$("wa-supply-address").value=value("ocr-morada");syncBilling();
+  const renderContractSummary=()=>{
+   const s=confirmedSnapshot||{},e=s.eletricidade||{},g=s.gas||{};
+   const fields=[
+    ["Comercializador atual",s.fornecedor||s.comercializadorAtual||"Por confirmar"],
+    ["CPE",value("wa-contract-cpe")||s.cpe||"Por confirmar"],
+    ["CUI",value("wa-contract-cui")||s.cui||"Por confirmar"],
+    ["Potência contratada",e.potenciaKva??s.potenciaKva??s.potencia??"Por confirmar"],
+    ["Ciclo horário",e.ciclo||s.cicloHorario||s.tarifa||"Por confirmar"],
+    ["Escalão de gás",g.escalao??s.gasEscalao??s.gas_escalao??"Não aplicável / por confirmar"]
+   ];
+   $("wivolta-adhesion-contract-summary").textContent="Dados herdados da fatura confirmada\\n"+fields.map(([label,val])=>label+": "+val).join("\\n");
+  };
+  $("wa-contract-cpe").oninput=renderContractSummary;
+  $("wa-contract-cui").oninput=renderContractSummary;
+  $("wa-holder-name").value=value("ocr-titular");$("wa-holder-nif").value=value("ocr-nif");$("wa-contract-cpe").value=value("ocr-cpe");$("wa-contract-cui").value=value("ocr-cui");$("wa-supply-address").value=value("ocr-morada");syncBilling();renderContractSummary();
   panel.classList.add("is-visible");panel.scrollIntoView({behavior:"smooth",block:"start"});
   status.textContent="Oferta selecionada. Completa os contactos, confirma as moradas e dá consentimento apenas se quiseres criar o rascunho.";
  });
