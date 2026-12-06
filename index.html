@@ -299,6 +299,44 @@ footer{color:#475569!important;border-top:1px solid #E2E8E5!important}
 a{text-underline-offset:3px}
 @media(max-width:640px){body{background:#F6F8F7!important}.card{border-radius:18px!important}}
 </style>
+<style id="wivolta-pass3b-theme">
+:root{--ink:#172522;--muted:#475854;--paper:#F6F8F7;--white:#FFFFFF;--line:#E2E8E5;--teal:#0F766E;--teal-dark:#115E59}
+html,body{background:#F6F8F7!important;color:#172522!important}
+header,footer{background:#FFFFFF!important;border-color:#E2E8E5!important}
+.brand-title,h1,h2,h3,h4,label,strong,b{color:#172522!important}
+p,small,.subtitle{color:#475854}
+.card,.wivolta-steps>div,.tarifa-card,#fatura-card,#wivolta-adhesion-ui{background:#FFFFFF!important;border:1px solid #E2E8E5!important;box-shadow:0 4px 18px rgba(23,37,34,.045)!important}
+.wivolta-hero{background:#EAF4F1!important;border-color:#D5E5DF!important}
+.wivolta-hero h2,.wivolta-hero p,.wivolta-hero .subtitle{color:#172522!important}
+.hero-cta,.btn-primary,.seg-btn.active,button[type=submit],#ocr-openai-button:not(:disabled){background:#0F766E!important;color:#FFFFFF!important;border-color:#0F766E!important}
+.hero-cta:hover,.btn-primary:hover,button[type=submit]:hover{background:#115E59!important}
+.upload-box{background:#FFFFFF!important;border-color:#0F766E!important;color:#172522!important}
+input,select,textarea{background:#FFFFFF!important;color:#172522!important;border-color:#B8C8C2!important}
+input:focus,select:focus,textarea:focus{border-color:#0F766E!important;box-shadow:0 0 0 3px rgba(15,118,110,.13)!important}
+nav a,footer a,.badge{color:#0F766E!important}
+.badge{background:#EAF4F1!important;border:1px solid #D5E5DF!important}
+.tarifa-card{border-left:4px solid #0F766E!important}
+.autoswitch-card{background:#EAF4F1!important;color:#172522!important}
+.autoswitch-card h2,.autoswitch-card p,.autoswitch-card strong{color:#172522!important}
+.autoswitch-card .as-step{background:#FFFFFF!important;border-color:#E2E8E5!important}
+#auto-switch .as-step *{color:#33413D!important}
+#ocr-resultados,#ocr-resultados details,#ocr-resultados summary,#ocr-texto{color:#33413D!important}
+#ocr-resultados details summary{color:#0F766E!important}
+#ocr-openai-consent,.rgpd-row input{accent-color:#0F766E!important}
+#wivolta-adhesion-ui{display:none;margin-top:18px;padding:20px;border-radius:16px}
+#wivolta-adhesion-ui.is-visible{display:block}
+#wivolta-adhesion-ui .adhesion-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){#wivolta-adhesion-ui .adhesion-grid{grid-template-columns:1fr 1fr}}
+#wivolta-adhesion-ui .adhesion-field label{font-weight:650;font-size:13px;margin-bottom:5px}
+#wivolta-adhesion-ui .adhesion-field input{width:100%;padding:11px;border:1px solid #B8C8C2;border-radius:9px}
+#wivolta-adhesion-ui .adhesion-notice{background:#EAF4F1;border:1px solid #B7D7CE;border-radius:10px;padding:12px;color:#164E49;margin:12px 0}
+#wivolta-adhesion-ui .adhesion-status{padding:10px;border-radius:9px;background:#F2F5F3;color:#263B36;margin-top:12px}
+#wivolta-adhesion-ui .adhesion-consent{display:flex;align-items:flex-start;gap:10px;margin:14px 0}
+#wivolta-adhesion-ui .adhesion-consent input{width:18px;height:18px;flex-shrink:0;accent-color:#0F766E;margin-top:2px}
+#wivolta-adhesion-ui .adhesion-consent label{font-size:13px;font-weight:450;margin:0}
+#wivolta-adhesion-ui .adhesion-muted{font-size:12px;color:#475854!important}
+@media(max-width:640px){body{background:#F6F8F7!important}.card{border-radius:18px!important}#wivolta-adhesion-ui{padding:15px}}
+</style>
 </head>
 <body>
     <header>
@@ -361,7 +399,29 @@ a{text-underline-offset:3px}
 </div>
 <button id="gas-compare" type="button" class="btn-primary" style="margin-top:12px">Comparar ofertas de gás</button><div id="gas-results" role="status" style="margin-top:14px"></div>
 </section>
-<section id="simulador" class="card"><h2>Vamos encontrar uma opção adequada ao teu consumo</h2><p class="subtitle">A consulta automática está limitada às ofertas residenciais com preços-base e validade documental confirmada. As empresas e os casos com descontos condicionados são analisados manualmente. Não é uma adesão automática.</p><div class="ocr-grid"><div class="ocr-field"><label for="of-segmento">Tipo de cliente</label><select id="of-segmento"><option value="residencial">Particular</option><option value="empresarial">Empresa</option></select></div><div class="ocr-field"><label for="of-consumo">Consumo anual (kWh)</label><input id="of-consumo" type="number" min="0" placeholder="Indique o consumo dos últimos 12 meses"></div><div class="ocr-field"><label for="of-potencia">Potência contratada (kVA)</label><select id="of-potencia"><option value="1.15">1,15</option><option value="2.3">2,30</option><option value="3.45">3,45</option><option value="4.6">4,60</option><option value="5.75">5,75</option><option value="6.9" selected>6,90</option><option value="10.35">10,35</option><option value="13.8">13,80</option><option value="17.25">17,25</option><option value="20.7">20,70</option></select></div><div class="ocr-field"><label for="of-ciclo">Ciclo horário</label><select id="of-ciclo"><option value="simples">Simples</option><option value="bi-horario">Bi-horário</option><option value="tri-horario">Tri-horário</option></select></div><div class="ocr-field" id="of-vazio-wrap" style="display:none"><label for="of-vazio">Consumo em vazio (kWh/ano)</label><input id="of-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div><div class="ocr-field" id="of-tri-wrap" style="display:none"><label for="of-ponta">Consumo em ponta (kWh/ano)</label><input id="of-ponta" type="number" min="0" step="0.01" placeholder="kWh anuais em ponta"></div><div class="ocr-field" id="of-cheias-wrap" style="display:none"><label for="of-cheias">Consumo em cheias (kWh/ano)</label><input id="of-cheias" type="number" min="0" step="0.01" placeholder="kWh anuais em cheias"></div><div class="ocr-field" id="of-tri-vazio-wrap" style="display:none"><label for="of-tri-vazio">Consumo em vazio (kWh/ano)</label><input id="of-tri-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div></div><button id="of-comparar" type="button" class="btn-primary" style="margin-top:12px;background:#0d9488">Ver ofertas para o meu consumo</button><div id="of-resultados" style="margin-top:16px" aria-live="polite"></div><p style="font-size:12px;color:#64748b;margin-top:12px">Valores sem IVA. Os descontos dependem das condições indicadas em cada campanha. O custo de serviços opcionais não está incluído. Estimativa de energia + termo fixo; não inclui impostos, taxas ou outros encargos. Confirme sempre a proposta contratual.</p></section>
+<section id="simulador" class="card"><h2>Vamos encontrar uma opção adequada ao teu consumo</h2><p class="subtitle">A consulta automática está limitada às ofertas residenciais com preços-base e validade documental confirmada. As empresas e os casos com descontos condicionados são analisados manualmente. Não é uma adesão automática.</p><div class="ocr-grid"><div class="ocr-field"><label for="of-segmento">Tipo de cliente</label><select id="of-segmento"><option value="residencial">Particular</option><option value="empresarial">Empresa</option></select></div><div class="ocr-field"><label for="of-consumo">Consumo anual (kWh)</label><input id="of-consumo" type="number" min="0" placeholder="Indique o consumo dos últimos 12 meses"></div><div class="ocr-field"><label for="of-potencia">Potência contratada (kVA)</label><select id="of-potencia"><option value="1.15">1,15</option><option value="2.3">2,30</option><option value="3.45">3,45</option><option value="4.6">4,60</option><option value="5.75">5,75</option><option value="6.9" selected>6,90</option><option value="10.35">10,35</option><option value="13.8">13,80</option><option value="17.25">17,25</option><option value="20.7">20,70</option></select></div><div class="ocr-field"><label for="of-ciclo">Ciclo horário</label><select id="of-ciclo"><option value="simples">Simples</option><option value="bi-horario">Bi-horário</option><option value="tri-horario">Tri-horário</option></select></div><div class="ocr-field" id="of-vazio-wrap" style="display:none"><label for="of-vazio">Consumo em vazio (kWh/ano)</label><input id="of-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div><div class="ocr-field" id="of-tri-wrap" style="display:none"><label for="of-ponta">Consumo em ponta (kWh/ano)</label><input id="of-ponta" type="number" min="0" step="0.01" placeholder="kWh anuais em ponta"></div><div class="ocr-field" id="of-cheias-wrap" style="display:none"><label for="of-cheias">Consumo em cheias (kWh/ano)</label><input id="of-cheias" type="number" min="0" step="0.01" placeholder="kWh anuais em cheias"></div><div class="ocr-field" id="of-tri-vazio-wrap" style="display:none"><label for="of-tri-vazio">Consumo em vazio (kWh/ano)</label><input id="of-tri-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div></div><button id="of-comparar" type="button" class="btn-primary" style="margin-top:12px;background:#0d9488">Ver ofertas para o meu consumo</button><div id="of-resultados" style="margin-top:16px" aria-live="polite"></div>
+<section id="wivolta-adhesion-ui" class="card" aria-labelledby="wivolta-adhesion-title">
+ <h2 id="wivolta-adhesion-title">Preparar adesão</h2>
+ <p class="subtitle">Confirma os dados do titular e as moradas antes de criar o rascunho.</p>
+ <div id="wivolta-adhesion-offer" class="adhesion-notice">Seleciona primeiro uma oferta real na comparação.</div>
+ <div class="adhesion-notice"><strong>A mudança de comercializador não interrompe o fornecimento.</strong> A energia continua a chegar pela mesma rede; muda apenas a entidade que te fatura.</div>
+ <form id="wivolta-adhesion-form" novalidate>
+  <div class="adhesion-grid">
+   <div class="adhesion-field"><label for="wa-holder-name">Nome completo do titular</label><input id="wa-holder-name" autocomplete="name" required></div>
+   <div class="adhesion-field"><label for="wa-holder-nif">NIF/NIPC</label><input id="wa-holder-nif" inputmode="numeric" autocomplete="off" required></div>
+   <div class="adhesion-field"><label for="wa-holder-email">E-mail</label><input id="wa-holder-email" type="email" autocomplete="email" required></div>
+   <div class="adhesion-field"><label for="wa-holder-phone">Telemóvel</label><input id="wa-holder-phone" type="tel" autocomplete="tel" placeholder="+351 9XXXXXXXX" required></div>
+   <div class="adhesion-field"><label for="wa-holder-iban">IBAN (se exigido pelo comercializador)</label><input id="wa-holder-iban" autocomplete="off" placeholder="PT50…"></div>
+   <div class="adhesion-field"><label for="wa-supply-address">Morada de fornecimento</label><input id="wa-supply-address" autocomplete="street-address" required></div>
+   <div class="adhesion-field"><label for="wa-billing-address">Morada de faturação</label><input id="wa-billing-address" autocomplete="billing street-address" required></div>
+  </div>
+  <div class="adhesion-consent"><input id="wa-same-address" type="checkbox" checked><label for="wa-same-address">Usar a morada de fornecimento também como morada de faturação</label></div>
+  <div class="adhesion-consent"><input id="wa-rgpd" type="checkbox"><label for="wa-rgpd">Autorizo o tratamento dos dados pessoais indicados para preparar e acompanhar este pedido de adesão, nos termos da informação de privacidade da Wivolta. Esta autorização não permite mudar de comercializador sem a minha aprovação expressa.</label></div>
+  <button id="wa-create-draft" class="btn-primary" type="submit">Validar e criar rascunho</button>
+ </form>
+ <div id="wa-adhesion-status" class="adhesion-status" role="status" aria-live="polite">Estado: Rascunho não criado. O consentimento está desmarcado por defeito.</div>
+ <p class="adhesion-muted" style="margin-top:8px">Os dados ficam apenas nesta sessão do navegador. Não são gravados na base de dados nem enviados ao comercializador nesta etapa.</p>
+</section><p style="font-size:12px;color:#64748b;margin-top:12px">Valores sem IVA. Os descontos dependem das condições indicadas em cada campanha. O custo de serviços opcionais não está incluído. Estimativa de energia + termo fixo; não inclui impostos, taxas ou outros encargos. Confirme sempre a proposta contratual.</p></section>
 <section class="card" id="analise-gas">
 <h2>🔥 Também analisamos o teu contrato de gás natural</h2>
 <p class="subtitle">A Wivolta acompanha eletricidade e gás. Já temos tarifários de gás Repsol registados no catálogo. Estamos a concluir a correspondência dos escalões e a validação do cálculo antes de apresentar comparações e poupanças. Até essa validação, a equipa pode analisar manualmente a tua fatura, sem inventar preços nem poupanças.</p>
@@ -1600,6 +1660,7 @@ $("gas-compare").addEventListener("click",async()=>{
 </script>
 
 <script src="/lib/real-tariff-comparison.js"></script>
+<script src="/lib/adhesion-request-browser.js"></script>
 <script>
 (()=>{
  "use strict";
@@ -1612,7 +1673,7 @@ $("gas-compare").addEventListener("click",async()=>{
  const cycle=v=>String(v||"").toLowerCase().replace(/á/g,"a").replace(/ó/g,"o").replace(/í/g,"i").replace(/-/g,"").replace(/_/g,"").replace(/\s/g,"");
  function mapOffer(row){
   const type=String(row.energia||"").toLowerCase();
-  const offer={tipo:type==="gas"?"gas":type==="dual"?"dual":"electricidade",plano:row.plano,comercializador:row.comercializador,ivaIncluido:row.iva_incluido===true};
+  const offer={id:row.id,tipo:type==="gas"?"gas":type==="dual"?"dual":"electricidade",plano:row.plano,comercializador:row.comercializador,ivaIncluido:row.iva_incluido===true,real:true};
   if(offer.tipo!=="gas"){
    offer.eletricidade={ciclo:row.ciclo,potenciaMinKva:num(row.potencia_min_kva),potenciaMaxKva:num(row.potencia_max_kva),termoFixoDia:num(row.termo_fixo_dia)};
    for(const [src,dst] of [["preco_simples","precoSimples"],["preco_fora_vazio","precoForaVazio"],["preco_vazio","precoVazio"],["preco_cheias","precoCheias"],["preco_ponta","precoPonta"]])offer.eletricidade[dst]=num(row[src]);
@@ -1626,7 +1687,7 @@ $("gas-compare").addEventListener("click",async()=>{
  }
  function render(result,counts){
   const warnings=(result.warnings||[]).map(w=>'<li>'+esc(w.message)+'</li>').join("");
-  const cards=(result.results||[]).map(r=>'<article class="tarifa-card"><div><strong>'+esc(r.tarifa.comercializador||"Comercializador")+' — '+esc(r.tarifa.plano||"Tarifa")+'</strong><p>Período: '+r.dias+' dias</p><p>Energia: '+money(r.custos.energia)+'</p><p>Termo fixo: '+money(r.custos.termoFixo)+'</p><p><b>Custo no período: '+money(r.custos.total)+'</b></p><p>Custo atual calculado com os preços confirmados da fatura: '+money(r.custoAtual.total)+'</p><p><b>Diferença: '+money(r.diferenca)+(r.diferenca>0?" de poupança potencial":r.diferenca<0?" mais caro":" — sem diferença")+'</b></p><small>Preços-base do catálogo, sem descontos condicionais. Fonte documental: '+esc(r.tarifa.fonteDocumental||"registo do catálogo")+'</small></div></article>').join("");
+  const cards=(result.results||[]).map((r,i)=>'<article class="tarifa-card"><div><strong>'+esc(r.tarifa.comercializador||"Comercializador")+' — '+esc(r.tarifa.plano||"Tarifa")+'</strong><p>Período: '+r.dias+' dias</p><p>Energia: '+money(r.custos.energia)+'</p><p>Termo fixo: '+money(r.custos.termoFixo)+'</p><p><b>Custo no período: '+money(r.custos.total)+'</b></p><p>Custo atual calculado com os preços confirmados da fatura: '+money(r.custoAtual.total)+'</p><p><b>Diferença: '+money(r.diferenca)+(r.diferenca>0?" de poupança potencial":r.diferenca<0?" mais caro":" — sem diferença")+'</b></p><small>Preços-base do catálogo, sem descontos condicionais. Fonte documental: '+esc(r.tarifa.fonteDocumental||"registo do catálogo")+'</small><button type="button" class="btn-primary wa-select-offer" data-offer-index="'+i+'" style="margin-top:10px">Escolher esta oferta</button></div></article>').join("");
   out.innerHTML='<h3>Comparação com tarifas do catálogo</h3>'+ (cards||'<p><b>Não existe uma tarifa real compatível e completa para os dados confirmados.</b></p>')+
    (warnings?'<h4 style="margin-top:14px">Avisos da comparação</h4><ul>'+warnings+'</ul>':'')+
    '<p style="font-size:12px;margin-top:12px">Ofertas ativas e dentro da validade documental: '+counts.active+' · Com ficha completa: '+counts.complete+'. Não foram aplicados descontos condicionais nem estimados preços em falta.</p>';
@@ -1642,7 +1703,7 @@ $("gas-compare").addEventListener("click",async()=>{
   out.textContent="A consultar apenas tarifas ativas, válidas e documentadas…";
   try{
    const client=window.supabase.createClient("https://awhfvgzajfkxwtridqft.supabase.co","sb_publishable_lgP_OLkaHrXtc1NKJmMUww_KMH0UETf");
-   const fields="comercializador,plano,ciclo,potencia_min_kva,potencia_max_kva,preco_simples,preco_fora_vazio,preco_vazio,preco_cheias,preco_ponta,termo_fixo_dia,energia,escalao_gas,preco_gas_kwh,preco_gas_kwh_com_iva,termo_fixo_gas_dia,termo_fixo_gas_dia_com_iva,iva_incluido,validade_inicio,validade_fim,fonte_documental,estado,segmento";
+   const fields="id,comercializador,plano,ciclo,potencia_min_kva,potencia_max_kva,preco_simples,preco_fora_vazio,preco_vazio,preco_cheias,preco_ponta,termo_fixo_dia,energia,escalao_gas,preco_gas_kwh,preco_gas_kwh_com_iva,termo_fixo_gas_dia,termo_fixo_gas_dia_com_iva,iva_incluido,validade_inicio,validade_fim,fonte_documental,estado,segmento";
    const {data,error}=await client.from("ofertas_energia").select(fields).in("energia",["eletricidade","gas","dual"]).eq("segmento","residencial").eq("estado","ativo");
    if(error)throw error;
    const today=new Date().toISOString().slice(0,10),all=data||[];
@@ -1652,11 +1713,51 @@ $("gas-compare").addEventListener("click",async()=>{
     (o.ciclo&&num(o.termo_fixo_dia)!=null&&(o.ciclo==="simples"?num(o.preco_simples)!=null:o.ciclo==="bi-horario"?num(o.preco_fora_vazio)!=null&&num(o.preco_vazio)!=null:o.ciclo==="tri-horario"?num(o.preco_ponta)!=null&&num(o.preco_cheias)!=null&&num(o.preco_vazio)!=null:false))));
    const tariffs=complete.map(mapOffer);
    const result=engine.compareConfirmedInvoice(exposed.snapshot,tariffs);
+   window.wivoltaLastComparisonResult=result;
    render(result,{active:active.length,complete:complete.length});
   }catch(error){out.textContent="Não foi possível consultar o catálogo de tarifas: "+(error.message||"erro desconhecido")+". Não calculámos poupanças.";}
  },true);
 })();
 </script>
 
+
+<script>
+(()=>{"use strict";
+ const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ const panel=$("wivolta-adhesion-ui"),form=$("wivolta-adhesion-form"),status=$("wa-adhesion-status");
+ if(!panel||!form||!window.WivoltaAdhesionRequest)return;
+ let selectedOffer=null,confirmedSnapshot=null;
+ const value=id=>String($(id)?.value||"").trim();
+ const syncBilling=()=>{const same=$("wa-same-address").checked,billing=$("wa-billing-address");if(same){billing.value=value("wa-supply-address");billing.readOnly=true;}else billing.readOnly=false;};
+ $("wa-same-address").addEventListener("change",syncBilling);
+ $("wa-supply-address").addEventListener("input",()=>{if($("wa-same-address").checked)syncBilling();});
+ document.addEventListener("click",event=>{
+  const button=event.target.closest(".wa-select-offer");if(!button)return;
+  const index=Number(button.dataset.offerIndex),result=window.wivoltaLastComparisonResult,raw=window.wivoltaConfirmationGate?.getConfirmedSnapshot();
+  if(!result||!result.results?.[index]||!raw){status.textContent="A confirmação da fatura expirou. Confirma novamente antes de escolher uma oferta.";return;}
+  selectedOffer=result.results[index].tarifa;
+  const engine=window.WivoltaRealTariffComparison,exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
+  if(exposed.status!=="confirmed"){status.textContent=exposed.warning||"Retrato confirmado indisponível.";return;}
+  confirmedSnapshot={...exposed.snapshot,fornecedor:raw.fornecedor,cpe:value("ocr-cpe"),cui:value("ocr-cui")};
+  $("wivolta-adhesion-offer").textContent="Oferta selecionada: "+selectedOffer.comercializador+" — "+selectedOffer.plano+" ("+selectedOffer.tipo+").";
+  $("wa-holder-name").value=value("ocr-titular");$("wa-holder-nif").value=value("ocr-nif");$("wa-supply-address").value=value("ocr-morada");syncBilling();
+  panel.classList.add("is-visible");panel.scrollIntoView({behavior:"smooth",block:"start"});
+  status.textContent="Oferta selecionada. Completa os contactos, confirma as moradas e dá consentimento apenas se quiseres criar o rascunho.";
+ });
+ form.addEventListener("submit",event=>{
+  event.preventDefault();
+  if(!selectedOffer||!confirmedSnapshot){status.textContent="Seleciona uma oferta real depois de confirmares a fatura.";return;}
+  syncBilling();
+  const holder={nome:value("wa-holder-name"),nif:value("wa-holder-nif"),email:value("wa-holder-email"),telemovel:value("wa-holder-phone"),morada:value("wa-supply-address"),iban:value("wa-holder-iban")};
+  const result=window.WivoltaAdhesionRequest.buildAdhesionRequest({invoiceConfirmed:window.wivoltaConfirmationGate?.isInvoiceConfirmed()===true,confirmedSnapshot,selectedOffer,holder,consentRGPD:$("wa-rgpd").checked,ibanRequired:false});
+  if(result.status!=="ready_to_submit"){status.textContent="Não foi possível criar o rascunho: "+result.errors.join(" ");return;}
+  result.request.titular.moradaFornecimento=value("wa-supply-address");
+  result.request.titular.moradaFaturacao=value("wa-billing-address");
+  result.request.titular.morada=result.request.titular.moradaFornecimento;
+  window.wivoltaAdhesionDraft=result.request;
+  status.textContent="Estado: Rascunho — validação concluída. Não foi submetido, gravado nem enviado ao comercializador. A mudança só poderá avançar com autorização expressa.";
+ });
+})();
+</script>
 </body>
 </html>
