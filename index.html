@@ -1545,5 +1545,65 @@ $("gas-compare").addEventListener("click",async()=>{
 });
 })();
 </script>
+
+<script src="/lib/real-tariff-comparison.cjs"></script>
+<script>
+(()=>{
+ "use strict";
+ const button=document.getElementById("of-comparar"),out=document.getElementById("of-resultados");
+ if(!button||!out||!window.WivoltaRealTariffComparison)return;
+ const engine=window.WivoltaRealTariffComparison;
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const money=v=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(v);
+ const num=v=>v==null||String(v).trim()===""?null:Number(String(v).replace(",",".")); 
+ const cycle=v=>String(v||"").toLowerCase().replace(/á/g,"a").replace(/ó/g,"o").replace(/í/g,"i").replace(/-/g,"").replace(/_/g,"").replace(/\s/g,"");
+ function mapOffer(row){
+  const type=String(row.energia||"").toLowerCase();
+  const offer={tipo:type==="gas"?"gas":type==="dual"?"dual":"electricidade",plano:row.plano,comercializador:row.comercializador,ivaIncluido:row.iva_incluido===true};
+  if(offer.tipo!=="gas"){
+   offer.eletricidade={ciclo:row.ciclo,potenciaMinKva:num(row.potencia_min_kva),potenciaMaxKva:num(row.potencia_max_kva),termoFixoDia:num(row.termo_fixo_dia)};
+   for(const [src,dst] of [["preco_simples","precoSimples"],["preco_fora_vazio","precoForaVazio"],["preco_vazio","precoVazio"],["preco_cheias","precoCheias"],["preco_ponta","precoPonta"]])offer.eletricidade[dst]=num(row[src]);
+  }
+  if(offer.tipo!=="electricidade"){
+   const gasPrice=offer.ivaIncluido?num(row.preco_gas_kwh_com_iva??row.preco_gas_kwh):num(row.preco_gas_kwh);
+   const gasFixed=offer.ivaIncluido?num(row.termo_fixo_gas_dia_com_iva??row.termo_fixo_dia):num(row.termo_fixo_gas_dia??row.termo_fixo_dia);
+   offer.gas={escalao:num(row.escalao_gas),precoKwh:gasPrice,termoFixoDia:gasFixed};
+  }
+  return offer;
+ }
+ function render(result,counts){
+  const warnings=(result.warnings||[]).map(w=>'<li>'+esc(w.message)+'</li>').join("");
+  const cards=(result.results||[]).map(r=>'<article class="tarifa-card"><div><strong>'+esc(r.tarifa.comercializador||"Comercializador")+' — '+esc(r.tarifa.plano||"Tarifa")+'</strong><p>Período: '+r.dias+' dias</p><p>Energia: '+money(r.custos.energia)+'</p><p>Termo fixo: '+money(r.custos.termoFixo)+'</p><p><b>Custo no período: '+money(r.custos.total)+'</b></p><p>Custo atual calculado com os preços confirmados da fatura: '+money(r.custoAtual.total)+'</p><p><b>Diferença: '+money(r.diferenca)+(r.diferenca>0?" de poupança potencial":r.diferenca<0?" mais caro":" — sem diferença")+'</b></p><small>Preços-base do catálogo, sem descontos condicionais. Fonte documental: '+esc(r.tarifa.fonteDocumental||"registo do catálogo")+'</small></div></article>').join("");
+  out.innerHTML='<h3>Comparação com tarifas do catálogo</h3>'+ (cards||'<p><b>Não existe uma tarifa real compatível e completa para os dados confirmados.</b></p>')+
+   (warnings?'<h4 style="margin-top:14px">Avisos da comparação</h4><ul>'+warnings+'</ul>':'')+
+   '<p style="font-size:12px;margin-top:12px">Ofertas ativas e dentro da validade documental: '+counts.active+' · Com ficha completa: '+counts.complete+'. Não foram aplicados descontos condicionais nem estimados preços em falta.</p>';
+ }
+ button.addEventListener("click",async event=>{
+  event.preventDefault();event.stopImmediatePropagation();
+  if(!window.wivoltaInvoiceFileLoaded){out.textContent="Carrega uma fatura e confirma manualmente os respetivos dados antes de comparar.";return;}
+  if(!window.wivoltaConfirmationGate||!window.wivoltaConfirmationGate.canProceedToCompare()){out.textContent="A confirmação manual está em falta ou os dados foram alterados. Confirma novamente a fatura.";document.getElementById("ocr-confirmar")?.focus();return;}
+  const raw=window.wivoltaConfirmationGate.getConfirmedSnapshot();
+  if(!raw){out.textContent="Não foi possível obter o retrato confirmado. Confirma novamente a fatura.";return;}
+  const exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
+  if(exposed.status!=="confirmed"){out.textContent=exposed.warning||"Retrato da fatura não confirmado.";return;}
+  out.textContent="A consultar apenas tarifas ativas, válidas e documentadas…";
+  try{
+   const client=window.supabase.createClient("https://awhfvgzajfkxwtridqft.supabase.co","sb_publishable_lgP_OLkaHrXtc1NKJmMUww_KMH0UETf");
+   const fields="comercializador,plano,ciclo,potencia_min_kva,potencia_max_kva,preco_simples,preco_fora_vazio,preco_vazio,preco_cheias,preco_ponta,termo_fixo_dia,energia,escalao_gas,preco_gas_kwh,preco_gas_kwh_com_iva,termo_fixo_gas_dia,termo_fixo_gas_dia_com_iva,iva_incluido,validade_inicio,validade_fim,fonte_documental,estado,segmento";
+   const {data,error}=await client.from("ofertas_energia").select(fields).in("energia",["eletricidade","gas","dual"]).eq("segmento","residencial").eq("estado","ativo");
+   if(error)throw error;
+   const today=new Date().toISOString().slice(0,10),all=data||[];
+   const active=all.filter(o=>o.validade_inicio&&o.validade_fim&&o.validade_inicio<=today&&o.validade_fim>=today);
+   const complete=active.filter(o=>o.comercializador&&o.plano&&o.fonte_documental&&o.iva_incluido!==null&&o.iva_incluido!==undefined&&
+    (o.energia==="gas"?(num(o.escalao_gas)!=null&&(num(o.preco_gas_kwh)!=null||num(o.preco_gas_kwh_com_iva)!=null)&&(num(o.termo_fixo_gas_dia)!=null||num(o.termo_fixo_gas_dia_com_iva)!=null||num(o.termo_fixo_dia)!=null)):
+    (o.ciclo&&num(o.termo_fixo_dia)!=null&&(o.ciclo==="simples"?num(o.preco_simples)!=null:o.ciclo==="bi-horario"?num(o.preco_fora_vazio)!=null&&num(o.preco_vazio)!=null:o.ciclo==="tri-horario"?num(o.preco_ponta)!=null&&num(o.preco_cheias)!=null&&num(o.preco_vazio)!=null:false))));
+   const tariffs=complete.map(mapOffer);
+   const result=engine.compareConfirmedInvoice(exposed.snapshot,tariffs);
+   render(result,{active:active.length,complete:complete.length});
+  }catch(error){out.textContent="Não foi possível consultar o catálogo de tarifas: "+(error.message||"erro desconhecido")+". Não calculámos poupanças.";}
+ },true);
+})();
+</script>
+
 </body>
 </html>
