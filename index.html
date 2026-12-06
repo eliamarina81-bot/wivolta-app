@@ -766,7 +766,7 @@ function findInvoiceSupplier(text){
  const source=String(text||"");
  const normalized=normalizeOcrLine(source);
  const suppliers=[
-  {name:"EDP Comercial",re:/\bedp\s*(?:comercial|energia)\b|\bedp\b/},
+  {name:"EDP",re:/\bedp\s*(?:comercial|energia)\b|\bedp\b/},
   {name:"Galp",re:/\bgalp(?:\s+energia)?\b/},
   {name:"Iberdrola",re:/\biber\s*drola\b/},
   {name:"Endesa",re:/\bendesa\b/},
