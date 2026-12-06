@@ -1132,11 +1132,11 @@ async function processarFatura(event){
   const aiStatus=$("ocr-openai-status");if(aiStatus)aiStatus.textContent="A análise assistida não é necessária para continuar.";
   const found=[parsed.simples,parsed.fora,parsed.vazio,parsed.cheias,parsed.ponta,parsed.gas].filter(Boolean).length;
   const localSummary=getWivoltaLocalSummary(parsed);
-  window.wivoltaNeedsAiReview=true;
+  window.wivoltaNeedsAiReview=shouldOfferSecondaryOpenRouterReading(localSummary);
   const assist=$("wivolta-ai-assist");
   if(assist){
-   assist.hidden=false;
-   assist.style.display="block";
+   assist.hidden=!window.wivoltaNeedsAiReview;
+   assist.style.display=window.wivoltaNeedsAiReview?"block":"none";
   }
   if(window.wivoltaNeedsAiReview){
    const consent=$("ocr-openai-consent"),button=$("ocr-openai-button");
