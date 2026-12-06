@@ -885,7 +885,6 @@ function parseFaturaText(text){
  const gasKinds=gasEntries.map(x=>x.kind);
  const gasHasDistinctPeriods=gasEntries.length>1&&gasKinds.every(k=>k!=="unico")&&new Set(gasKinds).size===gasKinds.length;
  const gasValue=gasHasDistinctPeriods?gasEntries.reduce((sum,x)=>sum+x.value,0):(gasEntries.length===1?gasEntries[0].value:null);
- const gasAmbiguous=gasEntries.length>1&&!gasHasDistinctPeriods;
  const gasDetails=extractNaturalGasDetails(clean);
  const legacyGasValue=gasHasDistinctPeriods?gasValue:(gasEntries.length===1?gasValue:null);
  const resolvedGasKwh=gasDetails.gas_kwh!==null?gasDetails.gas_kwh:legacyGasValue;
