@@ -1535,11 +1535,11 @@ function continuarParaComparacaoWivolta(){
   $("ocr-validacao")?.scrollIntoView({behavior:"smooth",block:"center"});return;
  }
  const get=id=>String($(id)?.value||"").trim();
- const annualSimple=parseLocaleNumber(get("ocr-anual-simples"));
- const annualOut=parseLocaleNumber(get("ocr-anual-fora"));
- const annualEmpty=parseLocaleNumber(get("ocr-anual-vazio"));
- const annualFull=parseLocaleNumber(get("ocr-anual-cheias"));
- const annualPeak=parseLocaleNumber(get("ocr-anual-ponta"));
+ let annualSimple=parseLocaleNumber(get("ocr-anual-simples"));
+ let annualOut=parseLocaleNumber(get("ocr-anual-fora"));
+ let annualEmpty=parseLocaleNumber(get("ocr-anual-vazio"));
+ let annualFull=parseLocaleNumber(get("ocr-anual-cheias"));
+ let annualPeak=parseLocaleNumber(get("ocr-anual-ponta"));
  const tariff=get("ocr-tarifa").toLowerCase();
  let cycle="",total=null;
  if(annualSimple!==null&&annualSimple>0){cycle="simples";total=annualSimple;}
@@ -1555,9 +1555,11 @@ function continuarParaComparacaoWivolta(){
   else if(periodFull!==null&&periodPeak!==null&&periodEmpty!==null&&periodFull+periodPeak+periodEmpty>0){cycle="tri-horario";periodTotal=periodFull+periodPeak+periodEmpty;}
   if(periodTotal!==null&&days>=7&&days<=100){
    const factor=365/days;total=Number((periodTotal*factor).toFixed(2));
-   if(cycle==="simples")$("ocr-anual-simples").value=String(total);
-   if(cycle==="bi-horario"){$("ocr-anual-fora").value=String(Number((periodOut*factor).toFixed(2)));$("ocr-anual-vazio").value=String(Number((periodEmpty*factor).toFixed(2)));}
-   if(cycle==="tri-horario"){$("ocr-anual-cheias").value=String(Number((periodFull*factor).toFixed(2)));$("ocr-anual-ponta").value=String(Number((periodPeak*factor).toFixed(2)));$("ocr-anual-vazio").value=String(Number((periodEmpty*factor).toFixed(2)));}
+   // Consumos anualizados são derivados para a calculadora, nunca escritos
+   // nos campos OCR que fazem parte do retrato manualmente confirmado.
+   if(cycle==="simples")annualSimple=total;
+   if(cycle==="bi-horario"){annualOut=Number((periodOut*factor).toFixed(2));annualEmpty=Number((periodEmpty*factor).toFixed(2));}
+   if(cycle==="tri-horario"){annualFull=Number((periodFull*factor).toFixed(2));annualPeak=Number((periodPeak*factor).toFixed(2));annualEmpty=Number((periodEmpty*factor).toFixed(2));}
    window.wivoltaAnnualizedEstimate={days,factor:Number(factor.toFixed(4)),periodTotal,annualTotal:total};
    if(hint)hint.textContent="Estimativa indicativa anualizada a partir de "+days+" dias de consumo ("+periodTotal.toLocaleString("pt-PT")+" kWh). Não substitui o histórico dos últimos 12 meses; a comparação será identificada como estimativa.";
   }
