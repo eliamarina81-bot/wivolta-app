@@ -242,7 +242,7 @@ test("Comparador: exclui campanhas sem validade, fonte ou preço-base sem descon
 });
 
 
-test("Gate de comparação: exige confirmação manual e condições de risco excluídas", () => {
+test("Gate de comparação: exige confirmação manual mas não bloqueia por Tarifa Social ou fidelização", () => {
   const gateStart = html.indexOf("function createWivoltaConfirmationGate(");
   const gateEnd = html.indexOf("let wivoltaConfirmationGate=null;", gateStart);
   assert.ok(gateStart >= 0 && gateEnd > gateStart, "Gate de confirmação encontrado");
@@ -276,12 +276,12 @@ test("Gate de comparação: exige confirmação manual e condições de risco ex
   assert.equal(gate.canProceedToCompare(), true);
 
   values["ocr-tarifa-social"] = "sim";
-  assert.equal(gate.isComparisonAllowed(), false);
-  assert.equal(gate.canProceedToCompare(), false);
+  assert.equal(gate.isComparisonAllowed(), true);
+  assert.equal(gate.canProceedToCompare(), true);
   values["ocr-tarifa-social"] = "confirmada-nao";
   values["ocr-fidelizacao"] = "sim";
-  assert.equal(gate.isComparisonAllowed(), false);
-  assert.equal(gate.canProceedToCompare(), false);
+  assert.equal(gate.isComparisonAllowed(), true);
+  assert.equal(gate.canProceedToCompare(), true);
 });
 
 
