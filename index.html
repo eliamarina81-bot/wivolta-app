@@ -839,10 +839,13 @@ function extractNaturalGasDetails(text){
    if(m)escalo=Number(m[1]);
   }
   if(/\b(?:consumo\s+(?:de\s+)?g[aá]s|g[aá]s\s+natural|consumo\s+medido)\b/i.test(line)&&/\bkwh\b/i.test(line)&&!/(?:isp|imposto|taxa|iva|acesso)/i.test(line)){
-   const m=line.match(/([\d.]+(?:,[\d]+)?)\s*kwh\b/i);if(m)gasKwh=number(m[1]);
+   const m=line.match(/([\d.]+(?:,[\d]+)?)\s*kwh\b/i);if(m)gasKwhRows.push({value:number(m[1]),kind:/estimad[oa]/i.test(line)?"estimado":/medid[oa]/i.test(line)?"medido":"unico"});
   }
  }
- const measured=gasKwhRows.filter(x=>x.kind==="medido"),estimated=gasKwhRows.filter(x=>x.kind==="estimado");\n if(measured.length&&estimated.length)gasKwh=Number([...measured,...estimated].reduce((sum,x)=>sum+(x.value||0),0).toFixed(2));\n else if(gasKwhRows.length===1)gasKwh=gasKwhRows[0].value;\n if(gasKwh===null&&gasM3!==null&&pcs!==null)gasKwh=Number((gasM3*pcs).toFixed(2));
+ const measured=gasKwhRows.filter(x=>x.kind==="medido"),estimated=gasKwhRows.filter(x=>x.kind==="estimado");
+ if(measured.length&&estimated.length)gasKwh=Number([...measured,...estimated].reduce((sum,x)=>sum+(x.value||0),0).toFixed(2));
+ else if(gasKwhRows.length===1)gasKwh=gasKwhRows[0].value;
+ if(gasKwh===null&&gasM3!==null&&pcs!==null)gasKwh=Number((gasM3*pcs).toFixed(2));
  return {gas_m3:gasM3,gas_pcs_kwh_m3:pcs,gas_kwh:gasKwh,gas_escalao:escalo};
 }
 function extractElectricityMeterDeltas(text){
