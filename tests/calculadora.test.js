@@ -18,7 +18,7 @@ const calculatorSource = inline.slice(annualStart, parseStart) +
 
 const elements = new Map();
 const getElement = id => {
-  if (!elements.has(id)) elements.set(id, { value: "", innerHTML: "" });
+  if (!elements.has(id)) elements.set(id, { value: "", innerHTML: "", dataset: {} });
   return elements.get(id);
 };
 const context = {
