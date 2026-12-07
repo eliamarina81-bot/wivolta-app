@@ -65,3 +65,9 @@ test("tema claro verde e estrutura de adesão são preservados",()=>{
  assert.match(html,/id="wivolta-adhesion-ui"/);
  assert.match(html,/id="wivolta-adhesion-form"/);
 });
+
+test("IA assistida procura completar volume, PCS e escalão legíveis sem bloquear a leitura local",()=>{
+ assert.match(html,/localSummary\.gas_present=.*g[aá]s/);
+ assert.match(html,/missingReadableGasDetail=localSummary\.gas_present/);
+ assert.match(html,/gas_m3:"ocr-gas-m3",gas_pcs_kwh_m3:"ocr-gas-pcs",gas_escalao:"ocr-gas-escalao"/);
+});

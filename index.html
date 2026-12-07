@@ -1156,6 +1156,10 @@ function getWivoltaLocalSummary(d){
    cheias:d.cheias||null
   },
   total_fatura_eur:d.total_fatura||null,
+  gas_present:Boolean(d.gas||d.gas_kwh||d.gas_m3||d.gas_pcs_kwh_m3||d.gas_escalao),
+  gas_m3:d.gas_m3??null,
+  gas_pcs_kwh_m3:d.gas_pcs_kwh_m3??null,
+  gas_escalao:d.gas_escalao??null,
   warnings:Array.isArray(d.warnings)?d.warnings:[]
  };
 }
@@ -1165,7 +1169,8 @@ function shouldOfferSecondaryOpenRouterReading(localSummary={}){
  const hasConsumption=[c.simples_total,c.vazio,c.fora_de_vazio,c.ponta,c.cheias].some(v=>v!==null&&v!==undefined&&String(v).trim()!=="");
  const missingCore=!hasConsumption||!localSummary.ciclo_horario||!localSummary.fornecedor;
  const missingUseful=!localSummary.potencia_kva||!localSummary.total_fatura_eur;
- return Boolean(hasWarnings||missingCore||missingUseful);
+ const missingReadableGasDetail=localSummary.gas_present&&[localSummary.gas_m3,localSummary.gas_pcs_kwh_m3,localSummary.gas_escalao].some(value=>value===null||value===undefined||String(value).trim()==="");
+ return Boolean(hasWarnings||missingCore||missingUseful||missingReadableGasDetail);
 }
 function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,statusEl,onStateChange}={}){
  let needsConfirmation=true;
@@ -1380,6 +1385,7 @@ async function processarFatura(event){
   const aiStatus=$("ocr-openai-status");if(aiStatus)aiStatus.textContent="A análise assistida não é necessária para continuar.";
   const found=[parsed.simples,parsed.fora,parsed.vazio,parsed.cheias,parsed.ponta,parsed.gas].filter(Boolean).length;
   const localSummary=getWivoltaLocalSummary(parsed);
+  localSummary.gas_present=/\b(?:g[aá]s\s+natural|consumo\s+(?:de\s+)?g[aá]s)\b/i.test(text)||localSummary.gas_present;
   window.wivoltaNeedsAiReview=shouldOfferSecondaryOpenRouterReading(localSummary);
   const assist=$("wivolta-ai-assist");
   if(assist){

@@ -243,7 +243,7 @@ test("POST returns structured discounts and multiple VAT rates without treating 
     if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
     return { ok: true, status: 200, text: async () => JSON.stringify({ model: "test-model", choices: [{ message: { content: JSON.stringify({
       fornecedor: "Endesa", potencia: "6,90", tarifa: "bi-horário", fora: "320", vazio: "180",
-      gas: "", gas_escalao: "", total_fatura: "149,32", confianca: "alta",
+      gas: "", gas_m3: "18", gas_pcs_kwh_m3: "11,11", gas_escalao: "2", total_fatura: "149,32", confianca: "alta",
       descontos: [{ descricao: "Campanha Happy", valor_eur: "-12,50", base_iva: "23%", certeza: "alta" }],
       iva_detalhe: [{ taxa_percentagem: "23", base_tributavel_eur: "90,00", valor_iva_eur: "20,70" }, { taxa_percentagem: "6", base_tributavel_eur: "10,00", valor_iva_eur: "0,60" }]
     }) } }] }) };
@@ -254,6 +254,9 @@ test("POST returns structured discounts and multiple VAT rates without treating 
     assert.deepEqual(res.payload.extracted.descontos, [{ descricao: "Campanha Happy", valor_eur: "-12,50", base_iva: "23%", certeza: "alta" }]);
     assert.equal(res.payload.extracted.iva_detalhe.length, 2);
     assert.equal(res.payload.extracted.iva_detalhe[1].taxa_percentagem, "6");
+    assert.equal(res.payload.extracted.gas_m3, "18");
+    assert.equal(res.payload.extracted.gas_pcs_kwh_m3, "11,11");
+    assert.equal(res.payload.extracted.gas_escalao, "2");
     assert.equal(res.payload.extracted.fora, "320");
     assert.equal(res.payload.extracted.vazio, "180");
   } finally { global.fetch = originalFetch; restore(); }
@@ -271,7 +274,7 @@ test("low-confidence AI extraction cannot populate operational consumption or to
   try {
     const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Endesa fatura" } });
     assert.equal(res.statusCode, 200);
-    for (const key of ["potencia", "tarifa", "fora", "vazio", "total_fatura"]) assert.equal(res.payload.extracted[key], "");
+    for (const key of ["potencia", "tarifa", "fora", "vazio", "gas_m3", "gas_pcs_kwh_m3", "gas_escalao", "total_fatura"]) assert.equal(res.payload.extracted[key], "");
     assert.equal(res.payload.extracted.fornecedor, "Endesa");
   } finally { global.fetch = originalFetch; restore(); }
 });
