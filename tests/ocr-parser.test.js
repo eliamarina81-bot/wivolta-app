@@ -49,6 +49,7 @@ const endesaMixed = parse([
 ].join("\n"));
 assert.equal(endesaMixed.simples, "", "never surfaces a mixed-period or inflated OCR total as confirmed electricity consumption");
 assert.equal(endesaMixed.validacao.consumo_luz_por_validar, true);
+assert.equal(endesaMixed.reconciliacao.validacao.permitir_comparacao, false);
 assert.equal(endesaMixed.reconciliacao.periodo_fatura.dias, 31);
 
 const bi = parse([
