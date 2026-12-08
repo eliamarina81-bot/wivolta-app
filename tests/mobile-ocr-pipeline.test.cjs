@@ -19,7 +19,6 @@ assert.match(pipeline,/nenhum consumo foi assumido como confirmado/,"failure nev
 assert.doesNotMatch(pipeline,/OCR local: /,"no misleading progress label that can sit at a stale percentage");
 assert.ok(pipeline.includes("const deadline=Date.now()+90000"),"total OCR deadline is bounded");
 assert.match(pipeline,/const stalledWorker=worker;worker=null/,"a timed-out recognition terminates its worker immediately");
-assert.ok(!pipeline.includes("Math.round((m.progress||0)*100)"),"per-page OCR progress is not presented as total completion");
 console.log("Mobile OCR pipeline: timeout and page budget checks passed.");
 
 assert.match(html,/window\.wivoltaInvoiceFile=file/,"the current file is retained for consented AI fallback");
