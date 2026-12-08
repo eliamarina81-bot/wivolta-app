@@ -1065,7 +1065,7 @@ function extractNaturalGasDetails(text){
    if(m)escalo=Number(m[1]);
   }
   const consumptionLabel=/\b(?:g[aá]s(?:\s+natural)?|consumo\s+(?:de\s+)?g[aá]s|consumo\s+(?:total|medido|estimado))\b/i.test(line)||gasSection&&/\b(?:consumo|energia\s+faturada|quantidade)\b/i.test(line);
-  const candidate=consumptionLabel?near:line;
+  const candidate=consumptionLabel?(/\bkwh\b/i.test(line)?line:near):line;
   if(gasNear&&consumptionLabel&&/\bkwh\b/i.test(candidate)&&!/(?:isp|imposto|taxa|\biva\b|acesso)/i.test(candidate)){
    const m=candidate.match(/([\d.]+(?:,[\d]+)?)\s*kwh\b/i);
    if(m){const value=number(m[1]),kind=/estimad[oa]/i.test(candidate)?"estimado":/medid[oa]/i.test(candidate)?"medido":"unico";if(value!==null&&!gasKwhRows.some(row=>row.value===value&&row.kind===kind))gasKwhRows.push({value,kind});}
