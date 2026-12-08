@@ -1508,6 +1508,7 @@ async function processarFatura(event){
        try{await withInvoiceTimeout(stalledWorker.terminate(),3000,"");}catch(_){}
        throw recognitionError;
       }
+      const pageConfidence=Number(result?.data?.confidence);if(Number.isFinite(pageConfidence))ocrConfidenceValues.push(pageConfidence);
       ocrText+="\n"+(result?.data?.text||"");
       canvas.width=1;canvas.height=1;
      }

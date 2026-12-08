@@ -27,3 +27,5 @@ assert.match(html,/if\(!consent\.checked[\s\S]*?prepararImagensFatura\(file,pdf,
 assert.match(pipeline,/window\.wivoltaOcrWasUsed=true/,"visual OCR use is tracked");
 assert.match(pipeline,/window\.wivoltaOcrConfidence=ocrConfidenceValues/,"per-page OCR confidence is retained");
 assert.match(html,/ocrEvidenceIsReliable/,"low-confidence OCR blocks automatic confirmation");
+
+assert.match(pipeline,/ocrConfidenceValues\.push\(pageConfidence\)/,"scanned PDF page confidence is retained");
