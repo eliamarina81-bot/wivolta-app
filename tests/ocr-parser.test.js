@@ -51,6 +51,7 @@ assert.equal(endesaMixed.simples, "", "never surfaces a mixed-period or inflated
 assert.equal(endesaMixed.validacao.consumo_luz_por_validar, true);
 assert.equal(endesaMixed.reconciliacao.validacao.permitir_comparacao, false);
 assert.equal(endesaMixed.reconciliacao.periodo_fatura.dias, 31);
+assert.equal(endesaMixed.total_fatura, "126.87", "uses the dual invoice total instead of the electricity subtotal");
 
 const bi = parse([
   "EDP Comercial",
