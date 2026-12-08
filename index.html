@@ -1164,7 +1164,7 @@ function parseFaturaText(text){
  const structured=extractStructuredConsumptions(clean);
  const reconciliation=extractInvoiceReconciliation(clean);
  const hasInvoicePeriodLabel=/per[ií]odo\s+(?:de\s+)?fatura[cç][aã]o/i.test(clean);
- const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.permitir_comparacao===false&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel)));
+ const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.permitir_comparacao===false&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean)));
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
  // O mesmo consumo repete-se em Tarifas de Acesso e no ISPE; usar apenas a secção comercial.
  const galpCommercialTotal=galpInvoice?extractCommercializationSimpleTotal(clean):null;
