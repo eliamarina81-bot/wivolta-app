@@ -1156,7 +1156,7 @@ function extractInvoiceReconciliation(text){
   consumo_validado_periodo:{luz_kwh:luz.confirmado?luz.kwh:null,gas_kwh:gas.confirmado?gas.kwh:null,estado:luz.confirmado||gas.confirmado?"parcialmente_validado":"por_validar"},
   linhas:entries,
   taxa_iec_kwh:iecKwh,
-  validacao:{consumo_luz_confirmado:luz.confirmado,consumo_gas_confirmado:gas.confirmado,permitir_comparacao:luz.confirmado&&gas.confirmado,necessita_reconciliacao:!luz.confirmado||!gas.confirmado}
+  validacao:{consumo_luz_confirmado:luz.confirmado,consumo_gas_confirmado:gas.confirmado,permitir_comparacao_luz:luz.confirmado,permitir_comparacao_gas:gas.confirmado,permitir_comparacao:luz.confirmado||gas.confirmado,necessita_reconciliacao_luz:!luz.confirmado,necessita_reconciliacao_gas:!gas.confirmado}
  };
 }
 function parseFaturaText(text){
@@ -1171,15 +1171,10 @@ function parseFaturaText(text){
  const structured=extractStructuredConsumptions(clean);
  const reconciliation=extractInvoiceReconciliation(clean);
  const ocrEvidenceReliable=(globalThis.WivoltaInvoiceReconciliation?.ocrEvidenceIsReliable?.(globalThis.wivoltaOcrWasUsed===true,globalThis.wivoltaOcrConfidence)!==false)&&globalThis.wivoltaOcrTimedOut!==true;
- if(!ocrEvidenceReliable&&reconciliation?.validacao){
-  reconciliation.validacao.consumo_luz_confirmado=false;
-  reconciliation.validacao.consumo_gas_confirmado=false;
-  reconciliation.validacao.permitir_comparacao=false;
-  if(reconciliation.consumo_validado_periodo){reconciliation.consumo_validado_periodo.luz_kwh=null;reconciliation.consumo_validado_periodo.gas_kwh=null;reconciliation.consumo_validado_periodo.estado="por_validar";}
-  // Preservar os valores detetados para revisão; apenas os valores validados ficam nulos.
- }
+ // A confiança global do OCR não mistura os estados: cada serviço mantém a sua reconciliação.
+ // A confirmação manual do utilizador continua a ser exigida pelo controlo de comparação.
  const hasInvoicePeriodLabel=/per[ií]odo\s+(?:de\s+)?fatura[cç][aã]o/i.test(clean);
- const reconciliationBlocksElectricity=Boolean(!ocrEvidenceReliable||reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean)));
+ const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean)));
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
  // O mesmo consumo repete-se em Tarifas de Acesso e no ISPE; usar apenas a secção comercial.
  const galpCommercialTotal=galpInvoice?extractCommercializationSimpleTotal(clean):null;
@@ -1198,8 +1193,8 @@ function parseFaturaText(text){
  const ignoreHistoricalPeriods=Boolean(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples"));
  const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;
  const resolvedStructuredTotal=galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal);const reconciledLightKwh=reconciliation?.validacao?.consumo_luz_confirmado===true?reconciliation.consumo_validado_periodo?.luz_kwh:null;const confirmedSimpleLegacy=tarifaDeclarada==="simples"&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=reconciliationBlocksElectricity?null:(reconciledLightKwh!==null&&reconciledLightKwh!==undefined?reconciledLightKwh:(resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue))));
- const detectedLightKwh=reconciliation?.consumo_bruto_detetado?.luz_kwh??resolvedStructuredTotal??legacySimpleValue;
- const displaySimpleKwh=consumoFinalKwh===null&&!ocrEvidenceReliable?detectedLightKwh:consumoFinalKwh;
+ const detectedLightKwh=reconciliation?.consumo_bruto_detetado?.luz_kwh??((hasAmbiguityOrWarning||ignoreHistoricalPeriods)?null:(resolvedStructuredTotal??legacySimpleValue));
+ const displaySimpleKwh=consumoFinalKwh===null?detectedLightKwh:consumoFinalKwh;
  const warnings=[
   ...(Array.isArray(structured?.warnings)?structured.warnings:[]),
   ...(!ocrEvidenceReliable?["Confirma ou corrige o consumo apresentado antes de comparar."]:[]),
@@ -1210,8 +1205,8 @@ function parseFaturaText(text){
  const safeSimple=displaySimpleKwh===null||displaySimpleKwh===undefined?"":String(displaySimpleKwh);
  const gasDetails=extractNaturalGasDetails(clean);
  const sectionTotals=extractInvoiceSectionTotals(clean);
- const resolvedGasKwh=ocrEvidenceReliable?(reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh):null;
- const gasAmbiguous=!ocrEvidenceReliable||gasDetails.gas_ambiguous===true;
+ const resolvedGasKwh=reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh;
+ const gasAmbiguous=gasDetails.gas_ambiguous===true;
  const cleanValue=v=>String(v||"").replace(/[ ]/g,"").replace(",",".");
  const nif=findNif(clean),cpe=findCode(clean,"CPE"),cui=findCode(clean,"CUI");
  const periodValue=key=>{if(ignoreHistoricalPeriods)return "";const hourlyValue=hourly?.values?.[key];if(hourlyValue!==undefined&&hourlyValue!==null&&String(hourlyValue)!=="")return String(hourlyValue);const structuredKey=key==="fora"?"foraDeVazio":key;const structuredValue=structured?.byPeriod?.[structuredKey];return typeof structuredValue==="number"?String(structuredValue):"";};

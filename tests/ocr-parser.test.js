@@ -190,4 +190,52 @@ assert.equal(goldenergySimple.potencia, "3.45");
 assert.equal(goldenergySimple.tarifa, "simples");
 assert.equal(goldenergySimple.simples, "300", "Goldenergy simple electricity extracts the commercial energy quantity once, excluding network, tax and historical meter rows");
 
-console.log("OCR parser tests: PASS (45+ checks)");
+const reconciliationSource = fs.readFileSync(path.join(__dirname, "..", "lib", "invoice-reconciliation.js"), "utf8");
+vm.runInContext(reconciliationSource, context);
+context.WivoltaInvoiceReconciliation = context.window.WivoltaInvoiceReconciliation;
+
+const endesaReviewText = [
+  "Comercializador: Endesa",
+  "Período de faturação: 19/07/2021 a 18/08/2021",
+  "Potência contratada 6,90 kVA",
+  "Tarifa simples",
+  "Luz | Real | 19/07/2021 a 18/08/2021 716 kWh",
+  "Luz | Estimado | 19/07/2021 a 18/08/2021 173 kWh",
+  "Gás | Real | 19/07/2021 a 18/08/2021 771 kWh",
+  "Gás | Estimado | 19/07/2021 a 18/08/2021 116 kWh",
+  "Gás natural",
+  "Consumo medido 68 m³",
+  "Gás natural escalão 3",
+  "Leitura anterior 494 m³",
+  "Leitura atual 504 m³",
+  "LUZ | 90,77 €",
+  "GÁS | 36,10 €",
+  "TOTAL DA FATURA | 126,87 €"
+].join("\n");
+const endesaReview = parse(endesaReviewText);
+assert.equal(endesaReview.fornecedor, "Endesa", "identifies Endesa");
+assert.equal(endesaReview.potencia, "6.90", "keeps contracted power");
+assert.equal(endesaReview.simples, "889", "adds only electricity real and estimated kWh");
+assert.equal(endesaReview.gas, "887", "adds only gas real and estimated kWh");
+assert.equal(endesaReview.gas_m3, 68, "keeps measured gas volume separate from kWh");
+assert.equal(endesaReview.gas_escalao, 3, "extracts gas tariff band");
+assert.equal(endesaReview.total_fatura, "126.87", "keeps invoice euros separate from consumption");
+assert.equal(endesaReview.reconciliacao.validacao.consumo_luz_confirmado, true, "electricity reconciliation is independent");
+assert.equal(endesaReview.reconciliacao.validacao.consumo_gas_confirmado, true, "gas reconciliation is independent");
+assert.equal(endesaReview.reconciliacao.validacao.permitir_comparacao_luz, true);
+assert.equal(endesaReview.reconciliacao.validacao.permitir_comparacao_gas, true);
+
+const lightOnly = parse([
+  "Comercializador: Endesa",
+  "Período de faturação: 19/07/2021 a 18/08/2021",
+  "Potência contratada 6,90 kVA",
+  "Tarifa simples",
+  "Luz | Real | 19/07/2021 a 18/08/2021 332 kWh"
+].join("\n"));
+assert.equal(lightOnly.simples, "332", "retains the simple electricity reading");
+context.mostrarCampos(lightOnly, "Eletricidade\nConsumo real 332 kWh");
+assert.equal(String(elements.get("ocr-simples").value), "332", "normalizes mock field values with String()");
+assert.equal(lightOnly.reconciliacao.validacao.permitir_comparacao_luz, true);
+assert.equal(lightOnly.reconciliacao.validacao.permitir_comparacao_gas, false);
+
+console.log("OCR parser tests: PASS (including independent Endesa electricity/gas cases)");
