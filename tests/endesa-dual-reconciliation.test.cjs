@@ -15,7 +15,7 @@ test("Endesa: identifica ciclo principal e duração de 31 dias",()=>{
 });
 test("Endesa: mantém deduções em euros e nunca as confunde com kWh",()=>{
  const deductions=result.linhas.filter(x=>x.tipo_leitura==="acerto");
- assert.deepEqual(deductions.map(x=>x.valor_eur),[-36.62,-33.68,-23.94]);
+ assert.deepEqual(JSON.parse(JSON.stringify(deductions.map(x=>x.valor_eur))),[-36.62,-33.68,-23.94]);
  assert.ok(deductions.every(x=>x.kwh===null));
 });
 test("Endesa: classifica cada período individualmente",()=>{

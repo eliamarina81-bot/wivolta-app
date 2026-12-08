@@ -1137,7 +1137,7 @@ function extractInvoiceReconciliation(text){
  const iecKwh=iec.reduce((sum,e)=>sum+(e.kwh||0),0)||null;
  return {
   moeda:"EUR",
-  periodo_fatura:{inicio:iso(periodStart),fim:iso(periodEnd),dias:days},
+  periodo_fatura:{inicio:iso(periodStart),fim:iso(periodEnd),dias},
   totais_fatura:totals,
   consumo_bruto_detetado:{luz_kwh:null,gas_kwh:gasKwhRows.length?gasKwhRows.reduce((sum,e)=>sum+e.kwh,0):null,gas_m3:gasM3,gas_escalao:gasEscalao},
   consumo_validado_periodo:{luz_kwh:null,gas_kwh:null,estado:"por_validar"},
