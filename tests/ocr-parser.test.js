@@ -32,6 +32,25 @@ vm.createContext(context);
 vm.runInContext(inline, context);
 const parse = context.parseFaturaText;
 
+const endesaMixed = parse([
+  "Endesa",
+  "Período de faturação: 19/07/2021 a 18/08/2021",
+  "Tarifa simples",
+  "Potência contratada 6,90 kVA",
+  "Consumo total 4323 kWh",
+  "Luz | Real | 11/05/2021 a 26/07/2021 | 459 kWh",
+  "Luz | Estimado | 27/07/2021 a 18/08/2021 | 96 kWh",
+  "Luz | Real | 11/05/2021 a 26/07/2021 | 257 kWh",
+  "Luz | Estimado | 27/07/2021 a 18/08/2021 | 77 kWh",
+  "Luz | IEC | 11/05/2021 a 18/08/2021 | 889 kWh",
+  "Leitura estimada 082527 kWh",
+  "Última leitura real 82354 kWh",
+  "Total eletricidade 90,77 €"
+].join("\n"));
+assert.equal(endesaMixed.simples, "", "never surfaces a mixed-period or inflated OCR total as confirmed electricity consumption");
+assert.equal(endesaMixed.validacao.consumo_luz_por_validar, true);
+assert.equal(endesaMixed.reconciliacao.periodo_fatura.dias, 31);
+
 const bi = parse([
   "EDP Comercial",
   "NIF 123456789",
