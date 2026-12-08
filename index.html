@@ -1121,7 +1121,7 @@ function extractInvoiceReconciliation(text){
   const inside=Boolean(periodStart&&periodEnd&&start>=periodStart&&end<=periodEnd);
   entries.push({commodity,tipo_leitura:type,data_inicio:startIso,data_fim:endIso,dentro_periodo_fatura:inside,kwh:kwhMatch?money(kwhMatch[1]):null,valor_eur:eurMatch?money(eurMatch[1]):null,estado:type==="taxa_iec"?"nao_agregar_ao_consumo":type==="acerto"?"reconciliacao_necessaria":inside?"por_validar":"fora_do_periodo_principal"});
  }
- const genericEvidence=window.WivoltaInvoiceReconciliation?.extractEvidenceLines(source,{inicio:iso(periodStart),fim:iso(periodEnd)})||[];
+ const genericEvidence=globalThis.WivoltaInvoiceReconciliation?.extractEvidenceLines(source,{inicio:iso(periodStart),fim:iso(periodEnd)})||[];
  for(const row of genericEvidence){const signature=[row.commodity,row.tipo_leitura,row.data_inicio,row.data_fim,row.kwh,row.valor_eur].join("|");if(!entries.some(existing=>[existing.commodity,existing.tipo_leitura,existing.data_inicio,existing.data_fim,existing.kwh,existing.valor_eur].join("|")===signature))entries.push(row);}
  const findAmount=re=>{for(const line of lines){const m=line.match(re);if(m)return money(m[1]);}return null;};
  const totals={
