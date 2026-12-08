@@ -1064,7 +1064,7 @@ function extractNaturalGasDetails(text){
    const m=near.match(/escal[aã]o(?:\s+tarif[aá]rio)?\s*:?\s*(?:escal[aã]o\s*)?(\d+)/i)||near.match(/g[aá]s\s+natural\s+escal[aã]o\s*(\d+)/i);
    if(m)escalo=Number(m[1]);
   }
-  const consumptionLabel=/\b(?:consumo\s+(?:de\s+)?g[aá]s|g[aá]s\s+natural|consumo\s+(?:total|medido|estimado))\b/i.test(line)||gasSection&&/\b(?:consumo|energia\s+faturada|quantidade)\b/i.test(line);
+  const consumptionLabel=/\b(?:g[aá]s(?:\s+natural)?|consumo\s+(?:de\s+)?g[aá]s|consumo\s+(?:total|medido|estimado))\b/i.test(line)||gasSection&&/\b(?:consumo|energia\s+faturada|quantidade)\b/i.test(line);
   const candidate=consumptionLabel?near:line;
   if(gasNear&&consumptionLabel&&/\bkwh\b/i.test(candidate)&&!/(?:isp|imposto|taxa|\biva\b|acesso)/i.test(candidate)){
    const m=candidate.match(/([\d.]+(?:,[\d]+)?)\s*kwh\b/i);
