@@ -1162,8 +1162,16 @@ function parseFaturaText(text){
  // Motor genérico: identifica secções e natureza dos valores, sem regras por fornecedor.
  const structured=extractStructuredConsumptions(clean);
  const reconciliation=extractInvoiceReconciliation(clean);
+ const ocrEvidenceReliable=(globalThis.WivoltaInvoiceReconciliation?.ocrEvidenceIsReliable?.(globalThis.wivoltaOcrWasUsed===true,globalThis.wivoltaOcrConfidence)!==false)&&globalThis.wivoltaOcrTimedOut!==true;
+ if(!ocrEvidenceReliable&&reconciliation?.validacao){
+  reconciliation.validacao.consumo_luz_confirmado=false;
+  reconciliation.validacao.consumo_gas_confirmado=false;
+  reconciliation.validacao.permitir_comparacao=false;
+  if(reconciliation.consumo_validado_periodo){reconciliation.consumo_validado_periodo.luz_kwh=null;reconciliation.consumo_validado_periodo.gas_kwh=null;reconciliation.consumo_validado_periodo.estado="por_validar";}
+  if(reconciliation.consumo_bruto_detetado){reconciliation.consumo_bruto_detetado.luz_kwh=null;reconciliation.consumo_bruto_detetado.gas_kwh=null;}
+ }
  const hasInvoicePeriodLabel=/per[ií]odo\s+(?:de\s+)?fatura[cç][aã]o/i.test(clean);
- const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean)));
+ const reconciliationBlocksElectricity=Boolean(!ocrEvidenceReliable||reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean)));
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
  // O mesmo consumo repete-se em Tarifas de Acesso e no ISPE; usar apenas a secção comercial.
  const galpCommercialTotal=galpInvoice?extractCommercializationSimpleTotal(clean):null;
@@ -1173,7 +1181,7 @@ function parseFaturaText(text){
  const hourly=parseMeterReadingTable(clean)||parseHourlyConsumptionTable(clean)||extractElectricityMeterDeltas(clean);
  const hasHourlyLabels=Boolean(hourly)||["bi-horário","tri-horário"].includes(tarifaDeclarada||tarifaPorRotulos||structured?.ciclo);
  // Nunca deixar o leitor antigo contornar uma ambiguidade detetada pelo motor genérico.
- const hasAmbiguityOrWarning=Boolean(structured?.needsManualConfirmation)||(Array.isArray(structured?.warnings)&&structured.warnings.length>0)||galpConsumptionMismatch||reconciliationBlocksElectricity;
+ const hasAmbiguityOrWarning=Boolean(structured?.needsManualConfirmation)||(Array.isArray(structured?.warnings)&&structured.warnings.length>0)||galpConsumptionMismatch||!ocrEvidenceReliable||reconciliationBlocksElectricity;
  const legacyRaw=simpleRows?.value;
  const legacyNumber=typeof legacyRaw==="number"?legacyRaw:(typeof legacyRaw==="string"&&legacyRaw.trim()!==""?Number(legacyRaw.replace(",", ".")):NaN);
  const legacySimpleValue=Number.isFinite(legacyNumber)&&legacyNumber>0?legacyNumber:null;
@@ -1184,6 +1192,7 @@ function parseFaturaText(text){
  const resolvedStructuredTotal=galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal);const reconciledLightKwh=reconciliation?.validacao?.consumo_luz_confirmado===true?reconciliation.consumo_validado_periodo?.luz_kwh:null;const confirmedSimpleLegacy=tarifaDeclarada==="simples"&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=reconciliationBlocksElectricity?null:(reconciledLightKwh!==null&&reconciledLightKwh!==undefined?reconciledLightKwh:(resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue))));
  const warnings=[
   ...(Array.isArray(structured?.warnings)?structured.warnings:[]),
+  ...(!ocrEvidenceReliable?["A leitura automática não teve confiança suficiente. Confirma os dados manualmente antes de comparar."]:[]),
   ...(galpConsumptionMismatch?[`A soma da secção Comercialização (${galpCommercialTotal} kWh) diverge do ISPE (${galpIspeTotal} kWh); consumo por confirmar e análise IA recomendada.`]:[]),
   ...(tariffConflict?[`A tarifa declarada (${tarifaDeclarada}) diverge dos períodos detetados na tabela (${detectedTableCycle}); ciclo e consumos por confirmar manualmente.`]:[]),
   ...(hasAmbiguityOrWarning&&legacySimpleValue!==null?[`Leitura antiga (${legacySimpleValue} kWh) ignorada por existir ambiguidade/aviso na estrutura; confirme o consumo manualmente.`]:[])
@@ -1191,8 +1200,8 @@ function parseFaturaText(text){
  const safeSimple=consumoFinalKwh===null?"":String(consumoFinalKwh);
  const gasDetails=extractNaturalGasDetails(clean);
  const sectionTotals=extractInvoiceSectionTotals(clean);
- const resolvedGasKwh=reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh;
- const gasAmbiguous=gasDetails.gas_ambiguous===true;
+ const resolvedGasKwh=ocrEvidenceReliable?(reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh):null;
+ const gasAmbiguous=!ocrEvidenceReliable||gasDetails.gas_ambiguous===true;
  const cleanValue=v=>String(v||"").replace(/[ ]/g,"").replace(",",".");
  const nif=findNif(clean),cpe=findCode(clean,"CPE"),cui=findCode(clean,"CUI");
  const periodValue=key=>{if(ignoreHistoricalPeriods)return "";const hourlyValue=hourly?.values?.[key];if(hourlyValue!==undefined&&hourlyValue!==null&&String(hourlyValue)!=="")return String(hourlyValue);const structuredKey=key==="fora"?"foraDeVazio":key;const structuredValue=structured?.byPeriod?.[structuredKey];return typeof structuredValue==="number"?String(structuredValue):"";};
@@ -1391,6 +1400,9 @@ function resetInvoiceSession(){
  window.wivoltaInvoiceSessionId=window.crypto?.randomUUID?window.crypto.randomUUID():(Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
  window.wivoltaOcrImages=[];
  window.wivoltaOcrText="";
+ window.wivoltaOcrWasUsed=false;
+ window.wivoltaOcrConfidence=null;
+ window.wivoltaOcrTimedOut=false;
  window.wivoltaInvoiceFile=null;
  window.wivoltaInvoiceConsent=null;
  window.wivoltaInvoiceNeedsConfirmation=true;
@@ -1444,7 +1456,7 @@ async function processarFatura(event){
  window.wivoltaInvoiceFile=file;
  const isPdf=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");
  const status=$("ocr-status");status.style.display="flex";status.textContent="A preparar leitura da fatura…";
- let worker=null,pdf=null,ocrTimedOut=false;
+ let worker=null,pdf=null,ocrTimedOut=false,ocrConfidenceValues=[];
  try{
   let text="",pdfReadError="";
   const consumoDetetado=value=>[value?.simples,value?.fora,value?.vazio,value?.cheias,value?.ponta,value?.gas].filter(v=>String(v||"").trim()!=="").length;
@@ -1469,6 +1481,7 @@ async function processarFatura(event){
     const deadline=Date.now()+90000;
     try{
      status.textContent="A preparar leitura visual…";
+     window.wivoltaOcrWasUsed=true;
      worker=await withInvoiceTimeout(Tesseract.createWorker("por",1,{logger:m=>{
       if(m.status==="recognizing text"){
        status.textContent="A ler página "+(window.wivoltaOcrCurrentPage||1)+" de "+ocrPages+"…";
@@ -1509,12 +1522,16 @@ async function processarFatura(event){
    if(pdf.numPages>5&&!text.trim())ocrTimedOut=true;
   }else if(window.Tesseract){
    status.textContent="A preparar leitura da imagem…";
+   window.wivoltaOcrWasUsed=true;
    worker=await withInvoiceTimeout(Tesseract.createWorker("por",1,{logger:m=>{
     if(m.status==="recognizing text")status.textContent="A ler imagem · "+Math.round((m.progress||0)*100)+"%";
    }}),45000,"O motor de leitura demorou demasiado a iniciar.");
    const result=await withInvoiceTimeout(worker.recognize(file),45000,"O OCR demorou demasiado nesta imagem.");
    text=result?.data?.text||"";
+   const imageConfidence=Number(result?.data?.confidence);if(Number.isFinite(imageConfidence))ocrConfidenceValues.push(imageConfidence);
   }
+  window.wivoltaOcrConfidence=ocrConfidenceValues.length?ocrConfidenceValues.reduce((a,b)=>a+b,0)/ocrConfidenceValues.length:null;
+  window.wivoltaOcrTimedOut=ocrTimedOut;
   if(worker){await withInvoiceTimeout(worker.terminate(),7000,"A terminar o motor OCR.");worker=null;}
   if(sessionId!==window.wivoltaInvoiceSessionId)return;
   window.wivoltaOcrText=text;

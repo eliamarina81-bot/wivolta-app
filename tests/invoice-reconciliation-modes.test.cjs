@@ -168,3 +168,12 @@ test("Goldenergy digitalizada: OCR ruidoso não gera consumo confirmado",()=>{
  assert.equal(api.reconcileConsumptionRows(rows,"luz").confirmado,false);
  assert.equal(api.reconcileConsumptionRows(rows,"gas").confirmado,false);
 });
+
+test("OCR de digitalização com confiança baixa não pode confirmar consumos",()=>{
+ assert.equal(api.ocrEvidenceIsReliable(false,null),true,"PDF com texto nativo não depende da confiança OCR");
+ assert.equal(api.ocrEvidenceIsReliable(true,85),true);
+ assert.equal(api.ocrEvidenceIsReliable(true,65),true);
+ assert.equal(api.ocrEvidenceIsReliable(true,41.3),false,"média real aproximada da página 1 Goldenergy");
+ assert.equal(api.ocrEvidenceIsReliable(true,32.6),false,"média real aproximada da página 2 Goldenergy");
+ assert.equal(api.ocrEvidenceIsReliable(true,null),false,"OCR sem score não confirma consumos");
+});

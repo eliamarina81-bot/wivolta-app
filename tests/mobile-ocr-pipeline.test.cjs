@@ -23,3 +23,7 @@ console.log("Mobile OCR pipeline: timeout and page budget checks passed.");
 
 assert.match(html,/window\.wivoltaInvoiceFile=file/,"the current file is retained for consented AI fallback");
 assert.match(html,/if\(!consent\.checked[\s\S]*?prepararImagensFatura\(file,pdf,3,1050\)/,"multimodal images are prepared lazily after explicit consent");
+
+assert.match(pipeline,/window\.wivoltaOcrWasUsed=true/,"visual OCR use is tracked");
+assert.match(pipeline,/window\.wivoltaOcrConfidence=ocrConfidenceValues/,"per-page OCR confidence is retained");
+assert.match(html,/ocrEvidenceIsReliable/,"low-confidence OCR blocks automatic confirmation");
