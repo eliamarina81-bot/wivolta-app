@@ -14,7 +14,7 @@ assert.match(pipeline,/getViewport\(\{scale:1.5\}\)/,"OCR rendering uses mobile-
 assert.match(pipeline,/worker\.recognize\(canvas\),remaining/,"each OCR page has a bounded recognition time");
 assert.match(pipeline,/page\.render\(\{canvasContext:ctx,viewport\}\)\.promise,25000/,"PDF rendering has a timeout");
 assert.doesNotMatch(pipeline,/prepararImagensFatura\(file,pdf\)/,"PDF pages are not eagerly rasterized before text extraction");
-assert.match(pipeline,/A leitura automática demorou mais do que o esperado/,"OCR timeout has a clear manual fallback");
+assert.match(pipeline,/A leitura demorou mais do que o esperado/,"OCR timeout has a clear manual fallback");
 assert.match(pipeline,/nenhum consumo foi assumido como confirmado/,"failure never reports an unverified consumption as confirmed");
 assert.doesNotMatch(pipeline,/OCR local: /,"no misleading progress label that can sit at a stale percentage");
 assert.ok(pipeline.includes("const deadline=Date.now()+90000"),"total OCR deadline is bounded");
