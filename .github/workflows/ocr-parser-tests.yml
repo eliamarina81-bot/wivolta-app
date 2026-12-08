@@ -20,6 +20,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Teste de regressão do OCR mobile
+        run: node tests/mobile-ocr-pipeline.test.cjs
       - name: Teste de regressão do parser OCR (26 verificações)
         run: node tests/ocr-parser.test.js
       - name: Teste Endesa — reconciliação dual, acertos e IEC
