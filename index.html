@@ -1077,7 +1077,7 @@ function extractNaturalGasDetails(text){
  else if(estimated.length===1&&measured.length===0&&unique.length===0)gasKwh=estimated[0].value;
  else if(unique.length===1&&measured.length===0&&estimated.length===0)gasKwh=unique[0].value;
  if(gasKwh===null&&gasM3!==null&&pcs!==null)gasKwh=Number((gasM3*pcs).toFixed(2));
- return {gas_m3:gasM3,gas_pcs_kwh_m3:pcs,gas_kwh:gasKwh,gas_escalao:escalo};
+ return {gas_m3:gasM3,gas_pcs_kwh_m3:pcs,gas_kwh:gasKwh,gas_escalao:escalo,gas_ambiguous:gasKwhRows.length>1&&gasKwh===null};
 }
 function extractElectricityMeterDeltas(text){
  const lines=String(text||"").split(/\r?\n/);const values={};let matched=0;
@@ -1127,7 +1127,7 @@ function parseFaturaText(text){
  const gasDetails=extractNaturalGasDetails(clean);
  const sectionTotals=extractInvoiceSectionTotals(clean);
  const resolvedGasKwh=gasDetails.gas_kwh;
- const gasAmbiguous=gasEntries.length>1&&!gasHasDistinctPeriods&&gasDetails.gas_kwh===null;
+ const gasAmbiguous=gasDetails.gas_ambiguous===true;
  const cleanValue=v=>String(v||"").replace(/[ ]/g,"").replace(",",".");
  const nif=findNif(clean),cpe=findCode(clean,"CPE"),cui=findCode(clean,"CUI");
  const periodValue=key=>{if(ignoreHistoricalPeriods)return "";const hourlyValue=hourly?.values?.[key];if(hourlyValue!==undefined&&hourlyValue!==null&&String(hourlyValue)!=="")return String(hourlyValue);const structuredKey=key==="fora"?"foraDeVazio":key;const structuredValue=structured?.byPeriod?.[structuredKey];return typeof structuredValue==="number"?String(structuredValue):"";};
