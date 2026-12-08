@@ -1326,7 +1326,7 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
 }
 let wivoltaConfirmationGate=null;
 function usarDadosConfirmadosNoAutoSwitch(){
- const status=$("ocr-autoswitch-status");if(!wivoltaConfirmationGate||!wivoltaConfirmationGate.isInvoiceConfirmed()){status.textContent="Confirme novamente todos os campos da fatura antes de os transferir.";return;}
+ const status=$("ocr-autoswitch-status");if(!wivoltaConfirmationGate||!wivoltaConfirmationGate.isInvoiceConfirmed("dual")){status.textContent="Confirme os dados de eletricidade e gás antes de os transferir para o AutoSwitch.";return;}
  const get=id=>String($(id)?.value||"").trim();const set=(from,to)=>{const value=get(from),target=$(to);if(value&&target)target.value=target.type==="number"?value.replace(",","."):value;};set("ocr-fornecedor","as-provider");set("ocr-tarifa","as-plan");set("ocr-potencia","as-power");
  const tariff=get("ocr-tarifa").toLowerCase(),cycle=/tri/.test(tariff)?"tri-horario":/bi/.test(tariff)?"bi-horario":/simples/.test(tariff)?"simples":"";if(cycle)$("as-cycle").value=cycle;if(cycle){$("of-ciclo").value=cycle;$("of-ciclo").dispatchEvent(new Event("change"));} $("of-segmento").value=$("as-segment").value;const powerValue=get("ocr-potencia").replace(",",".");if(powerValue&&[...$("of-potencia").options].some(option=>option.value===powerValue))$("of-potencia").value=powerValue;const annualSimple=get("ocr-anual-simples"),annualOut=get("ocr-anual-fora"),annualEmpty=get("ocr-anual-vazio");if(cycle==="simples"&&annualSimple)$("of-consumo").value=annualSimple;else if(cycle==="bi-horario"&&annualOut&&annualEmpty){const totalAnnual=Number(annualOut.replace(",","."))+Number(annualEmpty.replace(",","."));if(Number.isFinite(totalAnnual)&&totalAnnual>0){$("of-consumo").value=String(totalAnnual);$("of-vazio").value=String(Number((Number(annualEmpty.replace(",","."))/totalAnnual*100).toFixed(2)));}}else $("of-consumo").value="";
  const gasPresent=Boolean(get("ocr-gas")||get("ocr-preco-gas")||get("ocr-termo-gas")),electricityPresent=Boolean(get("ocr-simples")||get("ocr-fora")||get("ocr-vazio")||get("ocr-cheias")||get("ocr-ponta")||get("ocr-preco-simples")||get("ocr-preco-fora")||get("ocr-preco-vazio"));$("as-energy").value=gasPresent&&electricityPresent?"dual":gasPresent?"gas":"eletricidade";
@@ -1338,7 +1338,7 @@ function setupWivoltaConfirmationGate(){
  const checkbox=$("ocr-confirmar"),button=$("of-comparar"),status=$("ocr-validacao");
  if(!checkbox||!button)return;
  wivoltaConfirmationGate=createWivoltaConfirmationGate({confirmCheckboxEl:checkbox,compareButtonEl:button,statusEl:status});window.wivoltaConfirmationGate=wivoltaConfirmationGate;
- const bridgeButton=$("ocr-usar-autoswitch");const syncBridgeButton=()=>{if(bridgeButton){bridgeButton.disabled=!wivoltaConfirmationGate.isInvoiceConfirmed();bridgeButton.style.opacity=bridgeButton.disabled?".65":"1";}};
+ const bridgeButton=$("ocr-usar-autoswitch");const syncBridgeButton=()=>{if(bridgeButton){bridgeButton.disabled=!wivoltaConfirmationGate.isInvoiceConfirmed("dual");bridgeButton.style.opacity=bridgeButton.disabled?".65":"1";}};
  checkbox.addEventListener("change",()=>{
   if(checkbox.checked)wivoltaConfirmationGate.confirmManually();else wivoltaConfirmationGate.invalidateOnDataChange("Confirmação retirada.");syncBridgeButton();
  });
@@ -1960,7 +1960,7 @@ $("gas-compare").addEventListener("click",async()=>{
   syncBilling();
   const holder={nome:value("wa-holder-name"),nif:value("wa-holder-nif"),email:value("wa-holder-email"),telemovel:value("wa-holder-phone"),morada:value("wa-supply-address"),iban:value("wa-holder-iban")};
   const adhesionSnapshot={...confirmedSnapshot,cpe:value("wa-contract-cpe"),cui:value("wa-contract-cui")};
-  const result=window.WivoltaAdhesionRequest.buildAdhesionRequest({invoiceConfirmed:window.wivoltaConfirmationGate?.isInvoiceConfirmed()===true,confirmedSnapshot:adhesionSnapshot,selectedOffer,holder,consentRGPD:$("wa-rgpd").checked,ibanRequired:false});
+  const result=window.WivoltaAdhesionRequest.buildAdhesionRequest({invoiceConfirmed:window.wivoltaConfirmationGate?.isInvoiceConfirmed(selectedOffer?.tipo==="dual"?"dual":selectedOffer?.tipo==="gas"?"gas":"electricidade")===true,confirmedSnapshot:adhesionSnapshot,selectedOffer,holder,consentRGPD:$("wa-rgpd").checked,ibanRequired:false});
   if(result.status!=="ready_to_submit"){status.textContent="Não foi possível criar o rascunho: "+result.errors.join(" ");return;}
   result.request.titular.moradaFornecimento=value("wa-supply-address");
   result.request.titular.moradaFaturacao=value("wa-billing-address");
