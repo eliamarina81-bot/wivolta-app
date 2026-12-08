@@ -109,3 +109,62 @@ test("Goldenergy digitalizada com OCR ruidoso: datas incoerentes e texto sem evi
  assert.deepEqual(api.extractEvidenceLines(noisy,{}),[]);
  assert.equal(api.parseInvoicePeriod(noisy),null);
 });
+
+
+test("EDP Dual real: datas por extenso, consumo faturado e leitura/conversão separados; discrepância bloqueia apenas luz",()=>{
+ const fixture=[
+ "Período de faturação: 16 de outubro a 15 de novembro 2021",
+ "ELETRICIDADE FATURA Nº FT2021 DE: 16 de novembro 2021",
+ "Consumo real","Simples",
+ "16 out a 14 nov 2021 100 kWh",
+ "16 out a 14 nov 2021 44 kWh",
+ "Uma vez que a sua oferta pressupõe uma só leitura, o consumo medido é somado e faturado do seguinte modo: simples 148 kWh (42 + 44 + 62).",
+ "TAXAS E IMPOSTOS","IEC 144 kWh",
+ "ELETRICIDADE NOTA DE DÉBITO Nº ND2021","Consumo real","15 out a 15 out 2021 3 kWh","15 out a 15 out 2021 1 kWh",
+ "GÁS NATURAL FATURA Nº FT2021","Consumo real (escalão 2) 963 kWh","16 out a 14 nov 2021",
+ "A 14 de novembro recebemos uma leitura. O consumo real foi de 85 m³ o que corresponde a","986 kWh.",
+ "GÁS NATURAL NOTA DE DÉBITO Nº ND2021","Consumo real (escalão 2) 23 kWh","15 out a 15 out 2021",
+ "IECGNC 963 kWh"
+ ].join("\n");
+ const period=api.parseInvoicePeriod(fixture);
+ assert.deepEqual(period,{inicio:"2021-10-16",fim:"2021-11-15",dias:31});
+ const rows=api.extractEvidenceLines(fixture,period);
+ const light=api.reconcileConsumptionRows(rows,"luz"),gas=api.reconcileConsumptionRows(rows,"gas");
+ assert.equal(light.confirmado,false,"148 kWh não pode esconder a divergência face a 100+44");
+ assert.equal(gas.confirmado,true);assert.equal(gas.kwh,963);
+ assert.equal(rows.some(x=>x.commodity==="gas"&&x.kwh===986),false,"986 kWh da conversão/leitura não é consumo faturado");
+ assert.equal(rows.some(x=>x.commodity==="gas"&&x.kwh===23&&x.tipo_leitura==="nota_debito"),true);
+ assert.equal(rows.some(x=>x.commodity==="luz"&&x.kwh===144&&x.tipo_leitura==="taxa_iec"),true);
+});
+test("MEO Energia real: 24+100 kWh faturados =124; IEC 124 fica fora",()=>{
+ const fixture=[
+ "Período de faturação: 16/11/2022 a 15/12/2022",
+ "Detalhes da Fatura - ELETRICIDADE","Energia",
+ "Consumo em Simples 16/11/2022 15/12/2022 24,00 (kWh)",
+ "Consumo em Simples 16/11/2022 15/12/2022 100,00 (kWh)",
+ "Detalhes da Fatura - TAXAS E IMPOSTOS","IEC",
+ "Imposto Especial de Consumo Eletricidade 124,00 (kWh)"
+ ].join("\n");
+ const period=api.parseInvoicePeriod(fixture),rows=api.extractEvidenceLines(fixture,period);
+ const light=api.reconcileConsumptionRows(rows,"luz");
+ assert.equal(light.confirmado,true);assert.equal(light.kwh,124);
+ assert.equal(rows.filter(x=>x.tipo_leitura==="taxa_iec").reduce((n,x)=>n+x.kwh,0),124);
+});
+test("Plenitude real: leitura estimada 66+110+151+0 reconciliada com total faturado 327",()=>{
+ const fixture=[
+ "PERÍODO FATURAÇÃO: 11-03-2023 a 10-04-2023","ELETRICIDADE",
+ "Leitura Estimativa (10-04-2023)","66,00 kWh 110,00 kWh 151,00 kWh 0,00 kWh",
+ "Consumo Simples 327,00 kWh","Detalhes da Fatura - TAXAS E IMPOSTOS","Taxa IEC 327,00kWh"
+ ].join("\n");
+ const period=api.parseInvoicePeriod(fixture),rows=api.extractEvidenceLines(fixture,period);
+ const light=api.reconcileConsumptionRows(rows,"luz");
+ assert.equal(light.confirmado,true);assert.equal(light.kwh,327);
+ assert.equal(rows.filter(x=>x.tipo_leitura==="taxa_iec").length,1);
+});
+test("Goldenergy digitalizada: OCR ruidoso não gera consumo confirmado",()=>{
+ const noisy="Pag.1\nPag.2\nPag.3\nmgonto Eipecil de Consumo O eteneto";
+ const rows=api.extractEvidenceLines(noisy,{});
+ assert.deepEqual(rows,[]);
+ assert.equal(api.reconcileConsumptionRows(rows,"luz").confirmado,false);
+ assert.equal(api.reconcileConsumptionRows(rows,"gas").confirmado,false);
+});
