@@ -920,6 +920,7 @@ function parseInvoiceDate(value){
 }
 function findInvoicePeriod(text){
  const s=String(text||"").replace(/\u00a0/g," ");
+ const contextual=globalThis.WivoltaInvoiceReconciliation?.parseInvoicePeriod(s);if(contextual)return {inicio:contextual.inicio,fim:contextual.fim};
  const date=String.raw`(\d{1,2}(?:[\/. -]\d{1,2}[\/. -]|\s+[a-zç]+\.?\s+)\d{4})`;
  const prefix=String.raw`(?:per[ií]odo\s+(?:de\s+)?(?:fatura[cç][aã]o|consumo)|per[ií]odo\s+considerado|de\s+)`;
  const re=new RegExp(prefix+String.raw`[^\n]{0,50}?`+date+String.raw`\s*(?:a|at[eé]|[-–])\s*`+date,"i");
@@ -952,7 +953,8 @@ function findInvoiceTotal(text){
   /\btotal\s+(?:da\s+)?fatura\b/i,
   /\btotal\s+do\s+documento\b/i,
   /\bmontante\s+total\b/i,
-  /\bvalor\s+total\s+(?:da\s+)?fatura\b/i
+  /\bvalor\s+total\s+(?:da\s+)?fatura\b/i,
+  /\bquanto\s+tenho\s+(?:eu\s+)?a\s+pagar\b/i
  ];
  // Primeiro, procurar apenas rótulos explícitos do fecho global; a ordem dá prioridade a "Total a pagar".
  for(const label of labels){
@@ -1098,9 +1100,10 @@ function extractInvoiceReconciliation(text){
   return m?new Date(Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1]))):null;
  };
  const iso=date=>date?date.toISOString().slice(0,10):null;
- const periodMatch=source.match(/per[ií]odo\s+(?:de\s+)?fatura[cç][aã]o\s*:?\s*(\d{1,2}[/.]\d{1,2}[/.]\d{4})\s*(?:a|[-–])\s*(\d{1,2}[/.]\d{1,2}[/.]\d{4})/i);
- const periodStart=periodMatch?parseDate(periodMatch[1]):null;
- const periodEnd=periodMatch?parseDate(periodMatch[2]):null;
+ const periodMatch=source.match(/per[ií]odo\\s+(?:de\\s+)?fatura[cç][aã]o\\s*:?\\s*(\\d{1,2}[/.]\\d{1,2}[/.]\\d{4})\\s*(?:a|[-–])\\s*(\\d{1,2}[/.]\\d{1,2}[/.]\\d{4})/i);
+ const contextualPeriod=globalThis.WivoltaInvoiceReconciliation?.parseInvoicePeriod(source)||null;
+ const periodStart=periodMatch?parseDate(periodMatch[1]):contextualPeriod?.inicio?new Date(contextualPeriod.inicio+"T00:00:00Z"):null;
+ const periodEnd=periodMatch?parseDate(periodMatch[2]):contextualPeriod?.fim?new Date(contextualPeriod.fim+"T00:00:00Z"):null;
  const days=periodStart&&periodEnd?Math.round((periodEnd-periodStart)/86400000)+1:null;
  const money=value=>{if(value==null)return null;const n=Number(String(value).replace(/[.](?=\d{3}(?:\D|$))/g,"").replace(",", "."));return Number.isFinite(n)?Number(n.toFixed(2)):null;};
  const dateRange=/(\d{1,2}[/.]\d{1,2}[/.]\d{4})\s*(?:a|[-–])\s*(\d{1,2}[/.]\d{1,2}[/.]\d{4})/;
@@ -1133,8 +1136,8 @@ function extractInvoiceReconciliation(text){
  const gasM3=m3?money(m3[1]):null;
  const gasScaleMatch=source.match(/G[aá]s\s*\|\s*Escal[aã]o\s*\|?\s*(\d+)/i);
  const gasEscalao=gasScaleMatch?Number(gasScaleMatch[1]):null;
- const gasKwhRows=entries.filter(e=>e.commodity==="gas"&&e.tipo_leitura!=="taxa_iec"&&e.kwh!==null);
- const electricityRows=entries.filter(e=>e.commodity==="luz"&&e.tipo_leitura!=="taxa_iec");
+ const gasKwhRows=entries.filter(e=>e.commodity==="gas"&&["real","estimado"].includes(e.tipo_leitura)&&e.kwh!==null);
+ const electricityRows=entries.filter(e=>e.commodity==="luz"&&["real","estimado"].includes(e.tipo_leitura)&&e.kwh!==null);
  const hasUnreconciled=entries.some(e=>e.tipo_leitura==="acerto"||!e.dentro_periodo_fatura&&e.tipo_leitura!=="taxa_iec"||e.estado==="por_validar");
  const iec=entries.filter(e=>e.tipo_leitura==="taxa_iec");
  const iecKwh=iec.reduce((sum,e)=>sum+(e.kwh||0),0)||null;
@@ -1142,7 +1145,7 @@ function extractInvoiceReconciliation(text){
   moeda:"EUR",
   periodo_fatura:{inicio:iso(periodStart),fim:iso(periodEnd),dias:days},
   totais_fatura:totals,
-  consumo_bruto_detetado:{luz_kwh:null,gas_kwh:gasKwhRows.length?gasKwhRows.reduce((sum,e)=>sum+e.kwh,0):null,gas_m3:gasM3,gas_escalao:gasEscalao},
+  consumo_bruto_detetado:{luz_kwh:null,gas_kwh:gasKwhRows.length===1?gasKwhRows[0].kwh:null,gas_m3:gasM3,gas_escalao:gasEscalao},
   consumo_validado_periodo:{luz_kwh:null,gas_kwh:null,estado:"por_validar"},
   linhas:entries,
   taxa_iec_kwh:iecKwh,
@@ -1160,7 +1163,7 @@ function parseFaturaText(text){
  // Motor genérico: identifica secções e natureza dos valores, sem regras por fornecedor.
  const structured=extractStructuredConsumptions(clean);
  const reconciliation=extractInvoiceReconciliation(clean);
- const reconciliationBlocksElectricity=Boolean(reconciliation?.periodo_fatura?.inicio&&reconciliation?.validacao?.permitir_comparacao===false&&reconciliation?.linhas?.some(row=>row.commodity==="luz"));
+ const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.permitir_comparacao===false&&(!reconciliation?.linhas?.length||reconciliation?.linhas?.some(row=>row.commodity==="luz")));
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
  // O mesmo consumo repete-se em Tarifas de Acesso e no ISPE; usar apenas a secção comercial.
  const galpCommercialTotal=galpInvoice?extractCommercializationSimpleTotal(clean):null;
@@ -1188,7 +1191,7 @@ function parseFaturaText(text){
  const safeSimple=consumoFinalKwh===null?"":String(consumoFinalKwh);
  const gasDetails=extractNaturalGasDetails(clean);
  const sectionTotals=extractInvoiceSectionTotals(clean);
- const resolvedGasKwh=gasDetails.gas_kwh;
+ const resolvedGasKwh=reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh;
  const gasAmbiguous=gasDetails.gas_ambiguous===true;
  const cleanValue=v=>String(v||"").replace(/[ ]/g,"").replace(",",".");
  const nif=findNif(clean),cpe=findCode(clean,"CPE"),cui=findCode(clean,"CUI");
@@ -1197,7 +1200,7 @@ function parseFaturaText(text){
  const invoicePeriod=findInvoicePeriod(clean);let invoiceTotal=reconciliation.totais_fatura?.total_eur!==null&&reconciliation.totais_fatura?.total_eur!==undefined?reconciliation.totais_fatura.total_eur.toFixed(2):findInvoiceTotal(clean);if(galpInvoice){const valueLabel=clean.match(/o\\s+valor\\s+(?:deste\\s+)?documento\\s+e[\\s\\S]{0,180}?((?:\\d{1,3}(?:[ .]\\d{3})*|\\d+)[,.]\\d{2})\\s*€/i);if(valueLabel){const amount=parsePtNumber(valueLabel[1]);if(amount!==null)invoiceTotal=amount.toFixed(2);}}return {reconciliacao:reconciliation,validacao:{consumo_luz_por_validar:reconciliationBlocksElectricity},fornecedor,titular:findTitular(clean),morada:findMorada(clean),nif,cpe,cui,potencia:findPower(clean),periodo_inicio:invoicePeriod.inicio,periodo_fim:invoicePeriod.fim,total_fatura:invoiceTotal,...sectionTotals,tarifa:resolvedTariff,simples:(resolvedTariff==="bi-horário"||resolvedTariff==="tri-horário"||Boolean(hourly))?"":safeSimple,fora:periodValue("fora"),vazio:periodValue("vazio"),cheias:periodValue("cheias"),ponta:periodValue("ponta"),gas:resolvedGasKwh===null?"":String(resolvedGasKwh),gas_m3:gasDetails.gas_m3,gas_pcs_kwh_m3:gasDetails.gas_pcs_kwh_m3,gas_kwh:resolvedGasKwh,gas_escalao:gasDetails.gas_escalao,warnings:[...warnings,...(gasAmbiguous?["Consumos de gás repetidos ou sem períodos identificáveis; valor não agregado. Confirme manualmente."]:[])],validacao:{nif:validateNif(nif),cpe:validateCpe(cpe),cui:validateCui(cui),consumo_luz_por_validar:reconciliationBlocksElectricity}};
 }
 function detectarCondicoesContrato(text){const source=String(text||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const semFidelizacao=/\bsem\s+(?:periodo\s+de\s+)?fidelizacao\b|\bnao\s+(?:tem|existe)\s+fidelizacao\b/.test(source);const fidelizacaoAtiva=/fidelizacao|permanencia|penalizacao\s+por\s+(?:saida|cancelamento)|periodo\s+de\s+permanencia/.test(source);return {tarifaSocial:/tarifa\s+social|desconto\s+social|encargo\s+tarifa\s+social/.test(source),fidelizacao:fidelizacaoAtiva&&!semFidelizacao};}
-function mostrarCampos(d,text){window.wivoltaInvoiceAIConflicts=[];if(wivoltaConfirmationGate){wivoltaConfirmationGate.setHardBlockers([]);wivoltaConfirmationGate.resetForNewInvoice();}const conditions=detectarCondicoesContrato(text);$("ocr-tarifa-social").value=conditions.tarifaSocial?"sim":"";$("ocr-fidelizacao").value=conditions.fidelizacao?"sim":"";const summaryText=(id,value)=>{const el=$(id);if(el)el.textContent=value||"Não identificado";};summaryText("wivolta-summary-supplier",d.fornecedor);const detected=[d.simples,d.fora,d.vazio,d.cheias,d.ponta].filter(Boolean).map(Number).filter(Number.isFinite).reduce((a,b)=>a+b,0);const consumptionPending=d.validacao?.consumo_luz_por_validar===true;summaryText("wivolta-summary-consumption",consumptionPending?"Por validar — consumo não reconciliado":(detected>0?detected.toLocaleString("pt-PT")+" kWh no período":"Não identificado"));const period=d.reconciliacao?.periodo_fatura||{};const start=period.inicio||d.periodo_inicio,end=period.fim||d.periodo_fim;const parseDateValue=value=>{const parsed=parseInvoiceDate(value);return parsed?parsed.toLocaleDateString("pt-PT"):null;};const days=period.dias||(start&&end?Math.round((parseInvoiceDate(end)-parseInvoiceDate(start))/86400000)+1:null);summaryText("wivolta-summary-period",start&&end?(parseDateValue(start)+" a "+parseDateValue(end)+(days?" · "+days+" dias":"")):"Período não identificado");const intro=$("wivolta-invoice-summary-intro");if(intro)intro.textContent=consumptionPending?"A fatura foi lida, mas o consumo de eletricidade ainda não está reconciliado. Confirma ou corrige os valores antes de comparar ofertas.":"A tua fatura foi analisada. Confirma os dados principais para consultar ofertas compatíveis.";const continueButton=$("wivolta-continue-comparison");if(continueButton)continueButton.textContent=consumptionPending?"Confirmar dados da fatura":"Ver ofertas compatíveis";summaryText("wivolta-summary-power",d.potencia?d.potencia+" kVA":"Não identificada");summaryText("wivolta-summary-total",d.total_fatura?d.total_fatura+" €":"Não identificado");summaryText("wivolta-summary-gas",d.gas_kwh!==null&&d.gas_kwh!==undefined?String(d.gas_kwh)+" kWh":"Não identificado");summaryText("wivolta-summary-gas-m3",d.gas_m3!==null&&d.gas_m3!==undefined?String(d.gas_m3)+" m³":"Não identificado");summaryText("wivolta-summary-gas-pcs",d.gas_pcs_kwh_m3!==null&&d.gas_pcs_kwh_m3!==undefined?String(d.gas_pcs_kwh_m3)+" kWh/m³":"Não identificado");summaryText("wivolta-summary-gas-escalao",d.gas_escalao!==null&&d.gas_escalao!==undefined?"Escalão "+d.gas_escalao:"Não identificado");const contractNotes=$("wivolta-contract-notes");if(contractNotes){const notes=[];notes.push(conditions.tarifaSocial?"A fatura menciona Tarifa/Desconto Social.":"A fatura não menciona Tarifa/Desconto Social.");notes.push(conditions.fidelizacao?"A fatura menciona fidelização/permanência/penalização.":"A fatura não menciona fidelização ou penalização.");contractNotes.textContent=notes.join(" ");}window.wivoltaLocalInvoiceSummary=getWivoltaLocalSummary(d);const keys={fornecedor:"ocr-fornecedor",titular:"ocr-titular",morada:"ocr-morada",nif:"ocr-nif",cpe:"ocr-cpe",cui:"ocr-cui",potencia:"ocr-potencia",periodo_inicio:"ocr-periodo-inicio",periodo_fim:"ocr-periodo-fim",total_fatura:"ocr-total-fatura",tarifa:"ocr-tarifa",simples:"ocr-simples",fora:"ocr-fora",vazio:"ocr-vazio",cheias:"ocr-cheias",ponta:"ocr-ponta",gas:"ocr-gas",gas_m3:"ocr-gas-m3",gas_pcs_kwh_m3:"ocr-gas-pcs",gas_escalao:"ocr-gas-escalao"};for(const [k,id] of Object.entries(keys))$(id).value=d[k]||"";const status=[];if(d.nif)status.push("NIF/NIPC: "+(d.validacao.nif?"checksum OK":"checksum inválido"));if(d.cpe)status.push("CPE: "+(d.validacao.cpe?"estrutura OK":"estrutura inválida"));if(d.cui)status.push("CUI: "+(d.validacao.cui?"estrutura OK":"estrutura inválida"));const warningText=Array.isArray(d.warnings)&&d.warnings.length?" Avisos de leitura: "+d.warnings.join(" "):"";$("ocr-validacao").textContent=(status.length?status.join(" · ")+" (CPE/CUI sem validação de dígitos de controlo)":"Não foram detetados códigos para validar.")+warningText;$("ocr-texto").value=text;$("ocr-resultados").classList.remove("hidden");}
+function mostrarCampos(d,text){window.wivoltaInvoiceAIConflicts=[];window.wivoltaInvoiceStructuralBlockers=[];if(wivoltaConfirmationGate){wivoltaConfirmationGate.setHardBlockers([]);wivoltaConfirmationGate.resetForNewInvoice();const structural=[];if(d.validacao?.consumo_luz_por_validar===true)structural.push({campo:"consumo_luz",scope:"electricidade",status:"pending"});const gasMentioned=/g[aá]s\\s+natural|consumo\\s+de\\s+g[aá]s/i.test(String(text||""))||Boolean(d.gas_m3||d.gas_escalao);if(gasMentioned&&d.reconciliacao?.validacao?.consumo_gas_confirmado!==true)structural.push({campo:"consumo_gas",scope:"gas",status:"pending"});window.wivoltaInvoiceStructuralBlockers=structural;wivoltaConfirmationGate.setHardBlockers(structural);}const conditions=detectarCondicoesContrato(text);$("ocr-tarifa-social").value=conditions.tarifaSocial?"sim":"";$("ocr-fidelizacao").value=conditions.fidelizacao?"sim":"";const summaryText=(id,value)=>{const el=$(id);if(el)el.textContent=value||"Não identificado";};summaryText("wivolta-summary-supplier",d.fornecedor);const detected=[d.simples,d.fora,d.vazio,d.cheias,d.ponta].filter(Boolean).map(Number).filter(Number.isFinite).reduce((a,b)=>a+b,0);const consumptionPending=d.validacao?.consumo_luz_por_validar===true;summaryText("wivolta-summary-consumption",consumptionPending?"Por validar — consumo não reconciliado":(detected>0?detected.toLocaleString("pt-PT")+" kWh no período":"Não identificado"));const period=d.reconciliacao?.periodo_fatura||{};const start=period.inicio||d.periodo_inicio,end=period.fim||d.periodo_fim;const parseDateValue=value=>{const parsed=parseInvoiceDate(value);return parsed?parsed.toLocaleDateString("pt-PT"):null;};const days=period.dias||(start&&end?Math.round((parseInvoiceDate(end)-parseInvoiceDate(start))/86400000)+1:null);summaryText("wivolta-summary-period",start&&end?(parseDateValue(start)+" a "+parseDateValue(end)+(days?" · "+days+" dias":"")):"Período não identificado");const intro=$("wivolta-invoice-summary-intro");if(intro)intro.textContent=consumptionPending?"A fatura foi lida, mas o consumo de eletricidade ainda não está reconciliado. Confirma ou corrige os valores antes de comparar ofertas.":"A tua fatura foi analisada. Confirma os dados principais para consultar ofertas compatíveis.";const continueButton=$("wivolta-continue-comparison");if(continueButton)continueButton.textContent=consumptionPending?"Confirmar dados da fatura":"Ver ofertas compatíveis";summaryText("wivolta-summary-power",d.potencia?d.potencia+" kVA":"Não identificada");summaryText("wivolta-summary-total",d.total_fatura?d.total_fatura+" €":"Não identificado");summaryText("wivolta-summary-gas",d.gas_kwh!==null&&d.gas_kwh!==undefined?String(d.gas_kwh)+" kWh":"Não identificado");summaryText("wivolta-summary-gas-m3",d.gas_m3!==null&&d.gas_m3!==undefined?String(d.gas_m3)+" m³":"Não identificado");summaryText("wivolta-summary-gas-pcs",d.gas_pcs_kwh_m3!==null&&d.gas_pcs_kwh_m3!==undefined?String(d.gas_pcs_kwh_m3)+" kWh/m³":"Não identificado");summaryText("wivolta-summary-gas-escalao",d.gas_escalao!==null&&d.gas_escalao!==undefined?"Escalão "+d.gas_escalao:"Não identificado");const contractNotes=$("wivolta-contract-notes");if(contractNotes){const notes=[];notes.push(conditions.tarifaSocial?"A fatura menciona Tarifa/Desconto Social.":"A fatura não menciona Tarifa/Desconto Social.");notes.push(conditions.fidelizacao?"A fatura menciona fidelização/permanência/penalização.":"A fatura não menciona fidelização ou penalização.");contractNotes.textContent=notes.join(" ");}window.wivoltaLocalInvoiceSummary=getWivoltaLocalSummary(d);const keys={fornecedor:"ocr-fornecedor",titular:"ocr-titular",morada:"ocr-morada",nif:"ocr-nif",cpe:"ocr-cpe",cui:"ocr-cui",potencia:"ocr-potencia",periodo_inicio:"ocr-periodo-inicio",periodo_fim:"ocr-periodo-fim",total_fatura:"ocr-total-fatura",tarifa:"ocr-tarifa",simples:"ocr-simples",fora:"ocr-fora",vazio:"ocr-vazio",cheias:"ocr-cheias",ponta:"ocr-ponta",gas:"ocr-gas",gas_m3:"ocr-gas-m3",gas_pcs_kwh_m3:"ocr-gas-pcs",gas_escalao:"ocr-gas-escalao"};for(const [k,id] of Object.entries(keys))$(id).value=d[k]||"";const status=[];if(d.nif)status.push("NIF/NIPC: "+(d.validacao.nif?"checksum OK":"checksum inválido"));if(d.cpe)status.push("CPE: "+(d.validacao.cpe?"estrutura OK":"estrutura inválida"));if(d.cui)status.push("CUI: "+(d.validacao.cui?"estrutura OK":"estrutura inválida"));const warningText=Array.isArray(d.warnings)&&d.warnings.length?" Avisos de leitura: "+d.warnings.join(" "):"";$("ocr-validacao").textContent=(status.length?status.join(" · ")+" (CPE/CUI sem validação de dígitos de controlo)":"Não foram detetados códigos para validar.")+warningText;$("ocr-texto").value=text;$("ocr-resultados").classList.remove("hidden");}
 document.addEventListener("DOMContentLoaded",()=>{
  setupWivoltaConfirmationGate();
  verificarDisponibilidadeIA();
@@ -1277,8 +1280,9 @@ function resolveWivoltaInvoiceConflict(fieldId,fieldValue){
   window.wivoltaInvoiceFieldAudit=api?api.recordManualResolution(window.wivoltaInvoiceFieldAudit,item,value):[...(window.wivoltaInvoiceFieldAudit||[]),{...item,valor_escolhido:value,estado:"confirmed_by_user",resolvido_em:new Date().toISOString()}];
   changed=true;return {...item,valor_escolhido:value,status:"confirmed_by_user",estado:"confirmed_by_user"};
  });
- if(changed){window.wivoltaInvoiceAIConflicts=next;const pending=next.filter(item=>item.status!=="confirmed_by_user");if(wivoltaConfirmationGate)wivoltaConfirmationGate.setHardBlockers(pending);const aiStatus=$("ocr-openai-status");if(aiStatus)aiStatus.textContent=pending.length?"Ainda existem dados por confirmar: "+pending.map(item=>item.campo).join(", "):"A tua correção ficou registada. Os valores originais do OCR e da IA foram preservados.";}
+ if(changed){window.wivoltaInvoiceAIConflicts=next;const pending=next.filter(item=>item.status!=="confirmed_by_user");if(wivoltaConfirmationGate)wivoltaConfirmationGate.setHardBlockers([...(window.wivoltaInvoiceStructuralBlockers||[]),...pending]);const aiStatus=$("ocr-openai-status");if(aiStatus)aiStatus.textContent=pending.length?"Ainda existem dados por confirmar: "+pending.map(item=>item.campo).join(", "):"A tua correção ficou registada. Os valores originais do OCR e da IA foram preservados.";}
 }
+function resolveWivoltaStructuralBlockers(fieldId,fieldValue){const api=window.WivoltaInvoiceReconciliation;if(!api)return;const before=window.wivoltaInvoiceStructuralBlockers||[];const after=api.resolveStructuralBlockers(before,fieldId,fieldValue);if(after.length!==before.length){window.wivoltaInvoiceStructuralBlockers=after;const pending=(window.wivoltaInvoiceAIConflicts||[]).filter(item=>item.status!=="confirmed_by_user");if(wivoltaConfirmationGate)wivoltaConfirmationGate.setHardBlockers([...after,...pending]);}}
 function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,statusEl,onStateChange}={}){
  let needsConfirmation=true;
  let hardBlockers=[];
@@ -1344,7 +1348,7 @@ function setupWivoltaConfirmationGate(){
  });
  ["ocr-fornecedor","ocr-titular","ocr-morada","ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias","ocr-ponta","ocr-gas","ocr-gas-m3","ocr-gas-pcs","ocr-gas-escalao","ocr-periodo-inicio","ocr-periodo-fim","ocr-total-fatura","ocr-preco-simples","ocr-preco-fora","ocr-preco-vazio","ocr-preco-cheias","ocr-preco-ponta","ocr-preco-gas","ocr-termo-eletricidade","ocr-termo-gas","ocr-iva-incluido","ocr-fim-desconto","ocr-fim-fidelizacao","ocr-fidelizacao-condicoes","ocr-anual-simples","ocr-anual-fora","ocr-anual-vazio","ocr-anual-cheias","ocr-anual-ponta","ocr-anual-gas","ocr-tarifa-social","ocr-fidelizacao"].forEach(id=>{
   const field=$(id);if(!field)return;
-  field.addEventListener("input",event=>{if(event.isTrusted){wivoltaConfirmationGate.invalidateOnDataChange();resolveWivoltaInvoiceConflict(id,field.value);syncBridgeButton();}});
+  field.addEventListener("input",event=>{if(event.isTrusted){wivoltaConfirmationGate.invalidateOnDataChange();resolveWivoltaInvoiceConflict(id,field.value);resolveWivoltaStructuralBlockers(id,field.value);syncBridgeButton();}});
   field.addEventListener("change",event=>{if(event.isTrusted){wivoltaConfirmationGate.invalidateOnDataChange();resolveWivoltaInvoiceConflict(id,field.value);syncBridgeButton();}});
  });syncBridgeButton();
 }
@@ -1604,7 +1608,7 @@ async function analisarComIA(){
   }
   window.wivoltaInvoiceAIConflicts=conflicts;
   window.wivoltaInvoiceConflictHistory=[...(window.wivoltaInvoiceConflictHistory||[]),...conflicts.map(item=>({...item}))];
-  if(wivoltaConfirmationGate)wivoltaConfirmationGate.setHardBlockers(conflicts);
+  if(wivoltaConfirmationGate)wivoltaConfirmationGate.setHardBlockers([...(window.wivoltaInvoiceStructuralBlockers||[]),...conflicts]);
   const notes=d.observacoes?(" "+d.observacoes):"";
   status.textContent="Análise assistida "+(data.mode==="vision"?"visual":"de texto")+" concluída: "+count+" campo(s) em falta preenchido(s)."+(conflicts.length?" Divergências por resolver: "+conflicts.map(item=>item.campo+" (OCR: "+item.valor_ocr+"; IA: "+item.valor_ia+")").join("; ")+". Nenhum valor foi substituído. Edite e confirme manualmente cada campo divergente para desbloquear a comparação.":"") +" Confiança indicada: "+(d.confianca||"não indicada")+". Confirme os valores com a fatura."+notes;
   atualizarResumoWivoltaAposIA();
