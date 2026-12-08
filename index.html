@@ -1322,11 +1322,11 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
  };
  const canProceedToCompare=(mode=window.wivoltaComparisonMode||"electricidade")=>!needsConfirmation&&(window.WivoltaInvoiceReconciliation?window.WivoltaInvoiceReconciliation.blockersForMode(hardBlockers,mode).length===0:hardBlockers.length===0);
  resetForNewInvoice();
- return {resetForNewInvoice,invalidateOnDataChange,confirmManually,setHardBlockers,canProceedToCompare,isInvoiceConfirmed:(mode)=>!needsConfirmation&&canProceedToCompare(mode),isComparisonAllowed:(mode)=>!needsConfirmation&&canProceedToCompare(mode),getConfirmedSnapshot:(mode)=>{if(needsConfirmation||!canProceedToCompare(mode))return null;return {...readSnapshot()};}};
+ return {resetForNewInvoice,invalidateOnDataChange,confirmManually,setHardBlockers,canProceedToCompare,isInvoiceConfirmed:(mode="dual")=>!needsConfirmation&&canProceedToCompare(mode),isComparisonAllowed:(mode="dual")=>!needsConfirmation&&canProceedToCompare(mode),getConfirmedSnapshot:(mode)=>{if(needsConfirmation||!canProceedToCompare(mode))return null;return {...readSnapshot()};}};
 }
 let wivoltaConfirmationGate=null;
 function usarDadosConfirmadosNoAutoSwitch(){
- const status=$("ocr-autoswitch-status");if(!wivoltaConfirmationGate||!wivoltaConfirmationGate.isInvoiceConfirmed("dual")){status.textContent="Confirme os dados de eletricidade e gás antes de os transferir para o AutoSwitch.";return;}
+ const status=$("ocr-autoswitch-status");if(!wivoltaConfirmationGate||!wivoltaConfirmationGate.isInvoiceConfirmed()){status.textContent="Confirme os dados de eletricidade e gás antes de os transferir para o AutoSwitch.";return;}
  const get=id=>String($(id)?.value||"").trim();const set=(from,to)=>{const value=get(from),target=$(to);if(value&&target)target.value=target.type==="number"?value.replace(",","."):value;};set("ocr-fornecedor","as-provider");set("ocr-tarifa","as-plan");set("ocr-potencia","as-power");
  const tariff=get("ocr-tarifa").toLowerCase(),cycle=/tri/.test(tariff)?"tri-horario":/bi/.test(tariff)?"bi-horario":/simples/.test(tariff)?"simples":"";if(cycle)$("as-cycle").value=cycle;if(cycle){$("of-ciclo").value=cycle;$("of-ciclo").dispatchEvent(new Event("change"));} $("of-segmento").value=$("as-segment").value;const powerValue=get("ocr-potencia").replace(",",".");if(powerValue&&[...$("of-potencia").options].some(option=>option.value===powerValue))$("of-potencia").value=powerValue;const annualSimple=get("ocr-anual-simples"),annualOut=get("ocr-anual-fora"),annualEmpty=get("ocr-anual-vazio");if(cycle==="simples"&&annualSimple)$("of-consumo").value=annualSimple;else if(cycle==="bi-horario"&&annualOut&&annualEmpty){const totalAnnual=Number(annualOut.replace(",","."))+Number(annualEmpty.replace(",","."));if(Number.isFinite(totalAnnual)&&totalAnnual>0){$("of-consumo").value=String(totalAnnual);$("of-vazio").value=String(Number((Number(annualEmpty.replace(",","."))/totalAnnual*100).toFixed(2)));}}else $("of-consumo").value="";
  const gasPresent=Boolean(get("ocr-gas")||get("ocr-preco-gas")||get("ocr-termo-gas")),electricityPresent=Boolean(get("ocr-simples")||get("ocr-fora")||get("ocr-vazio")||get("ocr-cheias")||get("ocr-ponta")||get("ocr-preco-simples")||get("ocr-preco-fora")||get("ocr-preco-vazio"));$("as-energy").value=gasPresent&&electricityPresent?"dual":gasPresent?"gas":"eletricidade";
@@ -1338,7 +1338,7 @@ function setupWivoltaConfirmationGate(){
  const checkbox=$("ocr-confirmar"),button=$("of-comparar"),status=$("ocr-validacao");
  if(!checkbox||!button)return;
  wivoltaConfirmationGate=createWivoltaConfirmationGate({confirmCheckboxEl:checkbox,compareButtonEl:button,statusEl:status});window.wivoltaConfirmationGate=wivoltaConfirmationGate;
- const bridgeButton=$("ocr-usar-autoswitch");const syncBridgeButton=()=>{if(bridgeButton){bridgeButton.disabled=!wivoltaConfirmationGate.isInvoiceConfirmed("dual");bridgeButton.style.opacity=bridgeButton.disabled?".65":"1";}};
+ const bridgeButton=$("ocr-usar-autoswitch");const syncBridgeButton=()=>{if(bridgeButton){bridgeButton.disabled=!wivoltaConfirmationGate.isInvoiceConfirmed();bridgeButton.style.opacity=bridgeButton.disabled?".65":"1";}};
  checkbox.addEventListener("change",()=>{
   if(checkbox.checked)wivoltaConfirmationGate.confirmManually();else wivoltaConfirmationGate.invalidateOnDataChange("Confirmação retirada.");syncBridgeButton();
  });
