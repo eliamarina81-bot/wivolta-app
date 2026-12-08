@@ -1392,6 +1392,7 @@ function resetInvoiceSession(){
  window.wivoltaInvoiceSessionId=window.crypto?.randomUUID?window.crypto.randomUUID():(Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
  window.wivoltaOcrImages=[];
  window.wivoltaOcrText="";
+ window.wivoltaInvoiceFile=null;
  window.wivoltaInvoiceConsent=null;
  window.wivoltaInvoiceNeedsConfirmation=true;
  const ids=["ocr-fornecedor","ocr-titular","ocr-morada","ocr-nif","ocr-cpe","ocr-cui","ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias","ocr-ponta","ocr-gas","ocr-gas-m3","ocr-gas-pcs","ocr-gas-escalao","ocr-periodo-inicio","ocr-periodo-fim","ocr-total-fatura","ocr-preco-simples","ocr-preco-fora","ocr-preco-vazio","ocr-preco-cheias","ocr-preco-ponta","ocr-preco-gas","ocr-termo-eletricidade","ocr-termo-gas","ocr-iva-incluido","ocr-fim-desconto","ocr-fim-fidelizacao","ocr-fidelizacao-condicoes","ocr-anual-simples","ocr-anual-fora","ocr-anual-vazio","ocr-anual-cheias","ocr-anual-ponta","ocr-anual-gas","ocr-texto"];
@@ -1412,11 +1413,10 @@ function resetInvoiceSession(){
  const validation=$("ocr-validacao");if(validation)validation.textContent="";
 }
 
-async function prepararImagensFatura(file,pdf){
+async function prepararImagensFatura(file,pdf,maxPages=3,maxSide=1100){
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),out=[];
- const maxSide=1450;
  if(pdf){
-  for(let n=1;n<=Math.min(pdf.numPages,8);n++){
+  for(let n=1;n<=Math.min(pdf.numPages,maxPages);n++){
    const page=await pdf.getPage(n),viewport=page.getViewport({scale:1.45});
    const scale=Math.min(1,maxSide/Math.max(viewport.width,viewport.height));
    canvas.width=Math.round(viewport.width*scale);canvas.height=Math.round(viewport.height*scale);
@@ -1442,6 +1442,7 @@ async function processarFatura(event){
  window.wivoltaInvoiceFileLoaded=true;
  resetInvoiceSession();
  const sessionId=window.wivoltaInvoiceSessionId;
+ window.wivoltaInvoiceFile=file;
  const isPdf=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");
  const status=$("ocr-status");status.style.display="flex";status.textContent="A preparar leitura da fatura…";
  let worker=null,pdf=null,ocrTimedOut=false;
@@ -1597,11 +1598,21 @@ const OPENAI_CONSENT_VERSION="2026-12-05-v3";
 async function analisarComIA(){
  const consent=$("ocr-openai-consent"),status=$("ocr-openai-status"),button=$("ocr-openai-button");
  const raw=window.wivoltaOcrText||$("ocr-texto").value||"";
- if(!raw.trim()&&!window.wivoltaOcrImages?.length){status.textContent="Não foi possível preparar texto ou imagens para análise. Confirme os dados manualmente.";return;}
  const consentRecord=window.wivoltaInvoiceConsent;
  if(!consent.checked||!consentRecord?.accepted||consentRecord.submission_id!==String(window.wivoltaInvoiceSessionId||"")){status.textContent="Para analisar esta fatura, marque a autorização específica. A autorização é válida apenas para o documento atual.";return;}
+ let images=Array.isArray(window.wivoltaOcrImages)?window.wivoltaOcrImages:[];
+ if(!images.length&&window.wivoltaInvoiceFile){
+  try{
+   const file=window.wivoltaInvoiceFile,isPdf=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");
+   if(isPdf){
+    const pdf=await withInvoiceTimeout(pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise,20000,"A preparação da análise visual demorou demasiado.");
+    try{images=await withInvoiceTimeout(prepararImagensFatura(file,pdf,3,1050),30000,"A preparação das páginas para análise demorou demasiado.");}finally{try{await pdf.destroy();}catch(_){}}
+   }else images=await withInvoiceTimeout(prepararImagensFatura(file,null,1,1050),15000,"A preparação da imagem demorou demasiado.");
+   window.wivoltaOcrImages=images;
+  }catch(imageError){status.textContent="A análise vai usar apenas o texto reconhecido. "+(imageError?.message||"Não foi possível preparar imagens.");}
+ }
  const safeText=anonymizeInvoiceText(raw);
- const images=Array.isArray(window.wivoltaOcrImages)?window.wivoltaOcrImages:[];
+ if(!safeText.trim()&&!images.length){status.textContent="Não foi possível preparar texto ou imagens para análise. Confirme os campos manualmente.";return;}
  if(safeText.length<20&&!images.length){status.textContent="Não foi possível preparar texto ou imagens para análise. Confirme os campos manualmente.";return;}
  button.disabled=true;button.textContent="A completar…";status.textContent="A ler a fatura completa automaticamente. Pode demorar alguns segundos.";
  try{

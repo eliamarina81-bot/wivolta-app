@@ -18,3 +18,6 @@ assert.match(pipeline,/A leitura automática demorou mais do que o esperado/,"OC
 assert.match(pipeline,/nenhum consumo foi assumido como confirmado/,"failure never reports an unverified consumption as confirmed");
 assert.doesNotMatch(pipeline,/OCR local: /,"no misleading progress label that can sit at a stale percentage");
 console.log("Mobile OCR pipeline: 12 checks passed.");
+
+assert.match(html,/window\.wivoltaInvoiceFile=file/,"the current file is retained for consented AI fallback");
+assert.match(html,/if\(!consent\.checked[\s\S]*?prepararImagensFatura\(file,pdf,3,1050\)/,"multimodal images are prepared lazily after explicit consent");
