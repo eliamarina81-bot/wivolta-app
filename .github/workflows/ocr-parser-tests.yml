@@ -38,6 +38,8 @@ jobs:
         run: node --test tests/adhesion-request-ui.test.cjs
       - name: Teste de regressão da confirmação manual
         run: node --test tests/confirmation-gate.test.cjs
+      - name: Testes de reconciliação por modo, auditoria e evidência EDP/Endesa
+        run: node --test tests/invoice-reconciliation-modes.test.cjs
       - name: Testes da calculadora anual
         run: node tests/calculadora.test.js
       - name: Validar estrutura HTML, IDs, sintaxe JavaScript e seleção de fatura
