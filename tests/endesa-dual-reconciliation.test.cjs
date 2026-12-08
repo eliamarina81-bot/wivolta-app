@@ -32,6 +32,7 @@ test("Endesa: isola IEC de 889 kWh sem agregar ao consumo",()=>{
 });
 test("Endesa dual: mantém gás em m³ sem inventar kWh e bloqueia comparação",()=>{
  assert.equal(result.consumo_bruto_detetado.gas_m3,10);
+ assert.equal(result.consumo_bruto_detetado.gas_escalao,3);
  assert.equal(result.consumo_bruto_detetado.gas_kwh,null);
  assert.equal(result.validacao.permitir_comparacao,false);
 });

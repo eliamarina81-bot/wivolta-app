@@ -1128,6 +1128,8 @@ function extractInvoiceReconciliation(text){
  };
  const m3=source.match(/(?:G[aá]s\s*\|\s*Volume|Volume\s+de\s+g[aá]s)\s*\|?\s*(\d+(?:[,.]\d+)?)\s*m[³3]/i);
  const gasM3=m3?money(m3[1]):null;
+ const gasScaleMatch=source.match(/G[aá]s\s*\|\s*Escal[aã]o\s*\|?\s*(\d+)/i);
+ const gasEscalao=gasScaleMatch?Number(gasScaleMatch[1]):null;
  const gasKwhRows=entries.filter(e=>e.commodity==="gas"&&e.tipo_leitura!=="taxa_iec"&&e.kwh!==null);
  const electricityRows=entries.filter(e=>e.commodity==="luz"&&e.tipo_leitura!=="taxa_iec");
  const hasUnreconciled=entries.some(e=>e.tipo_leitura==="acerto"||!e.dentro_periodo_fatura&&e.tipo_leitura!=="taxa_iec"||e.estado==="por_validar");
@@ -1137,7 +1139,7 @@ function extractInvoiceReconciliation(text){
   moeda:"EUR",
   periodo_fatura:{inicio:iso(periodStart),fim:iso(periodEnd),dias},
   totais_fatura:totals,
-  consumo_bruto_detetado:{luz_kwh:null,gas_kwh:gasKwhRows.length?gasKwhRows.reduce((sum,e)=>sum+e.kwh,0):null,gas_m3:gasM3},
+  consumo_bruto_detetado:{luz_kwh:null,gas_kwh:gasKwhRows.length?gasKwhRows.reduce((sum,e)=>sum+e.kwh,0):null,gas_m3:gasM3,gas_escalao:gasEscalao},
   consumo_validado_periodo:{luz_kwh:null,gas_kwh:null,estado:"por_validar"},
   linhas:entries,
   taxa_iec_kwh:iecKwh,

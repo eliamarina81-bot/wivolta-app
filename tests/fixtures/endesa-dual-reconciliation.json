@@ -11,7 +11,7 @@
     "gas_eur": 36.1,
     "total_eur": 126.87
   },
-  "text": "Endesa\\nPeríodo de faturação: 19/07/2021 a 18/08/2021\\nLuz | Real | 11/05/2021 a 26/07/2021\\nLuz | Acerto | 11/05/2021 a 18/07/2021 | -36,62 €\\nLuz | Acerto | 11/05/2021 a 18/07/2021 | -33,68 €\\nLuz | Estimado | 27/07/2021 a 18/08/2021\\nLuz | IEC | 11/05/2021 a 18/08/2021 | 889 kWh\\nGás | Volume | 10 m³\\nGás | Escalão | 3\\nGás | Real | 03/06/2021 a 03/08/2021\\nGás | Acerto | 03/06/2021 a 18/07/2021 | -23,94 €\\nGás | Estimado | 04/08/2021 a 18/08/2021\\nLUZ | 90,77 €\\nGÁS | 36,10 €\\nTOTAL DA FATURA | 126,87 €",
+  "text": "Endesa\nPeríodo de faturação: 19/07/2021 a 18/08/2021\nLuz | Real | 11/05/2021 a 26/07/2021\nLuz | Acerto | 11/05/2021 a 18/07/2021 | -36,62 €\nLuz | Acerto | 11/05/2021 a 18/07/2021 | -33,68 €\nLuz | Estimado | 27/07/2021 a 18/08/2021\nLuz | IEC | 11/05/2021 a 18/08/2021 | 889 kWh\nGás | Volume | 10 m³\nGás | Escalão | 3\nGás | Real | 03/06/2021 a 03/08/2021\nGás | Acerto | 03/06/2021 a 18/07/2021 | -23,94 €\nGás | Estimado | 04/08/2021 a 18/08/2021\nLUZ | 90,77 €\nGÁS | 36,10 €\nTOTAL DA FATURA | 126,87 €",
   "expected": {
     "iec_kwh": 889,
     "gas_m3": 10,
@@ -22,4 +22,4 @@
     "gas_deduction_eur": -23.94,
     "permitir_comparacao": false
   }
-}\n
+}
