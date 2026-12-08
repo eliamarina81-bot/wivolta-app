@@ -351,8 +351,8 @@ test("Leitura assíncrona antiga não pode substituir uma fatura mais recente", 
   assert.match(html, /window\.wivoltaInvoiceSessionId=window\.crypto\?\.randomUUID\?window\.crypto\.randomUUID\(\):\(/);
   assert.match(html, /const sessionId=window\.wivoltaInvoiceSessionId/);
   assert.match(html, /if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
-  assert.match(html, /catch\(e\)\{\s*if\(worker\)await worker\.terminate\(\);\s*if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
-  assert.match(html, /catch\(e\)\{\s*if\(worker\)await worker\.terminate\(\);\s*if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
+  assert.match(html, /catch\(e\)\{[\s\S]*?if\(sessionId!==window\.wivoltaInvoiceSessionId\)return/);
+  assert.match(html, /finally\{\s*if\(worker\)\{try\{await withInvoiceTimeout\(worker\.terminate\(\),5000/);
 });
 
 
