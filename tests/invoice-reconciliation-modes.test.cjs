@@ -33,7 +33,7 @@ test("EDP dual: luz, gás, nota de débito e IEC permanecem em linhas independen
  "Eletricidade - Leitura real 16/10/2021 a 15/11/2021 148 kWh 32,65 €",
  "Eletricidade - Nota de débito ND2021 15/10/2021 a 15/10/2021 4 kWh 0,61 €",
  "Eletricidade - IEC 16/10/2021 a 15/11/2021 144 kWh 3,02 €",
- "Gás natural - Leitura real 16/10/2021 a 15/11/2021 963 kWh 54,92 €",
+ "Gás natural FATURA Nº FT2021","Gás natural - Leitura real 16/10/2021 a 15/11/2021 963 kWh 54,92 €",
  "Gás natural - Nota de débito ND2021 15/10/2021 a 15/10/2021 23 kWh 1,65 €"
  ].join("\n");
  const rows=api.extractEvidenceLines(fixture,{inicio:"2021-10-16",fim:"2021-11-15"});
@@ -77,7 +77,7 @@ test("EDP Dual: período por extenso, 148 kWh, gás 963 e 986 de leitura fora do
  "986 kWh. Os consumos realizados depois do envio da leitura serão considerados numa próxima fatura.",
  "Assim, o consumo medido é somado e faturado do seguinte modo: simples 148 kWh (42 + 44 + 62).",
  "IEC 144 kWh","ELETRICIDADE NOTA DE DÉBITO Nº ND2021","Consumo real","15 out a 15 out 2021","3 kWh","1 kWh",
- "GÁS NATURAL","Consumo real (escalão 2) 963 kWh","16 out a 14 nov 2021",
+ "GÁS NATURAL FATURA Nº FT2021","GÁS NATURAL","Consumo real (escalão 2) 963 kWh","16 out a 14 nov 2021",
  "A 14 de novembro recebemos uma leitura. O consumo real foi de 85 m³ o que corresponde a",
  "986 kWh.","GÁS NATURAL NOTA DE DÉBITO Nº ND2021","Consumo real (escalão 2) 23 kWh","15 out a 15 out 2021"
  ].join("\n");
