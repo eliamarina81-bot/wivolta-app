@@ -45,7 +45,9 @@ const endesaMixed = parse([
   "Luz | IEC | 11/05/2021 a 18/08/2021 | 889 kWh",
   "Leitura estimada 082527 kWh",
   "Última leitura real 82354 kWh",
-  "Total eletricidade 90,77 €"
+  "LUZ | 90,77 €",
+  "GÁS | 36,10 €",
+  "TOTAL DA FATURA | 126,87 €"
 ].join("\n"));
 assert.equal(endesaMixed.simples, "", "never surfaces a mixed-period or inflated OCR total as confirmed electricity consumption");
 assert.equal(endesaMixed.validacao.consumo_luz_por_validar, true);
