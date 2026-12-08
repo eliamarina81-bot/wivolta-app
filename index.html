@@ -1136,20 +1136,19 @@ function extractInvoiceReconciliation(text){
  const gasM3=m3?money(m3[1]):null;
  const gasScaleMatch=source.match(/G[aá]s\s*\|\s*Escal[aã]o\s*\|?\s*(\d+)/i);
  const gasEscalao=gasScaleMatch?Number(gasScaleMatch[1]):null;
- const gasKwhRows=entries.filter(e=>e.commodity==="gas"&&["real","estimado"].includes(e.tipo_leitura)&&e.kwh!==null);
- const electricityRows=entries.filter(e=>e.commodity==="luz"&&["real","estimado"].includes(e.tipo_leitura)&&e.kwh!==null);
- const hasUnreconciled=entries.some(e=>e.tipo_leitura==="acerto"||!e.dentro_periodo_fatura&&e.tipo_leitura!=="taxa_iec"||e.estado==="por_validar");
+ const luz=globalThis.WivoltaInvoiceReconciliation?.reconcileConsumptionRows(entries,"luz")||{kwh:null,confirmado:false};
+ const gas=globalThis.WivoltaInvoiceReconciliation?.reconcileConsumptionRows(entries,"gas")||{kwh:null,confirmado:false};
  const iec=entries.filter(e=>e.tipo_leitura==="taxa_iec");
  const iecKwh=iec.reduce((sum,e)=>sum+(e.kwh||0),0)||null;
  return {
   moeda:"EUR",
   periodo_fatura:{inicio:iso(periodStart),fim:iso(periodEnd),dias:days},
   totais_fatura:totals,
-  consumo_bruto_detetado:{luz_kwh:null,gas_kwh:gasKwhRows.length===1?gasKwhRows[0].kwh:null,gas_m3:gasM3,gas_escalao:gasEscalao},
-  consumo_validado_periodo:{luz_kwh:null,gas_kwh:null,estado:"por_validar"},
+  consumo_bruto_detetado:{luz_kwh:luz.confirmado?luz.kwh:null,gas_kwh:gas.confirmado?gas.kwh:null,gas_m3:gasM3,gas_escalao:gasEscalao},
+  consumo_validado_periodo:{luz_kwh:luz.confirmado?luz.kwh:null,gas_kwh:gas.confirmado?gas.kwh:null,estado:luz.confirmado||gas.confirmado?"parcialmente_validado":"por_validar"},
   linhas:entries,
   taxa_iec_kwh:iecKwh,
-  validacao:{consumo_luz_confirmado:false,consumo_gas_confirmado:false,permitir_comparacao:false,necessita_reconciliacao:hasUnreconciled||entries.length===0||!periodStart||!periodEnd}
+  validacao:{consumo_luz_confirmado:luz.confirmado,consumo_gas_confirmado:gas.confirmado,permitir_comparacao:luz.confirmado&&gas.confirmado,necessita_reconciliacao:!luz.confirmado||!gas.confirmado}
  };
 }
 function parseFaturaText(text){
@@ -1164,7 +1163,7 @@ function parseFaturaText(text){
  const structured=extractStructuredConsumptions(clean);
  const reconciliation=extractInvoiceReconciliation(clean);
  const hasInvoicePeriodLabel=/per[ií]odo\s+(?:de\s+)?fatura[cç][aã]o/i.test(clean);
- const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.permitir_comparacao===false&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean)));
+ const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean)));
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
  // O mesmo consumo repete-se em Tarifas de Acesso e no ISPE; usar apenas a secção comercial.
  const galpCommercialTotal=galpInvoice?extractCommercializationSimpleTotal(clean):null;
@@ -1182,7 +1181,7 @@ function parseFaturaText(text){
  const tariffConflict=Boolean(tarifaDeclarada&&detectedTableCycle&&tarifaDeclarada!==detectedTableCycle);
  const ignoreHistoricalPeriods=Boolean(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples"));
  const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;
- const resolvedStructuredTotal=galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal);const confirmedSimpleLegacy=tarifaDeclarada==="simples"&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=reconciliationBlocksElectricity?null:(resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue)));
+ const resolvedStructuredTotal=galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal);const reconciledLightKwh=reconciliation?.validacao?.consumo_luz_confirmado===true?reconciliation.consumo_validado_periodo?.luz_kwh:null;const confirmedSimpleLegacy=tarifaDeclarada==="simples"&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=reconciliationBlocksElectricity?null:(reconciledLightKwh!==null&&reconciledLightKwh!==undefined?reconciledLightKwh:(resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue))));
  const warnings=[
   ...(Array.isArray(structured?.warnings)?structured.warnings:[]),
   ...(galpConsumptionMismatch?[`A soma da secção Comercialização (${galpCommercialTotal} kWh) diverge do ISPE (${galpIspeTotal} kWh); consumo por confirmar e análise IA recomendada.`]:[]),
@@ -1466,13 +1465,13 @@ async function processarFatura(event){
    const textoPdfUtil=text.replace(/\s/g,"").length>80&&/\bk\s*w\s*h\b/i.test(text);
    if(!textoPdfUtil){
     if(!window.Tesseract)throw new Error("Esta fatura parece digitalizada e o OCR visual não está disponível.");
-    const ocrPages=Math.min(pdf.numPages,5);
-    const deadline=Date.now()+150000;
+    const ocrPages=Math.min(pdf.numPages,3);
+    const deadline=Date.now()+90000;
     try{
      status.textContent="A preparar leitura visual…";
      worker=await withInvoiceTimeout(Tesseract.createWorker("por",1,{logger:m=>{
       if(m.status==="recognizing text"){
-       status.textContent="A ler página "+(window.wivoltaOcrCurrentPage||1)+" de "+ocrPages+" · "+Math.round((m.progress||0)*100)+"%";
+       status.textContent="A ler página "+(window.wivoltaOcrCurrentPage||1)+" de "+ocrPages+"…";
       }
      }}),45000,"O motor de leitura demorou demasiado a iniciar.");
      let ocrText="";
@@ -1481,15 +1480,21 @@ async function processarFatura(event){
       if(Date.now()>=deadline)throw new Error("A leitura visual excedeu o tempo disponível.");
       status.textContent="A preparar página "+p+" de "+ocrPages+"…";
       const page=await withInvoiceTimeout(pdf.getPage(p),12000,"A página demorou demasiado a abrir.");
-      const viewport=page.getViewport({scale:2});
+      const viewport=page.getViewport({scale:1.5});
       const canvas=document.createElement("canvas");
       canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
       const ctx=canvas.getContext("2d",{willReadFrequently:true});
       await withInvoiceTimeout(page.render({canvasContext:ctx,viewport}).promise,25000,"A preparação da página demorou demasiado.");
       page.cleanup?.();
       status.textContent="A reconhecer texto da página "+p+" de "+ocrPages+"…";
-      const remaining=Math.max(1000,Math.min(35000,deadline-Date.now()));
-      const result=await withInvoiceTimeout(worker.recognize(canvas),remaining,"O OCR demorou demasiado nesta página.");
+      const remaining=Math.max(1000,Math.min(25000,deadline-Date.now()));
+      let result;
+      try{result=await withInvoiceTimeout(worker.recognize(canvas),remaining,"O OCR demorou demasiado nesta página.");}
+      catch(recognitionError){
+       const stalledWorker=worker;worker=null;
+       try{await withInvoiceTimeout(stalledWorker.terminate(),3000,"");}catch(_){}
+       throw recognitionError;
+      }
       ocrText+="\n"+(result?.data?.text||"");
       canvas.width=1;canvas.height=1;
      }
