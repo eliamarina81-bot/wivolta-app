@@ -1825,6 +1825,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 $("gas-compare").addEventListener("click",async()=>{
  const annual=Number($("gas-consumo-anual").value),tier=$("gas-escalao").value,host=$("gas-results");
+ if(window.wivoltaInvoiceFileLoaded){window.wivoltaComparisonMode="gas";if(!window.wivoltaConfirmationGate||!window.wivoltaConfirmationGate.canProceedToCompare("gas")){host.textContent="Há dados do gás que precisam de confirmação antes de comparar. A eletricidade pode continuar a ser comparada separadamente.";return;}}
  if(!Number.isFinite(annual)||annual<=0){host.textContent="Indica o consumo anual de gás em kWh.";return;}
  host.textContent="A consultar e validar tarifas de gás…";
  try{
@@ -1884,8 +1885,10 @@ $("gas-compare").addEventListener("click",async()=>{
  button.addEventListener("click",async event=>{
   event.preventDefault();event.stopImmediatePropagation();
   if(!window.wivoltaInvoiceFileLoaded){out.textContent="Carrega uma fatura e confirma manualmente os respetivos dados antes de comparar.";return;}
-  if(!window.wivoltaConfirmationGate||!window.wivoltaConfirmationGate.canProceedToCompare()){out.textContent="A confirmação manual está em falta ou os dados foram alterados. Confirma novamente a fatura.";document.getElementById("ocr-confirmar")?.focus();return;}
-  const raw=window.wivoltaConfirmationGate.getConfirmedSnapshot();
+  const rawCandidate=window.wivoltaConfirmationGate?.getConfirmedSnapshot();
+  const selectedMode=rawCandidate?.gas&&rawCandidate?.gasEscalao?"dual":"electricidade";window.wivoltaComparisonMode=selectedMode;
+  if(!window.wivoltaConfirmationGate||!window.wivoltaConfirmationGate.canProceedToCompare(selectedMode)){out.textContent="Há dados obrigatórios deste tipo de comparação que precisam de confirmação.";document.getElementById("ocr-confirmar")?.focus();return;}
+  const raw=window.wivoltaConfirmationGate.getConfirmedSnapshot(selectedMode);
   if(!raw){out.textContent="Não foi possível obter o retrato confirmado. Confirma novamente a fatura.";return;}
   const exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
   if(exposed.status!=="confirmed"){out.textContent=exposed.warning||"Retrato da fatura não confirmado.";return;}
