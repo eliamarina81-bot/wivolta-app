@@ -29,3 +29,10 @@ assert.match(pipeline,/window\.wivoltaOcrConfidence=ocrConfidenceValues/,"per-pa
 assert.match(html,/ocrEvidenceIsReliable/,"low-confidence OCR blocks automatic confirmation");
 
 assert.match(pipeline,/ocrConfidenceValues\.push\(pageConfidence\)/,"scanned PDF page confidence is retained");
+assert.match(pipeline,/ocrPagesProcessed=p/,"page progress advances only after each page is read");
+assert.match(pipeline,/Página \"\+ocrPagesProcessed\+\" de \"\+ocrPagesToRead\+\" lida/,"page progress reports completed pages");
+assert.match(pipeline,/A leitura automática passou pelas primeiras /,"partial OCR coverage is not presented as a fully completed read");
+assert.match(pipeline,/displaySimpleKwh/,"low-confidence electricity values remain available for review");
+assert.doesNotMatch(pipeline,/A leitura automática não teve confiança suficiente/,"customer copy avoids OCR confidence jargon");
+assert.match(html,/filter\(item=>item\.scope!==\"electricidade\"\)/,"manual confirmation releases the electricity review blocker");
+assert.match(html,/correctionDetails\.open=consumptionPending/,"fields open for review when electricity needs confirmation");
