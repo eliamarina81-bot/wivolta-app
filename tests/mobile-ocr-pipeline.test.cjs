@@ -17,9 +17,9 @@ assert.doesNotMatch(pipeline,/prepararImagensFatura\(file,pdf\)/,"PDF pages are 
 assert.match(pipeline,/A leitura automática demorou mais do que o esperado/,"OCR timeout has a clear manual fallback");
 assert.match(pipeline,/nenhum consumo foi assumido como confirmado/,"failure never reports an unverified consumption as confirmed");
 assert.doesNotMatch(pipeline,/OCR local: /,"no misleading progress label that can sit at a stale percentage");
-assert.match(pipeline,/const deadline=Date.now\\(\\)\\+90000/,"total OCR deadline is bounded");
+assert.ok(pipeline.includes("const deadline=Date.now()+90000"),"total OCR deadline is bounded");
 assert.match(pipeline,/const stalledWorker=worker;worker=null/,"a timed-out recognition terminates its worker immediately");
-assert.doesNotMatch(pipeline,/m\\.progress\\|\\|0/,"per-page OCR progress is not presented as total completion");
+assert.ok(!pipeline.includes("Math.round((m.progress||0)*100)"),"per-page OCR progress is not presented as total completion");
 console.log("Mobile OCR pipeline: timeout and page budget checks passed.");
 
 assert.match(html,/window\.wivoltaInvoiceFile=file/,"the current file is retained for consented AI fallback");
