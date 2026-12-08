@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#102a43">
+    <meta name="theme-color" content="#6f42a6">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Wivolta | A tua energia, acompanhada</title>
@@ -387,6 +387,61 @@ nav a,footer a{color:#075e59!important}
  #wivolta-invoice-summary small{font-size:14px!important;line-height:1.55!important}
  .hero-trust,.hero-trust span{color:#263d4a!important;opacity:1!important}
 }
+
+/* Wivolta visual identity — violet + warm yellow. Presentation only. */
+:root {
+  color-scheme: light;
+  --wv-violet: #6f42a6;
+  --wv-violet-dark: #4f2d7f;
+  --wv-violet-soft: #e8dcf5;
+  --wv-lilac-ice: #f7f3fc;
+  --wv-yellow: #ffd84d;
+  --wv-ink: #29213a;
+}
+body { background: var(--wv-lilac-ice) !important; color: var(--wv-ink) !important; }
+header { background: rgba(250,247,255,.97) !important; border-bottom: 1px solid #e4d8f1 !important; box-shadow: 0 4px 18px rgba(79,45,127,.08) !important; }
+.brand { gap: 11px !important; }
+.brand-logo {
+  width: 48px !important; height: 48px !important; min-width: 48px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  padding: 5px !important; border-radius: 14px !important;
+  color: var(--wv-yellow) !important;
+  background: linear-gradient(145deg,#7043a7,#4d2b7c) !important;
+  box-shadow: 0 4px 12px rgba(79,45,127,.22) !important;
+}
+.brand-logo svg { width: 38px !important; height: 38px !important; display:block !important; }
+.brand-title { color: var(--wv-violet-dark) !important; letter-spacing: -.5px !important; }
+nav a:hover, nav a.highlight { color: var(--wv-violet) !important; }
+main { gap: 18px !important; }
+.card, .wivolta-hero {
+  background: #fff !important; border: 1px solid #ddcbed !important;
+  box-shadow: 0 7px 22px rgba(79,45,127,.055) !important;
+}
+.card-highlight { border-color: #d7c1ed !important; background: #fff !important; }
+h2, h3 { color: var(--wv-violet-dark) !important; }
+p.subtitle { color: #665c75 !important; }
+.upload-box { border-color: #a987d0 !important; background: #fdfbff !important; }
+.upload-box:active, .upload-box:hover { background: #f4edfb !important; }
+.seg-btn.active { background: var(--wv-violet) !important; border-color: var(--wv-violet) !important; color: #fff !important; }
+input:focus, select:focus, textarea:focus { border-color: var(--wv-violet) !important; box-shadow: 0 0 0 2px rgba(111,66,166,.16) !important; }
+.btn-primary, .hero-cta, #wivolta-continue-comparison {
+  background: var(--wv-yellow) !important; color: #33250a !important;
+  border: 1px solid #edc52f !important; font-weight: 750 !important;
+  box-shadow: 0 3px 8px rgba(170,130,0,.16) !important;
+}
+.btn-primary:hover, .hero-cta:hover, #wivolta-continue-comparison:hover { background: #ffce24 !important; }
+.tarifa-card { border-color: #e0d2ef !important; border-left-color: var(--wv-violet) !important; }
+.badge { background: #f0e8f8 !important; color: var(--wv-violet-dark) !important; }
+.status-banner { color: #4f2d7f !important; background: #f0e8f8 !important; border-color: #d9c6eb !important; }
+.autoswitch-card { background: linear-gradient(135deg,#563481,#7049a0) !important; }
+.as-step { background: rgba(255,216,77,.12) !important; border-color: rgba(255,216,77,.55) !important; }
+.rgpd-row input { accent-color: var(--wv-violet) !important; }
+footer { background: #fcfaff !important; border-top-color: #e4d8f1 !important; }
+footer a { color: var(--wv-violet) !important; }
+#wivolta-invoice-summary > div { border-color: #e0d2ef !important; background: #fff !important; }
+#wivolta-invoice-summary small { color: #756985 !important; }
+#wivolta-invoice-summary strong { color: var(--wv-violet-dark) !important; }
+
 </style>
 </head>
 <body>
