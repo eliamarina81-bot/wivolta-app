@@ -724,3 +724,13 @@ test("Nova fatura limpa a sessão antes de marcar o novo ficheiro como carregado
   const beginning = html.slice(start, end);
   assert.ok(beginning.indexOf("resetInvoiceSession();") < beginning.indexOf("window.wivoltaInvoiceFileLoaded=true;"));
 });
+
+
+test("Plenitude: não converte potência expressa em kW para kVA sem confirmação", () => {
+  const f = fixtures["plenitude-simple-real-2023"];
+  const result = context.parseFaturaText(f.text);
+  assert.equal(result.tarifa, "simples");
+  assert.equal(result.simples, "327");
+  assert.equal(result.potencia, "", "leaves contracted kVA blank when the invoice labels the value in kW");
+  assert.equal(result.total_fatura, "67.32");
+});
