@@ -1681,6 +1681,12 @@ function resetInvoiceSession(){
  const validation=$("ocr-validacao");if(validation)validation.textContent="";
 }
 
+function ocultarBandasIdentificacao(ctx,width,height){
+ ctx.save();ctx.fillStyle="#111827";
+ ctx.fillRect(0,0,width,Math.round(height*0.27));
+ ctx.fillRect(0,Math.round(height*0.90),width,Math.ceil(height*0.10));
+ ctx.restore();
+}
 async function prepararImagensFatura(file,pdf,maxPages=4,maxSide=900,pageNumbers=null){
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),out=[];
  const renderPage=async page=>{
@@ -1690,10 +1696,7 @@ async function prepararImagensFatura(file,pdf,maxPages=4,maxSide=900,pageNumbers
   await page.render({canvasContext:ctx,viewport}).promise;
   // Oculta bandas onde normalmente surgem dados do titular, morada, identificadores e referências.
   // Os valores necessários dessas zonas continuam disponíveis no texto local previamente anonimizado.
-  ctx.save();ctx.fillStyle="#111827";
-  ctx.fillRect(0,0,canvas.width,Math.round(canvas.height*0.27));
-  ctx.fillRect(0,Math.round(canvas.height*0.90),canvas.width,Math.ceil(canvas.height*0.10));
-  ctx.restore();
+  ocultarBandasIdentificacao(ctx,canvas.width,canvas.height);
   out.push(canvas.toDataURL("image/jpeg",0.58));
  };
  if(pdf){
@@ -1704,7 +1707,7 @@ async function prepararImagensFatura(file,pdf,maxPages=4,maxSide=900,pageNumbers
   const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
   canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-  ctx.save();ctx.fillStyle="#111827";ctx.fillRect(0,0,canvas.width,Math.round(canvas.height*0.27));ctx.fillRect(0,Math.round(canvas.height*0.90),canvas.width,Math.ceil(canvas.height*0.10));ctx.restore();
+  ocultarBandasIdentificacao(ctx,canvas.width,canvas.height);
   out.push(canvas.toDataURL("image/jpeg",0.58));
  }
  return out;
