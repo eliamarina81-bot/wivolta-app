@@ -215,6 +215,11 @@ a{ text-underline-offset:3px}
 #simulador{display:none!important}
 #simulador.wivolta-comparison-active{display:block!important}
 #comparador-gas,#analise-gas,#calculadora,#auto-switch,#adesao,#contacto-wivolta{display:none!important}
+#wivolta-energy-choice .wivolta-energy-option{border:1px solid #dce1e5;background:#fff;color:#20252b;border-radius:12px;padding:12px 5px;font-weight:700;font-size:13px;line-height:1.45;cursor:pointer;min-width:0}
+#wivolta-energy-choice .wivolta-energy-option.is-selected{border:2px solid #087f9b;background:#edf6f8;color:#075c70}
+body.wivolta-gas-mode #comparador-gas,body.wivolta-dual-mode #comparador-gas{display:block!important}
+body.wivolta-gas-mode #simulador{display:none!important}
+
 #fatura-card{scroll-margin-top:88px}
 #portal{padding:clamp(22px,4vw,36px)!important}
 #portal h2{max-width:680px}
@@ -474,7 +479,11 @@ footer a { color: var(--wv-violet) !important; }
 
 
         <!-- 1. Leitor Inteligente de Fatura -->
-        <section id="fatura-card" class="card card-highlight"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="font-size:24px">⚡</span><div><h2 style="margin:0">Descobre se podes poupar na energia</h2><p class="subtitle" style="margin:0">Carrega a tua última fatura. Analisamos o consumo e mostramos ofertas compatíveis.</p></div></div><div class="upload-box" style="position:relative;overflow:hidden"><input type="file" id="fatura-input" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" aria-label="Adicionar fatura" onchange="processarFatura(event)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.01;cursor:pointer;z-index:2"><div style="pointer-events:none"><div style="font-size:28px;margin-bottom:6px">📄</div><p style="font-size:14px;font-weight:600;color:#1e293b">Selecionar fatura PDF ou imagem</p><p style="font-size:12px;color:#64748b;margin-top:4px">PDF ou fotografia · análise gratuita e sem compromisso</p></div></div><p id="ocr-status" class="status-banner" style="display:none"></p><section id="wivolta-ai-assist" hidden aria-live="polite" style="display:none">
+        <section id="fatura-card" class="card card-highlight"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="font-size:24px">⚡</span><div><h2 style="margin:0">Descobre se podes poupar na energia</h2><p class="subtitle" style="margin:0">Carrega a tua última fatura. Analisamos o consumo e mostramos ofertas compatíveis.</p></div></div><div id="wivolta-energy-choice" role="group" aria-label="Escolher energia" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0">
+<button type="button" class="wivolta-energy-option is-selected" data-energy="electricidade" aria-pressed="true" onclick="selecionarEnergiaWivolta('electricidade')"><span aria-hidden="true">⚡</span><br>Eletricidade</button>
+<button type="button" class="wivolta-energy-option" data-energy="gas" aria-pressed="false" onclick="selecionarEnergiaWivolta('gas')"><span aria-hidden="true">🔥</span><br>Gás</button>
+<button type="button" class="wivolta-energy-option" data-energy="dual" aria-pressed="false" onclick="selecionarEnergiaWivolta('dual')"><span aria-hidden="true">⚡ + 🔥</span><br>Luz + gás</button>
+</div><div class="upload-box" style="position:relative;overflow:hidden"><input type="file" id="fatura-input" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" aria-label="Adicionar fatura" onchange="processarFatura(event)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.01;cursor:pointer;z-index:2"><div style="pointer-events:none"><div style="font-size:28px;margin-bottom:6px">📄</div><p style="font-size:14px;font-weight:600;color:#1e293b">Selecionar fatura PDF ou imagem</p><p style="font-size:12px;color:#64748b;margin-top:4px">PDF ou fotografia · análise gratuita e sem compromisso</p></div></div><p id="ocr-status" class="status-banner" style="display:none"></p><section id="wivolta-ai-assist" hidden aria-live="polite" style="display:none">
 <h3 style="margin:0 0 5px;color:#56386d;font-size:17px">Completar dados em falta</h3>
 <p style="font-size:13px;color:#514a55;margin:0 0 9px">A leitura automática não identificou tudo. Pode completar os campos manualmente ou autorizar uma análise adicional.</p>
 <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:600;line-height:1.4"><input id="ocr-openai-consent" type="checkbox" style="margin-top:2px;flex:0 0 auto"> Aceito que a Wivolta envie esta fatura a um serviço externo de IA para identificar os consumos, preços e condições e preparar a comparação. Sei que posso continuar sem esta análise.</label>
@@ -1273,6 +1282,7 @@ function mostrarCampos(d,text){window.wivoltaInvoiceAIConflicts=[];window.wivolt
  const correctionDetails=$("ocr-fornecedor")?.closest?.("details");if(correctionDetails){correctionDetails.open=consumptionPending;const correctionSummary=correctionDetails.querySelector("summary");if(correctionSummary)correctionSummary.textContent=consumptionPending?"Confirma ou corrige os dados":"Corrigir algum dado";}summaryText("wivolta-summary-power",d.potencia?d.potencia+" kVA":"Não identificada");summaryText("wivolta-summary-total",d.gas_m3!==null&&d.gas_m3!==undefined&&(d.gas_kwh===null||d.gas_kwh===undefined)?"A confirmar":(d.total_fatura?d.total_fatura+" €":"Não identificado"));summaryText("wivolta-summary-gas",d.gas_kwh!==null&&d.gas_kwh!==undefined?String(d.gas_kwh)+" kWh":(d.gas_m3!==null&&d.gas_m3!==undefined?"A confirmar":"Não identificado"));summaryText("wivolta-summary-gas-m3",d.gas_m3!==null&&d.gas_m3!==undefined?String(d.gas_m3)+" m³":"Não identificado");summaryText("wivolta-summary-gas-pcs",d.gas_pcs_kwh_m3!==null&&d.gas_pcs_kwh_m3!==undefined?String(d.gas_pcs_kwh_m3)+" kWh/m³":"Não identificado");summaryText("wivolta-summary-gas-escalao",d.gas_escalao!==null&&d.gas_escalao!==undefined?"Escalão "+d.gas_escalao:"Não identificado");const contractNotes=$("wivolta-contract-notes");if(contractNotes){const notes=[];notes.push(conditions.tarifaSocial?"A fatura menciona Tarifa/Desconto Social.":"A fatura não menciona Tarifa/Desconto Social.");notes.push(conditions.fidelizacao?"A fatura menciona fidelização/permanência/penalização.":"A fatura não menciona fidelização ou penalização.");contractNotes.textContent=notes.join(" ");}window.wivoltaLocalInvoiceSummary=getWivoltaLocalSummary(d);const keys={fornecedor:"ocr-fornecedor",titular:"ocr-titular",morada:"ocr-morada",nif:"ocr-nif",cpe:"ocr-cpe",cui:"ocr-cui",potencia:"ocr-potencia",periodo_inicio:"ocr-periodo-inicio",periodo_fim:"ocr-periodo-fim",total_fatura:"ocr-total-fatura",tarifa:"ocr-tarifa",simples:"ocr-simples",fora:"ocr-fora",vazio:"ocr-vazio",cheias:"ocr-cheias",ponta:"ocr-ponta",gas:"ocr-gas",gas_m3:"ocr-gas-m3",gas_pcs_kwh_m3:"ocr-gas-pcs",gas_escalao:"ocr-gas-escalao"};for(const [k,id] of Object.entries(keys))$(id).value=d[k]||"";const status=[];if(d.nif)status.push("NIF/NIPC: "+(d.validacao.nif?"checksum OK":"checksum inválido"));if(d.cpe)status.push("CPE: "+(d.validacao.cpe?"estrutura OK":"estrutura inválida"));if(d.cui)status.push("CUI: "+(d.validacao.cui?"estrutura OK":"estrutura inválida"));const warningText=Array.isArray(d.warnings)&&d.warnings.length?" Avisos de leitura: "+d.warnings.join(" "):"";$("ocr-validacao").textContent=(status.length?status.join(" · ")+" (CPE/CUI sem validação de dígitos de controlo)":"Não foram detetados códigos para validar.")+warningText;$("ocr-texto").value=text;$("ocr-resultados").classList.remove("hidden");}
 document.addEventListener("DOMContentLoaded",()=>{
  setupWivoltaConfirmationGate();
+ selecionarEnergiaWivolta("electricidade");
  verificarDisponibilidadeIA();
  // O percurso principal segue o modelo simples: fatura → resumo → ofertas.
  // A análise assistida fica disponível num detalhe opcional, sem interromper a leitura.
@@ -1775,7 +1785,43 @@ function parseLocaleNumber(value){
   return Number.isFinite(n)&&n>=0?n:null;
 }
 
+function selecionarEnergiaWivolta(mode){
+ if(!["electricidade","gas","dual"].includes(mode))return;
+ window.wivoltaSelectedEnergyMode=mode;
+ document.body.classList.toggle("wivolta-gas-mode",mode==="gas");
+ document.body.classList.toggle("wivolta-dual-mode",mode==="dual");
+ document.querySelectorAll("#wivolta-energy-choice [data-energy]").forEach(button=>{
+  const selected=button.dataset.energy===mode;
+  button.classList.toggle("is-selected",selected);
+  button.setAttribute("aria-pressed",String(selected));
+ });
+ const continueButton=$("wivolta-continue-comparison");
+ if(continueButton)continueButton.textContent=mode==="gas"?"Ver ofertas de gás":mode==="dual"?"Ver ofertas de luz + gás":"Ver ofertas de eletricidade";
+}
+function continuarParaComparacaoGasWivolta(){
+ window.wivoltaComparisonMode="gas";
+ const hint=$("wivolta-comparison-hint");
+ if(window.wivoltaInvoiceFileLoaded&&(!window.wivoltaConfirmationGate||!window.wivoltaConfirmationGate.canProceedToCompare("gas"))){
+  if(hint)hint.textContent="Confirma os dados do gás antes de comparar. Os dados de eletricidade não bloqueiam esta comparação.";
+  $("ocr-validacao")?.scrollIntoView({behavior:"smooth",block:"center"});return false;
+ }
+ const annual=parseLocaleNumber($("ocr-anual-gas")?.value||"");
+ const tier=String($("ocr-gas-escalao")?.value||"").trim();
+ const section=$("comparador-gas");
+ section?.scrollIntoView({behavior:"smooth",block:"start"});
+ if(annual!==null&&annual>0)$("gas-consumo-anual").value=String(annual);
+ if(/^[1-4]$/.test(tier))$("gas-escalao").value=tier;
+ if(!Number.isFinite(Number($("gas-consumo-anual").value))||Number($("gas-consumo-anual").value)<=0){
+  $("gas-results").textContent="Indica o consumo anual de gás em kWh e confirma o escalão. Não convertemos m³ em kWh nem estimamos consumos anuais sem dados.";
+  return false;
+ }
+ $("gas-compare").click();
+ return true;
+}
 function continuarParaComparacaoWivolta(){
+ const selectedMode=window.wivoltaSelectedEnergyMode||"electricidade";
+ if(selectedMode==="gas"){continuarParaComparacaoGasWivolta();return;}
+ if(selectedMode==="dual")continuarParaComparacaoGasWivolta();
  const hint=$("wivolta-comparison-hint");window.wivoltaAnnualizedEstimate=null;
  window.wivoltaComparisonMode="electricidade";
  if(!wivoltaConfirmationGate||!wivoltaConfirmationGate.canProceedToCompare("electricidade")){
