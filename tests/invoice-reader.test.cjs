@@ -65,7 +65,7 @@ test("Motor comum: exclui acesso às redes e impostos sem depender do fornecedor
 });
 
 test("Motor comum: não inventa consumo quando há valores simples ambíguos", () => {
-  const text = "Energia simples 200 kWh\\nEnergia simples 171 kWh";
+  const text = "Energia simples 200 kWh\nEnergia simples 171 kWh";
   const result = context.extractStructuredConsumptions(text);
   assert.equal(result.totalKwh, null);
   assert.ok(result.needsManualConfirmation);
@@ -186,13 +186,13 @@ test("Gás: soma medido e estimado uma única vez e ignora a repetição fiscal"
     "Consumo Gás Natural Escalão 1 BP estimado 101 KWH",
     "Imposto Especial de Consumo GN medido 34 KWH",
     "Imposto Especial de Consumo GN estimado 101 KWH"
-  ].join("\\n");
+  ].join("\n");
   const result = context.extractNaturalGasDetails(text);
   assert.equal(result.gas_kwh, 135);
   assert.equal(result.gas_escalao, 1);
 });
 test("Gás: não converte m³ em kWh sem PCS explícito", () => {
-  const result = context.extractNaturalGasDetails("Gás Natural\\nVolume de gás 18 m3");
+  const result = context.extractNaturalGasDetails("Gás Natural\nVolume de gás 18 m3");
   assert.equal(result.gas_m3, 18);
   assert.equal(result.gas_pcs_kwh_m3, null);
   assert.equal(result.gas_kwh, null);
@@ -311,7 +311,7 @@ test("Goldenergy oficial: deteta Tarifa Social sem presumir ausência de fideliz
   const detected = detectorContext.detectarCondicoesContrato([
     "Encargo Tarifa Social (DL 104/2023, 17/11) medido",
     "Encargo Tarifa Social (DL 104/2023, 17/11) estimado"
-  ].join("\\n"));
+  ].join("\n"));
   assert.equal(detected.tarifaSocial, true);
   assert.equal(detected.fidelizacao, false);
   const unknown = detectorContext.detectarCondicoesContrato("Condições específicas do serviço");
