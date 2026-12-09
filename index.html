@@ -758,7 +758,7 @@ function parseSimpleConsumptionRows(text){
   const values=[];
   for(let j=realSimpleIndex+2;j<lines.length;j++){
    const row=lines[j],rowNorm=row.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-   if(/^(?:potencia|nota de debito|gas natural|taxas e impostos|contribuicao audiovisual)/i.test(rowNorm))break;
+   if(/^(?:potencia|nota de debito|gas natural|taxas e impostos|contribuicao audiovisual|acesso as redes|tarifas? de acesso|impostos?|taxas?)/i.test(rowNorm))break;
    const match=row.match(/(\d+(?:[,.]\d+)?)\s*k\s*w\s*h\b/i);
    if(match){const value=parse(match[1]);if(Number.isFinite(value)&&value>0)values.push(value);}
   }
