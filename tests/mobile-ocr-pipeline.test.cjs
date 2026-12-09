@@ -9,7 +9,7 @@ const pipeline=html.slice(start,end);
 assert.match(html,/function withInvoiceTimeout\(promise,ms,message\)/,"OCR stages have a timeout wrapper");
 assert.match(pipeline,/const textoPdfUtil=text\.replace\(\/\\s\/g,""\)\.length>80&&\/\\bk\\s\*w\\s\*h\\b\/i\.test\(text\)/,"text-based PDFs are kept even when the field parser misses a value");
 assert.match(pipeline,/if\(\(!textoPdfUtil\|\|ocrVisualNecessario\)&&window\.Tesseract\)\{/,"visual OCR also retries incomplete text-layer PDFs when the OCR engine is available");
-assert.match(pipeline,/Math\.min\(pdf\.numPages,3\)/,"visual OCR page count is bounded");
+assert.match(pipeline,/Math\.min\(pdf\.numPages,8\)/,"visual OCR page count is bounded");
 assert.match(pipeline,/getViewport\(\{scale:1.5\}\)/,"OCR rendering uses mobile-friendly resolution");
 assert.match(pipeline,/worker\.recognize\(canvas\),remaining/,"each OCR page has a bounded recognition time");
 assert.match(pipeline,/page\.render\(\{canvasContext:ctx,viewport\}\)\.promise,25000/,"PDF rendering has a timeout");
