@@ -927,10 +927,10 @@ function extractStructuredConsumptions(input){
   else if(/(?:energia|consumo)/.test(rawNorm)&&/\bkwh\b/i.test(line)){pendingLabel="";}
   const norm=normalizeOcrLine(analysisLine);
   // Promoções/ofertas podem indicar kWh para calcular o desconto, mas nunca são consumo faturado.
-  if(/\\b(?:oferta|desconto|acerto|bonificacao)\\b/i.test(rawNorm)){
+  if(/\b(?:oferta|desconto|acerto|bonificacao)\b/i.test(rawNorm)){
    const discountKwh=[...analysisLine.matchAll(valuePattern)].map(m=>parsePtNumber(m[1])).filter(v=>v!==null&&v>=0);
-   const moneyMatch=analysisLine.match(/(-?\\d+(?:[,.]\\d{2,6}))\\s*(?:€|eur)\\b/i);
-   const discountPeriod=/(?:cheio\\s*\\/\\s*f\\.?\\s*vazio|fora\\s+(?:de\\s+)?vazio)/.test(rawNorm)?"fora":/\\bvazio\\b/.test(rawNorm)?"vazio":/\\bponta\\b/.test(rawNorm)?"ponta":/\\bcheias?\\b/.test(rawNorm)?"cheias":null;
+   const moneyMatch=analysisLine.match(/(-?\d+(?:[,.]\d{2,6}))\s*(?:€|eur)\b/i);
+   const discountPeriod=/(?:cheio\s*\/\s*f\.?\s*vazio|fora\s+(?:de\s+)?vazio)/.test(rawNorm)?"fora":/\bvazio\b/.test(rawNorm)?"vazio":/\bponta\b/.test(rawNorm)?"ponta":/\bcheias?\b/.test(rawNorm)?"cheias":null;
    if(discountKwh.length===1||moneyMatch)discountEntries.push({valueKwh:discountKwh.length===1?discountKwh[0]:null,amountEUR:moneyMatch?parsePtNumber(moneyMatch[1]):null,period:discountPeriod,line:analysisLine});
    continue;
   }
