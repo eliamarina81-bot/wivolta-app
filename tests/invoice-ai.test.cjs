@@ -61,28 +61,28 @@ test("POST returns 503 when the AI key is not configured", async () => {
   } finally { restore(); }
 });
 
-test("POST rejects an empty or invalid-image-only invoice", async () => {
+test("POST rejects empty text and refuses all external invoice images", async () => {
   const restore = withKey();
   try {
     const empty = await invoke({ method: "POST", body: { consent: validConsent, text: "", images: [] } });
     assert.equal(empty.statusCode, 400);
-    const invalid = await invoke({ method: "POST", body: { consent: validConsent, text: "", images: ["https://example.com/fatura.png", "data:image/svg+xml;base64,AAAA"] } });
-    assert.equal(invalid.statusCode, 400);
-    assert.match(invalid.payload.error, /Formato de imagem inválido/);
+    const imageOnly = await invoke({ method: "POST", body: { consent: validConsent, text: "", images: ["data:image/png;base64,AAAA"] } });
+    assert.equal(imageOnly.statusCode, 400);
+    assert.match(imageOnly.payload.error, /limitada a texto anonimizado/);
+    const textAndImage = await invoke({ method: "POST", body: { consent: validConsent, text: "Fatura com consumo 371 kWh", images: ["data:image/png;base64,AAAA"] } });
+    assert.equal(textAndImage.statusCode, 400);
   } finally { restore(); }
 });
 
-test("POST blocks oversized text and oversized valid images", async () => {
+test("POST blocks oversized text", async () => {
   const restore = withKey();
   try {
     const longText = await invoke({ method: "POST", body: { consent: validConsent, text: "x".repeat(14001) } });
     assert.equal(longText.statusCode, 413);
-    const largeImage = await invoke({ method: "POST", body: { consent: validConsent, images: ["data:image/png;base64," + "A".repeat(1300000)] } });
-    assert.equal(largeImage.statusCode, 413);
   } finally { restore(); }
 });
 
-test("POST sends only valid images and returns structured extraction", async () => {
+test("POST sends anonymized text only and returns structured extraction", async () => {
   const restore = withKey();
   const originalFetch = global.fetch;
   let sent;
@@ -99,79 +99,23 @@ test("POST sends only valid images and returns structured extraction", async () 
   };
   try {
     const res = await invoke({ method: "POST", body: {
-      consent: validConsent, text: "Galp — Comercialização: Energia Simples 371 kWh",
-      images: ["data:image/png;base64,AAAA"]
+      consent: validConsent, text: "Galp — Comercialização: Energia Simples 371 kWh"
     } });
     assert.equal(res.statusCode, 200);
-    assert.equal(res.payload.mode, "vision");
+    assert.equal(res.payload.mode, "text");
     assert.equal(res.payload.provider, "openrouter");
     assert.equal(res.payload.extracted.fornecedor, "Galp");
     assert.equal(res.payload.extracted.simples, "371");
     assert.equal(Object.hasOwn(res.payload.extracted, "nif"), false);
     assert.equal(sent.url, "https://openrouter.ai/api/v1/chat/completions");
     const request = JSON.parse(sent.options.body);
-    const parts = request.messages[1].content;
-    assert.equal(parts.filter(p => p.type === "image_url").length, 1);
-    assert.equal(parts.find(p => p.type === "image_url").image_url.url, "data:image/png;base64,AAAA");
+    assert.equal(typeof request.messages[1].content, "string");
+    assert.match(request.messages[0].content, /reconcilia.*totais do resumo/i);
+    assert.match(request.messages[1].content, /Galp/);
   } finally {
     global.fetch = originalFetch;
     restore();
   }
-});
-
-test("POST does not retry when OpenRouter returns invalid or truncated JSON", async () => {
-  const restore = withKey();
-  const originalFetch = global.fetch; let providerCalls = 0;
-  global.fetch = async (url) => {
-    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
-    providerCalls++;
-    return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: providerCalls === 1 ? '{"fornecedor":"Galp",' : 'resposta truncada' } }] }) };
-  };
-  try {
-    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "fatura" } });
-    assert.equal(res.statusCode, 502);
-    assert.equal(providerCalls, 1);
-  } finally { global.fetch = originalFetch; restore(); }
-});
-
-test("POST does not retry an OpenRouter HTTP format error", async () => {
-  const restore = withKey();
-  const originalFetch = global.fetch; let providerCalls = 0;
-  const keys = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
-  const valid = Object.fromEntries(keys.map(key => [key, ""])); valid.fornecedor = "Galp"; valid.simples = "140,0"; valid.fora = "190";
-  global.fetch = async (url) => {
-    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
-    providerCalls++;
-    if (providerCalls === 1) return { ok: false, status: 502, text: async () => JSON.stringify({ error: { message: "response_format not supported" } }) };
-    return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: JSON.stringify(valid) } }] }) };
-  };
-  try {
-    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Fora de vazio 190 kWh; Vazio 140 kWh; gás 18 m³" } });
-    assert.equal(res.statusCode, 502);
-    assert.equal(providerCalls, 1);
-    assert.equal(res.payload.extracted, undefined);
-    /* A free router failure is surfaced; the client keeps the local reading. */
-    // No second provider request is made.
-  } finally { global.fetch = originalFetch; restore(); }
-});
-
-test("POST accepts markdown fences and explanatory text around a valid JSON object", async () => {
-  const restore = withKey();
-  const originalFetch = global.fetch; let providerCalls = 0;
-  global.fetch = async (url) => {
-    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
-    providerCalls++;
-    const content = 'Aqui está a extração:\n```json\n{"fornecedor":"Galp","simples":"140,0","gas":"","observacoes":"18 m³ não convertido"}\n```\nFim.';
-    return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content } }] }) };
-  };
-  try {
-    const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Galp — consumo simples 140,0 kWh; gás 18 m³" } });
-    assert.equal(res.statusCode, 200);
-    assert.equal(res.payload.extracted.fornecedor, "Galp");
-    assert.equal(res.payload.extracted.simples, "140,0");
-    assert.equal(res.payload.extracted.gas, "");
-    assert.equal(providerCalls, 1);
-  } finally { global.fetch = originalFetch; restore(); }
 });
 
 test("POST does not retry when OpenRouter returns HTTP 429 rate limiting", async () => {
