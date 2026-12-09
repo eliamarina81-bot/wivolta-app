@@ -218,7 +218,7 @@ a{ text-underline-offset:3px}
 </style>
 <style id="wivolta-percurso-simples">
 /* Percurso público: uma ação principal, sem ferramentas internas a competir pela atenção. */
-.wivolta-steps{display:none!important}
+.wivolta-steps{display:grid!important}
 #simulador{display:none!important}
 #simulador.wivolta-comparison-active{display:block!important}
 #comparador-gas,#analise-gas,#calculadora,#auto-switch,#adesao,#contacto-wivolta{display:none!important}
@@ -486,7 +486,7 @@ footer a { color: var(--wv-violet) !important; }
 
 
         <!-- 1. Leitor Inteligente de Fatura -->
-        <section id="fatura-card" class="card card-highlight"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="font-size:24px">⚡</span><div><h2 style="margin:0">Descobre se podes poupar na energia</h2><p class="subtitle" style="margin:0">Carrega a tua última fatura. Analisamos o consumo e mostramos ofertas compatíveis.</p></div></div><div id="wivolta-energy-choice" role="group" aria-label="Escolher energia" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0">
+        <section id="fatura-card" class="card card-highlight"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="font-size:24px">⚡</span><div><h2 style="margin:0">Começa pela tua fatura</h2><p class="subtitle" style="margin:0">Escolhe eletricidade, gás ou ambos e adiciona a tua última fatura. Depois confirmas os dados antes de ver as ofertas.</p></div></div><div id="wivolta-energy-choice" role="group" aria-label="Escolher energia" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0">
 <button type="button" class="wivolta-energy-option is-selected" data-energy="electricidade" aria-pressed="true" onclick="selecionarEnergiaWivolta('electricidade')"><span aria-hidden="true">⚡</span><br>Eletricidade</button>
 <button type="button" class="wivolta-energy-option" data-energy="gas" aria-pressed="false" onclick="selecionarEnergiaWivolta('gas')"><span aria-hidden="true">🔥</span><br>Gás</button>
 <button type="button" class="wivolta-energy-option" data-energy="dual" aria-pressed="false" onclick="selecionarEnergiaWivolta('dual')"><span aria-hidden="true">⚡ + 🔥</span><br>Luz + gás</button>
