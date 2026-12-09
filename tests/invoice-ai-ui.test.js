@@ -19,6 +19,8 @@ assert.match(html, /assist\.hidden\s*=\s*!window\.wivoltaNeedsAiReview/, "AI ass
 assert.match(html, /const images=\[\];\s*window\.wivoltaOcrImages=\[\];/, "external AI must not receive original invoice images before visual redaction is validated");
 assert.match(html, /window\.wivoltaOcrTextForAI=pageTexts\.slice\(1,3\)/, "external AI text is limited to PDF pages 2 and 3");
 assert.match(html, /const raw=window\.wivoltaOcrTextForAI\|\|""/, "AI must not fall back to the full invoice OCR text");
+assert.match(html, /Array\.isArray\(d\.linhas_classificadas\)/, "AI line classification must be surfaced in the invoice analysis");
+assert.match(html, /A confirmar:.*linha\(s\) ambígua\(s\)/, "ambiguous AI-classified lines must be flagged for confirmation");
 assert.match(html, /enviar apenas o texto extraído e anonimizado desta fatura/, "consent must describe text-only anonymized sharing");
 const aiStart = html.indexOf("async function analisarComIA()");
 const aiEnd = html.indexOf("\nfunction ", aiStart + 10);
