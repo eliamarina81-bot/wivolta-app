@@ -1668,8 +1668,8 @@ function withInvoiceTimeout(promise,ms,message){
 }
 async function processarFatura(event){
  const file=event.target.files?.[0];if(!file)return;
- window.wivoltaInvoiceFileLoaded=true;
  resetInvoiceSession();
+ window.wivoltaInvoiceFileLoaded=true;
  const sessionId=window.wivoltaInvoiceSessionId;
  window.wivoltaInvoiceFile=file;
  const isPdf=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");
@@ -1693,7 +1693,11 @@ async function processarFatura(event){
    }
    // Texto PDF existente é fonte preferível. Não lançar OCR pesado só porque o parser local ainda não reconheceu os campos.
    const textoPdfUtil=text.replace(/\s/g,"").length>80&&/\bk\s*w\s*h\b/i.test(text);
-   if(!textoPdfUtil){
+   // Um PDF com camada de texto pode continuar incompleto ou mal extraído.
+   // Se faltarem campos essenciais, tentar OCR visual complementar em vez de aceitar silenciosamente a leitura parcial.
+   const leituraTextoPdf=textoPdfUtil?parseFaturaText(text):null;
+   const ocrVisualNecessario=Boolean(leituraTextoPdf&&shouldOfferSecondaryOpenRouterReading(getWivoltaLocalSummary(leituraTextoPdf)));
+   if(!textoPdfUtil||ocrVisualNecessario){
     if(!window.Tesseract)throw new Error("Esta fatura parece digitalizada e o OCR visual não está disponível.");
     const ocrPages=Math.min(pdf.numPages,3);
     ocrPagesToRead=ocrPages;
@@ -1733,7 +1737,16 @@ async function processarFatura(event){
       ocrPagesProcessed=p;
       status.textContent="Página "+ocrPagesProcessed+" de "+ocrPagesToRead+" lida.";
      }
-     if(ocrText.trim())text=ocrText;
+     if(ocrText.trim()){
+      if(textoPdfUtil){
+       const textoOriginal=text;
+       const originalParsed=parseFaturaText(textoOriginal);
+       const visualParsed=parseFaturaText(ocrText);
+       const readScore=data=>[data.fornecedor,data.periodo_inicio,data.periodo_fim,data.potencia,data.simples,data.fora,data.vazio,data.cheias,data.ponta,data.gas,data.gas_escalao,data.total_fatura].filter(value=>value!==null&&value!==undefined&&String(value).trim()!=="").length;
+       // Preserva a fonte que extraiu mais campos; não soma texto duplicado de duas leituras.
+       text=readScore(visualParsed)>readScore(originalParsed)?ocrText:textoOriginal;
+      }else text=ocrText;
+     }
     }catch(ocrError){
      ocrTimedOut=/demorou|excedeu|tempo disponível/i.test(ocrError?.message||"");
      pdfReadError=ocrError?.message||"Não foi possível concluir a leitura visual.";
