@@ -1485,7 +1485,7 @@ function resetInvoiceSession(){
  const validation=$("ocr-validacao");if(validation)validation.textContent="";
 }
 
-async function prepararImagensFatura(file,pdf,maxPages=3,maxSide=1100){
+async function prepararImagensFatura(file,pdf,maxPages=4,maxSide=900){
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),out=[];
  if(pdf){
   for(let n=1;n<=Math.min(pdf.numPages,maxPages);n++){
@@ -1697,7 +1697,7 @@ async function analisarComIA(){
    const file=window.wivoltaInvoiceFile,isPdf=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");
    if(isPdf){
     const pdf=await withInvoiceTimeout(pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise,20000,"A preparação da análise visual demorou demasiado.");
-    try{images=await withInvoiceTimeout(prepararImagensFatura(file,pdf,3,1050),30000,"A preparação das páginas para análise demorou demasiado.");}finally{try{await pdf.destroy();}catch(_){}}
+    try{images=await withInvoiceTimeout(prepararImagensFatura(file,pdf,4,900),30000,"A preparação das páginas para análise demorou demasiado.");}finally{try{await pdf.destroy();}catch(_){}}
    }else images=await withInvoiceTimeout(prepararImagensFatura(file,null,1,1050),15000,"A preparação da imagem demorou demasiado.");
    window.wivoltaOcrImages=images;
   }catch(imageError){status.textContent="A análise vai usar apenas o texto reconhecido. "+(imageError?.message||"Não foi possível preparar imagens.");}
