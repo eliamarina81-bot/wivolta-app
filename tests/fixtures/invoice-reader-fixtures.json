@@ -115,6 +115,20 @@
         "ponta": ""
       },
       "notes": "Estrutura redigida da fatura Galp original. O parser deve somar apenas a secção Comercialização; não deve duplicar as parcelas de acesso às redes nem a linha ISPE."
+    },
+    {
+      "id": "endesa-bi-real-2024",
+      "kind": "redacted-real-invoice-transcription",
+      "supplier": "Endesa",
+      "cycle": "bi-horário",
+      "source": "Fatura Endesa tarifa bi horario.pdf fornecida pela utilizadora; dados pessoais removidos",
+      "text": "Endesa\\nPeríodo de Faturação: 03 jan 2024 a 02 fev 2024\\nTermo de Energia Cheio/F.Vazio 437 kWh\\nTermo de Energia Vazio 171 kWh\\nTermo de Energia Cheio/F.Vazio 74 kWh\\nTermo de Energia Vazio 29 kWh\\nOferta T. Energia Fora Vazio Happy 14 kWh\\nOferta T. Energia Vazio Happy 4 kWh\\nOferta T. Energia Fora Vazio Happy 77 kWh\\nOferta T. Energia Vazio Happy 26 kWh",
+      "expected": {
+        "fora": "511",
+        "vazio": "200",
+        "simples": ""
+      },
+      "notes": "Transcrição redigida da fatura real: soma linhas faturadas por período, ignora quantidades das linhas de desconto."
     }
   ]
 }
