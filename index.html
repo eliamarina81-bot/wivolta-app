@@ -1243,6 +1243,27 @@ function extractInvoiceReconciliation(text){
   validacao:{consumo_luz_confirmado:luz.confirmado,consumo_gas_confirmado:gas.confirmado,permitir_comparacao_luz:luz.confirmado,permitir_comparacao_gas:gas.confirmado,permitir_comparacao:luz.confirmado||gas.confirmado,necessita_reconciliacao_luz:!luz.confirmado,necessita_reconciliacao_gas:!gas.confirmado}
  };
 }
+function extractEndesaDualConsumption(text){
+ const source=String(text||"").replace(/\\u00a0/g," ");
+ const luzStart=source.search(/\\bLUZ\\s+Fatura\\s*:\\s*FAC\\b/i);
+ const gasStart=source.search(/\\bG[ÁA]S\\s+Fatura\\s*:\\s*FAC\\b/i);
+ if(luzStart<0||gasStart<=luzStart)return null;
+ const luzSection=source.slice(luzStart,gasStart);
+ const gasSection=source.slice(gasStart);
+ const readSection=section=>{
+  const rows=[];const re=/Termo\\s+de\\s+Energia\\s*\\(\\s*(Real|Estimado)\\s*\\)\\s*([\\d. ]+(?:,[\\d]+)?)\\s*kWh/gi;
+  let m;while((m=re.exec(section))!==null){const value=parsePtNumber(m[2]);if(value===null||value<0)return null;rows.push({tipo:m[1].toLowerCase(),kwh:value});}
+  if(!rows.length)return null;
+  const total=Number(rows.reduce((sum,row)=>sum+row.kwh,0).toFixed(3));
+  const iec=section.match(/Imposto\\s+Especial\\s+Consumo(?:\\s+GN)?\\s+([\\d. ]+(?:,[\\d]+)?)\\s*kWh/i);
+  const iecTotal=iec?parsePtNumber(iec[1]):null;
+  if(iecTotal!==null&&Math.abs(total-iecTotal)>0.5)return {confirmado:false,kwh:null,linhas:rows,iec_kwh:iecTotal,motivo:"Soma das linhas de energia diferente do consumo fiscal."};
+  return {confirmado:true,kwh:total,linhas:rows,iec_kwh:iecTotal,motivo:"Linhas reais e estimadas reconciliadas com o consumo fiscal."};
+ };
+ const luz=readSection(luzSection),gas=readSection(gasSection);
+ if(!luz&&!gas)return null;
+ return {electricidade:luz,gas};
+}
 function parseFaturaText(text){
  const clean=String(text||"").replace(/\u00a0/g," ");
  const normalized=normalizeOcrLine(clean);
@@ -1276,7 +1297,7 @@ function parseFaturaText(text){
  const tariffConflict=Boolean(tarifaDeclarada&&detectedTableCycle&&tarifaDeclarada!==detectedTableCycle);
  const ignoreHistoricalPeriods=Boolean(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples"));
  const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;
- const resolvedStructuredTotal=galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal);const reconciledLightKwh=reconciliation?.validacao?.consumo_luz_confirmado===true?reconciliation.consumo_validado_periodo?.luz_kwh:null;const confirmedSimpleLegacy=tarifaDeclarada==="simples"&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=reconciliationBlocksElectricity?null:(reconciledLightKwh!==null&&reconciledLightKwh!==undefined?reconciledLightKwh:(resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue))));
+ const resolvedStructuredTotal=endesaDual?.electricidade?.confirmado?endesaDual.electricidade.kwh:(galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal));const reconciledLightKwh=reconciliation?.validacao?.consumo_luz_confirmado===true?reconciliation.consumo_validado_periodo?.luz_kwh:null;const confirmedSimpleLegacy=tarifaDeclarada==="simples"&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=reconciliationBlocksElectricity?null:(endesaDual?.electricidade?.confirmado?endesaDual.electricidade.kwh:(reconciledLightKwh!==null&&reconciledLightKwh!==undefined?reconciledLightKwh:(resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue)))));
  const detectedLightKwh=reconciliation?.consumo_bruto_detetado?.luz_kwh??((hasAmbiguityOrWarning||ignoreHistoricalPeriods)?null:(resolvedStructuredTotal??legacySimpleValue));
  const displaySimpleKwh=consumoFinalKwh===null?detectedLightKwh:consumoFinalKwh;
  const warnings=[
@@ -1289,7 +1310,7 @@ function parseFaturaText(text){
  const safeSimple=displaySimpleKwh===null||displaySimpleKwh===undefined?"":String(displaySimpleKwh);
  const gasDetails=extractNaturalGasDetails(clean);
  const sectionTotals=extractInvoiceSectionTotals(clean);
- const resolvedGasKwh=reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh;
+ const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh);
  const gasAmbiguous=gasDetails.gas_ambiguous===true;
  const cleanValue=v=>String(v||"").replace(/[ ]/g,"").replace(",",".");
  const nif=findNif(clean),cpe=findCode(clean,"CPE"),cui=findCode(clean,"CUI");
