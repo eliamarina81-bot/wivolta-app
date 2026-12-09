@@ -1816,15 +1816,8 @@ async function processarFatura(event){
    text=result?.data?.text||"";window.wivoltaOcrTextForAI=anonymizeInvoiceText(text);
    const imageConfidence=Number(result?.data?.confidence);if(Number.isFinite(imageConfidence))ocrConfidenceValues.push(imageConfidence);
   }
-  // Guardar imagens de apoio já com bandas de identificação ocultadas; a IA só as recebe após consentimento.
-  try{
-   if(isPdf){
-    const pagesForVision=pdf.numPages===1?[1]:Array.from({length:Math.min(4,pdf.numPages-1)},(_,i)=>i+2);
-    window.wivoltaOcrImages=await withInvoiceTimeout(prepararImagensFatura(file,pdf,4,900,pagesForVision),30000,"A preparação visual da fatura demorou demasiado.");
-   }else{
-    window.wivoltaOcrImages=await withInvoiceTimeout(prepararImagensFatura(file,null,1,900),20000,"A preparação visual da imagem demorou demasiado.");
-   }
-  }catch(imageError){window.wivoltaOcrImages=[];console.warn("Wivolta vision preparation skipped",String(imageError?.message||imageError).slice(0,120));}
+  // Por segurança, não enviar imagens enquanto a ocultação local de todos os identificadores não estiver validada.
+  window.wivoltaOcrImages=[];
   window.wivoltaOcrConfidence=ocrConfidenceValues.length?ocrConfidenceValues.reduce((a,b)=>a+b,0)/ocrConfidenceValues.length:null;
   window.wivoltaOcrPagesProcessed=ocrPagesProcessed;
   window.wivoltaOcrPagesTotal=ocrPagesToRead;
@@ -1893,7 +1886,7 @@ const OPENAI_CONSENT_VERSION="2026-12-09-v3";
  const record=document.getElementById("ocr-openai-consent-record");
  if(!checkbox||!record)return;
  const key="wivolta_openai_consent_history";
- const PURPOSE="enviar o texto extraído e anonimizado e imagens da fatura com bandas de identificação ocultadas a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
+ const PURPOSE="enviar apenas o texto extraído e anonimizado desta fatura a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
  function read(){try{return JSON.parse(localStorage.getItem(key)||"[]");}catch{return [];}}
  function write(entry){try{const history=read();history.push(entry);localStorage.setItem(key,JSON.stringify(history.slice(-50)));}catch{}}
  checkbox.checked=false;
@@ -1902,8 +1895,8 @@ const OPENAI_CONSENT_VERSION="2026-12-09-v3";
   if(checkbox.checked){
    const consent={accepted:true,timestamp_iso:new Date().toISOString(),version:OPENAI_CONSENT_VERSION,purpose:PURPOSE,submission_id:String(window.wivoltaInvoiceSessionId||"")};
    window.wivoltaInvoiceConsent=consent;write({...consent,event:"autorizacao_concedida"});
-   record.textContent="Autorização registada. A leitura automática vai começar. Serão enviadas imagens com zonas de identificação ocultadas e texto anonimizado."; if(window.wivoltaInvoiceAIAvailable===true&&(window.wivoltaOcrImages?.length||String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length>=20))analisarComIA();
-   const button=document.getElementById("ocr-openai-button");if(button)button.disabled=window.wivoltaInvoiceAIAvailable!==true||(String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length<20&&!window.wivoltaOcrImages?.length);
+   record.textContent="Autorização registada. A leitura automática vai começar. Será enviado apenas texto extraído e anonimizado. As imagens da fatura não são enviadas para a IA nesta fase."; if(window.wivoltaInvoiceAIAvailable===true&&(String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length>=20))analisarComIA();
+   const button=document.getElementById("ocr-openai-button");if(button)button.disabled=window.wivoltaInvoiceAIAvailable!==true||(String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length<20);
   }else{
    const previous=window.wivoltaInvoiceConsent;window.wivoltaInvoiceConsent=null;
    const aiButton=document.getElementById("ocr-openai-button");if(aiButton)aiButton.disabled=true;
@@ -1923,10 +1916,10 @@ async function analisarComIA(){
  const raw=window.wivoltaOcrTextForAI||"";
  const consentRecord=window.wivoltaInvoiceConsent;
  if(!consent.checked||!consentRecord?.accepted||consentRecord.submission_id!==String(window.wivoltaInvoiceSessionId||"")){status.textContent="Para analisar esta fatura, marque a autorização específica. A autorização é válida apenas para o documento atual.";return;}
- // As páginas são renderizadas localmente e as bandas superior/inferior são ocultadas antes de ficarem disponíveis para envio.
- const images=Array.isArray(window.wivoltaOcrImages)?window.wivoltaOcrImages:[];
+ // Nesta fase a IA recebe apenas texto anonimizado. A ocultação parcial das imagens não garante remoção de todos os dados pessoais.
+ const images=[];
  const safeText=anonymizeInvoiceText(raw);
- if(safeText.length<20&&!images.length){status.textContent="Não existe texto nem imagem anonimizada suficiente para a análise assistida. Confirme os campos manualmente.";return;}
+ if(safeText.length<20){status.textContent="Não existe texto anonimizado suficiente para a análise assistida. Confirme os campos manualmente.";return;}
  button.disabled=true;button.textContent="A completar…";status.textContent="A ler a fatura completa automaticamente. Pode demorar alguns segundos.";
  try{
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),24500);let response;try{response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:consentRecord,text:safeText,images})});}finally{clearTimeout(timeout);}
