@@ -143,6 +143,24 @@
         "simples": ""
       },
       "notes": "Transcrição de linhas faturadas públicas: consumo real discriminado por IVA mais consumo estimado. Os períodos ponta/cheias do contador são agregados em fora de vazio no contrato bi-horário."
+    },
+    {
+      "id": "goldenergy-scanned-simple-split-2023",
+      "kind": "redacted-real-scanned-invoice-transcription",
+      "supplier": "Goldenergy",
+      "cycle": "simples",
+      "source": "Fatura luz e gás Goldenergy.pdf fornecida pela utilizadora; OCR manual da página 2, dados pessoais removidos",
+      "text": "Goldenergy\nPeríodo de faturação 08/07/2023 a 07/08/2023\nPotência Contratada 5,75 kVA / Simples\nEletricidade\nConsumo Eletricidade Vazio medido 66 kWh 0,1511 €/kWh\nConsumo Eletricidade Vazio medido 34 kWh 0,1511 €/kWh\nConsumo Eletricidade Ponta medido 52 kWh 0,1511 €/kWh\nConsumo Eletricidade Ponta medido 26 kWh 0,1511 €/kWh\nConsumo Eletricidade Cheia medido 86 kWh 0,1511 €/kWh\nConsumo Eletricidade Cheia medido 43 kWh 0,1511 €/kWh\nGás Natural Escalão 3 BP estimado 622 kWh\nTotal do documento 163,45 €",
+      "expected": {
+        "tarifa": "simples",
+        "simples": "307",
+        "fora": "",
+        "vazio": "",
+        "ponta": "",
+        "cheias": "",
+        "gas": "622"
+      },
+      "notes": "A fatura declara tarifa simples, embora apresente leituras por registo do contador. O preço unitário é igual nos três registos; devem somar 307 kWh sem promover o ciclo a tri-horário. Gás estimado 622 kWh permanece separado."
     }
   ]
 }
