@@ -1112,47 +1112,53 @@ function extractInvoiceSectionTotals(text){
 function extractNaturalGasDetails(text){
  const source=String(text||"").replace(/\u00a0/g," ");
  const lines=source.split(/\r?\n/).map(line=>line.trim());
- const number=(raw)=>{if(raw==null)return null;const v=String(raw).replace(/[ .](?=\d{3}(?:\D|$))/g,"").replace(",",".");const n=Number(v);return Number.isFinite(n)?n:null;};
+ const number=raw=>{if(raw==null)return null;const v=String(raw).replace(/\s/g,"").replace(/[.](?=\d{3}(?:\D|$))/g,"").replace(",",".");const n=Number(v);return Number.isFinite(n)?n:null;};
  let gasM3=null,pcs=null,gasKwh=null,escalo=null,gasSection=false;
- const gasKwhRows=[];
- const isGasHeading=line=>/\b(?:g[aá]s\s+natural|consumo\s+(?:de\s+)?g[aá]s|detalhe\s+(?:do\s+)?g[aá]s|fatura\s+de\s+g[aá]s)\b/i.test(line);
- const isElectricityHeading=line=>/\b(?:eletricidade|energia\s+el[eé]trica|consumo\s+el[eé]trico)\b/i.test(line)&&!/\bg[aá]s\b/i.test(line);
- const pair=(i)=>[lines[i]||"",lines[i+1]||"",lines[i+2]||""].join(" ").replace(/\s+/g," ").trim();
+ const rows=[];
+ const gasHeading=/^\s*(?:g[aá]s(?:\s+natural)?|consumo\s+(?:de\s+)?g[aá]s(?:\s+natural)?|detalhe\s+(?:do\s+)?g[aá]s|fatura\s+de\s+g[aá]s)\b/i;
+ const electricityHeading=/\b(?:eletricidade|energia\s+el[eé]trica|consumo\s+el[eé]trico)\b/i;
+ const taxLine=/\b(?:imposto|iec|ispe|taxa|iva|acesso\s+[àa]s?\s+redes|tarifa\s+de\s+acesso|contribui[cç][aã]o)\b|€/i;
+ const valuePattern=/(\d{1,3}(?:[ .]\d{3})*(?:,\d+)?|\d+(?:[,.]\d+)?)\s*kwh\b/i;
  for(let i=0;i<lines.length;i++){
-  const line=lines[i],near=pair(i);
-  if(isElectricityHeading(line))gasSection=false;
-  if(isGasHeading(line))gasSection=true;
-  const hasGasContext=gasSection||isGasHeading(line)||/\bg[aá]s\b/i.test(line);
-  const gasNear=hasGasContext||isGasHeading(lines[i-1]||"")||isGasHeading(lines[i-2]||"")||/\b(?:pcs|fator\s+de\s+convers[aã]o|escal[aã]o)\b/i.test(line);
-  if(gasNear&&/\b(?:contador|leitura|consumo)\b/i.test(near)&&/m[³3]/i.test(near)){
-   const m=near.match(/(?:=|consumo(?:\s+medido)?\s*[:=]?)\s*([\d.,]+)\s*m[³3]/i);
-   if(m)gasM3=number(m[1]);
-   else{
-    const vals=[...near.matchAll(/([\d.]+,[\d]{1,3})\s*m[³3]/gi)].map(x=>number(x[1]));
-    if(vals.length>=2)gasM3=Number((vals[vals.length-1]-vals[vals.length-2]).toFixed(3));
-   }
-  }
-  if(gasNear&&/\b(?:pcs|fator\s+de\s+convers[aã]o)\b/i.test(near)){
+  const line=lines[i];
+  if(electricityHeading.test(line)&&!/\bg[aá]s\b/i.test(line))gasSection=false;
+  if(gasHeading.test(line))gasSection=true;
+  const near=[line,lines[i+1]||"",lines[i+2]||""].join(" ").replace(/\s+/g," ").trim();
+  const gasContext=gasSection||/\bg[aá]s(?:\s+natural)?\b/i.test(line)||/\bg[aá]s(?:\s+natural)?\b/i.test(lines[i-1]||"");
+  if(!gasContext)continue;
+  if(/\bpcs\b|fator\s+de\s+convers[aã]o/i.test(near)){
    const m=near.match(/([\d.,]+)\s*kwh\s*\/\s*m[³3]/i);if(m)pcs=number(m[1]);
   }
-  if(gasNear&&/\bescal[aã]o\b/i.test(near)){
-   const m=near.match(/escal[aã]o(?:\s+tarif[aá]rio)?\s*:?\s*(?:escal[aã]o\s*)?(\d+)/i)||near.match(/g[aá]s\s+natural\s+escal[aã]o\s*(\d+)/i);
-   if(m)escalo=Number(m[1]);
+  if(/\bescal[aã]o\b/i.test(near)){
+   const m=near.match(/escal[aã]o(?:\s+tarif[aá]rio)?\s*:?[\s]*(?:escal[aã]o\s*)?(\d+)/i)||near.match(/g[aá]s\s+natural\s+escal[aã]o\s*(\d+)/i);
+   if(m&&Number(m[1])>=1&&Number(m[1])<=4)escalo=Number(m[1]);
   }
-  const consumptionLabel=/\b(?:g[aá]s(?:\s+natural)?|consumo\s+(?:de\s+)?g[aá]s|consumo\s+(?:total|medido|estimado))\b/i.test(line)||gasSection&&/\b(?:consumo|energia\s+faturada|quantidade)\b/i.test(line);
-  const candidate=consumptionLabel?(/\bkwh\b/i.test(line)?line:near):line;
-  if(gasNear&&consumptionLabel&&/\bkwh\b/i.test(candidate)&&!/(?:isp|imposto|taxa|\biva\b|acesso)/i.test(candidate)){
-   const m=candidate.match(/([\d.]+(?:,[\d]+)?)\s*kwh\b/i);
-   if(m){const value=number(m[1]),kind=/estimad[oa]/i.test(candidate)?"estimado":/medid[oa]/i.test(candidate)?"medido":"unico";if(value!==null&&!gasKwhRows.some(row=>row.value===value&&row.kind===kind))gasKwhRows.push({value,kind});}
+  // Só aceitar volume quando a própria linha identifica volume/consumo de gás.
+  if(/(?:volume|consumo)\s+(?:total\s+)?(?:de\s+)?g[aá]s|g[aá]s\s+natural\s+(?:consumido|consumo)/i.test(near)&&/m[³3]/i.test(near)){
+   const m=near.match(/(?:volume|consumo)[^\d]{0,45}([\d.,]+)\s*m[³3]/i);
+   if(m)gasM3=number(m[1]);
+  }
+  if(taxLine.test(line))continue;
+  const labelled=/\b(?:g[aá]s(?:\s+natural)?|consumo\s+(?:de\s+)?g[aá]s|consumo\s+(?:total|medido|estimado)|energia\s+faturada|quantidade\s+faturada)\b/i.test(line);
+  const candidate=labelled?(valuePattern.test(line)?line:near):line;
+  const hasGasLabel=/\bg[aá]s(?:\s+natural)?\b/i.test(candidate)||gasSection&&/\b(?:consumo|energia\s+faturada|quantidade)\b/i.test(candidate);
+  const m=hasGasLabel?candidate.match(valuePattern):null;
+  if(m){
+   const value=number(m[1]),kind=/estimad[oa]/i.test(candidate)?"estimado":/medid[oa]|real/i.test(candidate)?"medido":"unico";
+   if(value!==null&&value>=0&&!rows.some(row=>row.value===value&&row.kind===kind))rows.push({value,kind});
   }
  }
- const measured=gasKwhRows.filter(x=>x.kind==="medido"),estimated=gasKwhRows.filter(x=>x.kind==="estimado"),unique=gasKwhRows.filter(x=>x.kind==="unico");
+ // Resumos genéricos repetem muitas vezes a mesma quantidade discriminada por leitura.
+ const specific=rows.filter(row=>row.kind!=="unico");
+ const unique=rows.filter(row=>row.kind==="unico");
+ const effective=unique.length&&specific.length?unique.filter(row=>!specific.some(item=>item.value===row.value)):rows;
+ const measured=effective.filter(row=>row.kind==="medido"),estimated=effective.filter(row=>row.kind==="estimado"),plain=effective.filter(row=>row.kind==="unico");
  if(measured.length===1&&estimated.length===1)gasKwh=Number((measured[0].value+estimated[0].value).toFixed(2));
- else if(measured.length===1&&estimated.length===0&&unique.length===0)gasKwh=measured[0].value;
- else if(estimated.length===1&&measured.length===0&&unique.length===0)gasKwh=estimated[0].value;
- else if(unique.length===1&&measured.length===0&&estimated.length===0)gasKwh=unique[0].value;
+ else if(measured.length===1&&estimated.length===0&&plain.length===0)gasKwh=measured[0].value;
+ else if(estimated.length===1&&measured.length===0&&plain.length===0)gasKwh=estimated[0].value;
+ else if(plain.length===1&&measured.length===0&&estimated.length===0)gasKwh=plain[0].value;
  if(gasKwh===null&&gasM3!==null&&pcs!==null)gasKwh=Number((gasM3*pcs).toFixed(2));
- return {gas_m3:gasM3,gas_pcs_kwh_m3:pcs,gas_kwh:gasKwh,gas_escalao:escalo,gas_ambiguous:gasKwhRows.length>1&&gasKwh===null};
+ return {gas_m3:gasM3,gas_pcs_kwh_m3:pcs,gas_kwh:gasKwh,gas_escalao:escalo,gas_ambiguous:effective.length>1&&gasKwh===null};
 }
 function extractElectricityMeterDeltas(text){
  const lines=String(text||"").split(/\r?\n/);const values={};let matched=0;
