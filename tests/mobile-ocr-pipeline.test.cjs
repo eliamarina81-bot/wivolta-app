@@ -36,3 +36,8 @@ assert.match(html,/displaySimpleKwh/,"low-confidence electricity values remain a
 assert.doesNotMatch(pipeline,/A leitura automática não teve confiança suficiente/,"customer copy avoids OCR confidence jargon");
 assert.match(html,/filter\(item=>item\.scope!==\"electricidade\"\)/,"manual confirmation releases the electricity review blocker");
 assert.match(html,/correctionDetails\.open=consumptionPending/,"fields open for review when electricity needs confirmation");
+
+assert.match(html,/const images=\\[\\];\\s*window\\.wivoltaOcrImages=\\[\\];/,"external AI receives no original invoice images until visual redaction is implemented");
+assert.match(html,/enviar apenas o texto extraído e anonimizado desta fatura/,"consent explains that only anonymized text is sent externally");
+assert.doesNotMatch(html,/prepararImagensFatura\\(file,pdf,2,900,\\[2,3\\]\\)/,"the client does not prepare original PDF images for external AI");
+assert.match(html,/NIF\\|NIPC\\|CPE\\|CUI/,"anonymizer recognizes labelled personal identifiers");
