@@ -1020,6 +1020,7 @@ function findInvoiceTotal(text){
   return false;
  };
  const labels=[
+  /\btotal\s+a\s+debitar\b/i,
   /\btotal\s+a\s+pagar\b/i,
   /\bvalor\s+a\s+pagar\b/i,
   /\btotal\s+(?:da\s+)?fatura\b/i,
