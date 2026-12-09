@@ -1153,7 +1153,7 @@ function extractNaturalGasDetails(text){
   }
   if(taxLine.test(line))continue;
   const labelled=/\b(?:g[aá]s(?:\s+natural)?|consumo\s+(?:de\s+)?g[aá]s|consumo\s+(?:total|medido|estimado)|energia\s+faturada|quantidade\s+faturada)\b/i.test(line);
-  const nextIsValue=/^\\s*(?:(?:medido|estimado|real)\\s+)?\\d{1,3}(?:[ .]\\d{3})*(?:,\\d+)?\\s*kwh\\b/i.test(lines[i+1]||"");
+  const nextIsValue=/^\s*(?:(?:medido|estimado|real)\s+)?\d{1,3}(?:[ .]\d{3})*(?:,\d+)?\s*kwh\b/i.test(lines[i+1]||"");
   const candidate=labelled?(valuePattern.test(line)?line:(nextIsValue?line+" "+lines[i+1]:line)):line;
   const hasGasLabel=/\bg[aá]s(?:\s+natural)?\b/i.test(candidate)||gasSection&&/\b(?:consumo|energia\s+faturada|quantidade)\b/i.test(candidate);
   const m=hasGasLabel?candidate.match(valuePattern):null;
