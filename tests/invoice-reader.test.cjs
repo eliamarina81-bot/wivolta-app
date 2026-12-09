@@ -624,7 +624,7 @@ test("EDP Dual: não confunde média anual com consumo faturado e separa luz, g�
     "IECGNC 963 kWh",
     "O MEU DESEMPENHO ENERGÉTICO",
     "Um cliente residencial tem um consumo de eletricidade anual de 2.265 kWh e um consumo de gás natural médio anual de 2.785 kWh."
-  ].join("\\n");
+  ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "EDP");
   assert.equal(result.potencia, "6.9");
