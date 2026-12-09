@@ -24,7 +24,7 @@ console.log("Mobile OCR pipeline: timeout and page budget checks passed.");
 assert.match(html,/window\.wivoltaInvoiceFile=file/,"the current file is retained for consented AI fallback");
 assert.match(html,/function ocultarBandasIdentificacao\(ctx,width,height\)/,"visual fallback has a local image-masking step");
 assert.match(html,/ocultarBandasIdentificacao\(ctx,canvas\.width,canvas\.height\)/,"PDF and photo pages are masked before they can be sent externally");
-assert.match(html,/const images=Array\.isArray\(window\.wivoltaOcrImages\)\?window\.wivoltaOcrImages:\[\]/,"AI receives only the locally prepared masked images");
+assert.match(html,/const images=\[\]/,"external AI receives no invoice images until full visual redaction is validated");
 assert.doesNotMatch(html.slice(html.indexOf("async function analisarComIA"),html.indexOf("function atualizarResumoWivoltaAposIA")),/window\.wivoltaOcrImages=\[\]/,"AI flow does not clear the masked images before sending");
 
 assert.match(pipeline,/window\.wivoltaOcrWasUsed=true/,"visual OCR use is tracked");
@@ -40,5 +40,5 @@ assert.doesNotMatch(pipeline,/A leitura automática não teve confiança suficie
 assert.match(html,/filter\(item=>item\.scope!==\"electricidade\"\)/,"manual confirmation releases the electricity review blocker");
 assert.match(html,/correctionDetails\.open=consumptionPending/,"fields open for review when electricity needs confirmation");
 
-assert.match(html,/texto anonimizado e imagens das páginas de detalhe/,"consent explains that masked detail-page images and anonymized text may be sent externally");
+assert.match(html,/enviar apenas o texto extraído e anonimizado desta fatura/,"consent explains that only anonymized text is sent externally");
 assert.match(html,/NIF\\|NIPC\\|CPE\\|CUI/,"anonymizer recognizes labelled personal identifiers");
