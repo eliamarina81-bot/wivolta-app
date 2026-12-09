@@ -423,12 +423,77 @@ test("Galp PDF real anonimizado: usa 371 kWh da Comercialização e ignora 280 k
   ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "Galp");
-  assert.equal(result.potencia, "6.90");
+  assert.equal(result.potencia, "6.9");
   assert.equal(result.simples, "371");
   assert.equal(result.fora, "");
   assert.equal(result.vazio, "");
 });
 
+test("Ligação OpenAI → AutoSwitch: só transfere consumos anuais explícitos e preços sem IVA", () => {
+  const start = html.indexOf("function usarDadosConfirmadosNoAutoSwitch()");
+  const end = html.indexOf("function setupWivoltaConfirmationGate()", start);
+  assert.ok(start >= 0 && end > start, "Ponte de dados para AutoSwitch encontrada");
+  const bridge = html.slice(start, end);
+  for (const pair of [
+    'set("ocr-fornecedor","as-provider")',
+    'set("ocr-preco-simples","as-price")',
+    'set("ocr-preco-fora","as-price-out")',
+    'set("ocr-preco-vazio","as-price-empty")',
+    'set("ocr-preco-cheias","as-price-full")',
+    'set("ocr-preco-ponta","as-price-peak")',
+    'set("ocr-preco-gas","as-gas-price")',
+    'set("ocr-termo-eletricidade","as-term")',
+    'set("ocr-termo-gas","as-gas-term")',
+    'set("ocr-anual-simples","as-simple")',
+    'set("ocr-anual-gas","as-gas")'
+  ]) assert.ok(bridge.includes(pair), "Mapeamento em falta: " + pair);
+  assert.match(bridge, /if\(pricesWithoutVat\)/);
+  assert.match(bridge, /Consumos deste período não foram tratados como anuais/);
+  assert.match(bridge, /isInvoiceConfirmed\(\)/);
+});
+
+
+test("Contrato Ibelectra: 'Sem Fidelização' não é classificado como fidelização ativa", () => {
+  const start = html.indexOf("function detectarCondicoesContrato(text){");
+  const end = html.indexOf("function mostrarCampos", start);
+  assert.ok(start >= 0 && end > start, "Detetor de condições encontrado");
+  const detectorContext = vm.createContext({});
+  vm.runInContext(html.slice(start, end), detectorContext);
+  const detected = detectorContext.detectarCondicoesContrato([
+    "Tarifa Social",
+    "Per. Fidelização",
+    "Sem Fidelização"
+  ].join(" "));
+  assert.equal(detected.tarifaSocial, true);
+  assert.equal(detected.fidelizacao, false);
+  assert.equal(detectorContext.detectarCondicoesContrato("Fidelização por 12 meses").fidelizacao, true);
+});
+
+
+test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segunda via IA", () => {
+  const imageOcrText = [
+    "Galp",
+    "Eletricidade CPE [REMOVIDO] Tarifa 6.9 kVA Social Simples Sem Ciclo",
+    "Comercialização",
+    "22/09/2026 - 21/10/2026 Energia Simples (medida) 200 kWh 0,1033000 €/kWh",
+    "22/09/2026 - 21/10/2026 Energia Simples (medida) 11 kWh 0,1033000 €/kWh",
+    "Tarifas de Acesso",
+    "22/09/2026 - 21/10/2026 Energia Simples (medida) 200 kWh 0,0139000 €/kWh",
+    "22/09/2026 - 21/10/2026 Energia Simples (medida) kWh 0,0139000 €/kWh",
+    "Taxas e Impostos",
+    "ISPE 371 kWh 0,00000000 €/kWh"
+  ].join("\n");
+  const result = context.parseFaturaText(imageOcrText);
+  assert.equal(result.fornecedor, "Galp");
+  assert.equal(result.potencia, "6.9");
+  assert.equal(result.simples, "", "não deve aceitar a soma OCR errada 200 + 11 = 211 kWh");
+  assert.ok(result.warnings.some(w => /Comercialização/.test(w) && /ISPE/.test(w)), JSON.stringify({warnings:result.warnings,commercial:context.extractCommercializationSimpleTotal(imageOcrText),ispe:context.extractGalpIspeTotal(imageOcrText),simple:result.simples,tariff:result.tarifa}));
+  const aiStart = html.indexOf("function getWivoltaLocalSummary");
+  const aiEnd = html.indexOf("function createWivoltaConfirmationGate", aiStart);
+  assert.ok(aiStart >= 0 && aiEnd > aiStart, "regras de fallback IA encontradas");
+  vm.runInContext(html.slice(aiStart, aiEnd), context);
+  assert.equal(context.shouldOfferSecondaryOpenRouterReading(context.getWivoltaLocalSummary(result)), true);
+});
 test("Ligação OpenAI → AutoSwitch: só transfere consumos anuais explícitos e preços sem IVA", () => {
   const start = html.indexOf("function usarDadosConfirmadosNoAutoSwitch()");
   const end = html.indexOf("function setupWivoltaConfirmationGate()", start);
