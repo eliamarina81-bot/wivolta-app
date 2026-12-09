@@ -195,10 +195,10 @@
         "vazio": "",
         "ponta": "",
         "cheias": "",
-        "potencia": "5.75",
+        "potencia": "",
         "total_fatura": "67.32"
       },
-      "notes": "A fatura declara Simples; os registos de contador e os subperíodos de IVA não podem transformar a tarifa em tri-horária nem duplicar os 327 kWh."
+      "notes": "A fatura declara tarifa Simples e 327 kWh. A potência aparece como 5,750 kW, não kVA; o leitor não converte a unidade nem preenche kVA sem confirmação."
     },
     {
       "id": "wivolta-test-simple-332",
