@@ -1699,7 +1699,7 @@ async function processarFatura(event){
    const leituraTextoPdf=textoPdfUtil?parseFaturaText(text):null;
    const ocrVisualNecessario=Boolean(leituraTextoPdf&&shouldOfferSecondaryOpenRouterReading(getWivoltaLocalSummary(leituraTextoPdf)));
    if((!textoPdfUtil||ocrVisualNecessario)&&window.Tesseract){
-    const ocrPages=Math.min(pdf.numPages,3);
+    const ocrPages=Math.min(pdf.numPages,8);
     ocrPagesToRead=ocrPages;
     const deadline=Date.now()+90000;
     try{
