@@ -776,4 +776,3 @@ test("Endesa bi-horário mantém consumo e descontos separados", () => {
   assert.equal(structured.discounts.length, 4);
 });
 
-});
