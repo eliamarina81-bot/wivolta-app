@@ -1150,7 +1150,7 @@ function extractExplicitBilledGasKwh(text){
   if(!gasSection||/\b(?:tos|iec|imposto|taxa|iva|acesso as redes)\b/i.test(norm))continue;
   if(!/\b(?:consumo\s+(?:real|medido|estimado|faturado)|energia\s+faturada)\b/i.test(norm))continue;
   const candidate=[line,lines[i+1]||"",lines[i+2]||""].join(" ");
-  const match=candidate.match(/(\d{1,3}(?:[ .]\d{3})*(?:[,.]\d+)?|\d+(?:[,.]\d+)?)\s*kwh\b/i);
+  const match=candidate.match(/(\d+(?:[,.]\d+)?)\s*kwh\b/i);
   if(!match)continue;
   const value=parse(match[1]);if(value===null||value<0)continue;
   const kind=/estimad[oa]/i.test(candidate)?"estimado":/real|medid[oa]/i.test(candidate)?"medido":"unico";
