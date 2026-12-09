@@ -628,7 +628,7 @@ test("EDP Dual: não confunde média anual com consumo faturado e separa luz, g�
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "EDP");
   assert.equal(result.potencia, "6.9");
-  assert.equal(result.simples, "144");
+  assert.equal(result.simples, "144", JSON.stringify({legacy:context.parseSimpleConsumptionRows(text),result}));
   assert.equal(result.gas_kwh, 963);
   assert.equal(result.gas_escalao, 2);
   assert.equal(result.total_fatura, "115.29");
