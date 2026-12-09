@@ -929,9 +929,14 @@ function extractStructuredConsumptions(input){
   // Promoções/ofertas são registadas à parte: os kWh indicados não são consumo medido.
   if(/\b(?:oferta|desconto|bonificacao|promocao|campanha|happy)\b/i.test(rawNorm)){
    const discountKwh=[...analysisLine.matchAll(valuePattern)].map(m=>parsePtNumber(m[1])).filter(v=>v!==null&&v>=0);
-   const moneyMatch=analysisLine.match(/(-?\d+(?:[,.]\d{2,6}))\s*(?:€|eur)(?![a-z])/i);
-   const discountPeriod=/(?:cheio\s*\/\s*f\.?\s*vazio|fora\s+(?:de\s+)?vazio)/.test(rawNorm)?"fora":/\bvazio\b/.test(rawNorm)?"vazio":/\bponta\b/.test(rawNorm)?"ponta":/\bcheias?\b/.test(rawNorm)?"cheias":null;
-   if(discountKwh.length===1||moneyMatch)discountEntries.push({valueKwh:discountKwh.length===1?discountKwh[0]:null,amountEUR:moneyMatch?parsePtNumber(moneyMatch[1]):null,period:discountPeriod,line:analysisLine});
+   // Só guardar montantes monetários que sejam efetivamente desconto (valor negativo).
+   // As linhas explicativas repetem o valor-base positivo seguido de percentagens;
+   // esse valor-base não é o desconto concedido.
+   const moneyMatches=[...analysisLine.matchAll(/(-?\\d+(?:[,.]\\d{2,6}))\\s*(?:€|eur)(?![a-z])/gi)].map(m=>parsePtNumber(m[1])).filter(v=>v!==null);
+   const actualDiscountAmounts=moneyMatches.filter(v=>v<0);
+   const discountAmount=actualDiscountAmounts.length?Number(actualDiscountAmounts.reduce((a,b)=>a+b,0).toFixed(2)):null;
+   const discountPeriod=/(?:cheio\\s*\\/\\s*f\\.?\\s*vazio|fora\\s+(?:de\\s+)?vazio)/.test(rawNorm)?"fora":/\\bvazio\\b/.test(rawNorm)?"vazio":/\\bponta\\b/.test(rawNorm)?"ponta":/\\bcheias?\\b/.test(rawNorm)?"cheias":null;
+   if(discountKwh.length===1||discountAmount!==null)discountEntries.push({valueKwh:discountKwh.length===1?discountKwh[0]:null,amountEUR:discountAmount,period:discountPeriod,line:analysisLine});
    continue;
   }
   // Acertos com kWh são preservados e exigem confirmação, não são descartados como descontos.
