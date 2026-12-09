@@ -22,7 +22,7 @@ assert.match(pipeline,/const stalledWorker=worker;worker=null/,"a timed-out reco
 console.log("Mobile OCR pipeline: timeout and page budget checks passed.");
 
 assert.match(html,/window\.wivoltaInvoiceFile=file/,"the current file is retained for consented AI fallback");
-assert.match(html,/if\(!consent\.checked[\s\S]*?prepararImagensFatura\(file,pdf,8,900\)/,"multimodal images are prepared lazily after explicit consent");
+assert.match(html,/if\(!consent\.checked[\s\S]*?prepararImagensFatura\(file,pdf,2,900,\[2,3\]\)/,"only pages 2 and 3 are prepared for external vision after explicit consent");
 
 assert.match(pipeline,/window\.wivoltaOcrWasUsed=true/,"visual OCR use is tracked");
 assert.match(pipeline,/window\.wivoltaOcrConfidence=ocrConfidenceValues/,"per-page OCR confidence is retained");
