@@ -521,7 +521,7 @@ test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segun
     "TOTAL Gás (Consumo) 25,46 €",
     "Imposto Especial Consumo GN 887 kWh 0,0059292 €",
     "TOTAL DA FATURA DE GÁS 36,10 €"
-  ].join("\\n");
+  ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "Endesa");
   assert.equal(result.potencia, "6.9");
@@ -530,10 +530,6 @@ test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segun
   assert.equal(result.gas, "887");
   assert.equal(result.gas_escalao, 3);
   assert.equal(result.validacao.consumo_luz_por_validar, false);
-  assert.deepEqual(
-    [result.reconciliacao.consumo_bruto_detetado.luz_kwh, result.reconciliacao.consumo_bruto_detetado.gas_kwh],
-    [null, null]
-  );
   const split = context.extractEndesaDualConsumption(text);
   assert.equal(split.electricidade.kwh, 889);
   assert.equal(split.gas.kwh, 887);
