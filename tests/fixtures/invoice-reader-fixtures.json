@@ -122,7 +122,7 @@
       "supplier": "Endesa",
       "cycle": "bi-horário",
       "source": "Fatura Endesa tarifa bi horario.pdf fornecida pela utilizadora; dados pessoais removidos",
-      "text": "Endesa\\nPeríodo de Faturação: 03 jan 2024 a 02 fev 2024\\nTermo de Energia Cheio/F.Vazio 437 kWh\\nTermo de Energia Vazio 171 kWh\\nTermo de Energia Cheio/F.Vazio 74 kWh\\nTermo de Energia Vazio 29 kWh\\nOferta T. Energia Fora Vazio Happy 14 kWh\\nOferta T. Energia Vazio Happy 4 kWh\\nOferta T. Energia Fora Vazio Happy 77 kWh\\nOferta T. Energia Vazio Happy 26 kWh",
+      "text": "Endesa\nPeríodo de Faturação: 03 jan 2024 a 02 fev 2024\nA Luz (Consumo)\nConsumo (Real)\nTermo de Energia Cheio/F.Vazio 437 kWh 0,189807 €/kWh 82,95 € 23%\nTermo de Energia Vazio 171 kWh 0,136109 €/kWh 23,27 € 23%\nConsumo (Real)\nTermo de Energia Cheio/F.Vazio 74 kWh 0,189807 €/kWh 14,05 € 6%\nTermo de Energia Vazio 29 kWh 0,136109 €/kWh 3,95 € 6%\nOferta T. Energia Fora Vazio Happy (Real) 14 kWh\nOferta T. Energia Vazio Happy (Real) 4 kWh\nOferta T. Energia Fora Vazio Happy (Real) 77 kWh\nOferta T. Energia Vazio Happy (Real) 26 kWh",
       "expected": {
         "fora": "511",
         "vazio": "200",
