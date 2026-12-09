@@ -1152,7 +1152,7 @@ function extractNaturalGasDetails(text){
   if(/o meu desempenho energetico|consumo medio mensal|emissoes co2/i.test(normalizeOcrLine(line))){performanceSection=true;gasSection=false;continue;}
   if(performanceSection)continue;
   // Não aceitar referências estatísticas (média anual/desempenho) como consumo da fatura.
-  if(/consumo\\s+medio|medio\\s+anual|cliente\\s+residencial|desempenho\\s+energetico|emissoes\\s+co2/i.test(normalizeOcrLine(line)))continue;
+  if(/consumo\s+medio|medio\s+anual|cliente\s+residencial|desempenho\s+energetico|emissoes\s+co2/i.test(normalizeOcrLine(line)))continue;
   if(electricityHeading.test(line)&&!/\bg[aá]s\b/i.test(line))gasSection=false;
   if(gasHeading.test(line))gasSection=true;
   const near=[line,lines[i+1]||"",lines[i+2]||""].join(" ").replace(/\s+/g," ").trim();
@@ -1314,7 +1314,7 @@ function parseFaturaText(text){
  // A confirmação manual do utilizador continua a ser exigida pelo controlo de comparação.
  const hasInvoicePeriodLabel=/per[ií]odo\s+(?:de\s+)?fatura[cç][aã]o/i.test(clean);
  const simpleRows=parseSimpleConsumptionRows(clean);
- const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean))&&!(edpSimpleInvoiceEvidence&&simpleRows?.value)&&endesaDual?.electricidade?.confirmado!==true);
+ const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean))&&!(tarifaFallback==="simples"&&simpleRows?.value)&&endesaDual?.electricidade?.confirmado!==true);
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
  // O mesmo consumo repete-se em Tarifas de Acesso e no ISPE; usar apenas a secção comercial.
  const galpCommercialTotal=galpInvoice?extractCommercializationSimpleTotal(clean):null;
@@ -1331,7 +1331,7 @@ function parseFaturaText(text){
  const tariffConflict=Boolean(tarifaDeclarada&&detectedTableCycle&&tarifaDeclarada!==detectedTableCycle);
  const ignoreHistoricalPeriods=Boolean(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples"));
  const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;
- const resolvedStructuredTotal=endesaDual?.electricidade?.confirmado?endesaDual.electricidade.kwh:(galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal));const reconciledLightKwh=reconciliation?.validacao?.consumo_luz_confirmado===true?reconciliation.consumo_validado_periodo?.luz_kwh:null;const confirmedSimpleLegacy=(tarifaDeclarada==="simples"||edpSimpleInvoiceEvidence)&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=reconciliationBlocksElectricity?null:(endesaDual?.electricidade?.confirmado?endesaDual.electricidade.kwh:(reconciledLightKwh!==null&&reconciledLightKwh!==undefined?reconciledLightKwh:(resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue)))));
+ const resolvedStructuredTotal=endesaDual?.electricidade?.confirmado?endesaDual.electricidade.kwh:(galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal));const reconciledLightKwh=reconciliation?.validacao?.consumo_luz_confirmado===true?reconciliation.consumo_validado_periodo?.luz_kwh:null;const confirmedSimpleLegacy=tarifaFallback==="simples"&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=reconciliationBlocksElectricity?null:(endesaDual?.electricidade?.confirmado?endesaDual.electricidade.kwh:(reconciledLightKwh!==null&&reconciledLightKwh!==undefined?reconciledLightKwh:(resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue)))));
  const detectedLightKwh=reconciliation?.consumo_bruto_detetado?.luz_kwh??((hasAmbiguityOrWarning||ignoreHistoricalPeriods)?null:(resolvedStructuredTotal??legacySimpleValue));
  const displaySimpleKwh=consumoFinalKwh===null?detectedLightKwh:consumoFinalKwh;
  const warnings=[
