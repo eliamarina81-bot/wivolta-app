@@ -1744,6 +1744,7 @@ async function processarFatura(event){
     page.cleanup?.();
    }
    // Texto PDF existente é fonte preferível. Não lançar OCR pesado só porque o parser local ainda não reconheceu os campos.
+   // A IA recebe o texto OCR anonimizado de todas as páginas, não apenas das páginas 2 e 3.
    window.wivoltaOcrTextForAI=pageTexts.join("\n\n[QUEBRA DE PÁGINA]\n\n");const textoPdfUtil=text.replace(/\s/g,"").length>80&&/\bk\s*w\s*h\b/i.test(text);
    // Um PDF com camada de texto pode continuar incompleto ou mal extraído.
    // Se faltarem campos essenciais, tentar OCR visual complementar em vez de aceitar silenciosamente a leitura parcial.
