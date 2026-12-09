@@ -3,11 +3,22 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const html=fs.readFileSync("index.html","utf8");
-test("Passo 2B liga comparação apenas ao retrato confirmado",()=>{
+test("Passo 2B exige confirmação apenas no percurso iniciado pela fatura",()=>{
+ assert.match(html,/window\.wivoltaInvoiceComparisonRequested=true/);
+ assert.match(html,/if\(window\.wivoltaInvoiceComparisonRequested!==true\)return/);
  assert.match(html,/getConfirmedSnapshot\(\)/);
  assert.match(html,/exposeConfirmedInvoiceSnapshot\(raw,true\)/);
- assert.match(html,/canProceedToCompare\(\)/);
+ assert.match(html,/canProceedToCompare\(selectedMode\)/);
  assert.match(html,/window\.wivoltaConfirmationGate=wivoltaConfirmationGate/);
+});
+test("Comparação manual não depende da confirmação OCR nem fica bloqueada pelo estado de uma fatura",()=>{
+ const start=html.indexOf('$("of-comparar").addEventListener("click",async()=>{');
+ const end=html.indexOf('</script>',start);
+ assert.ok(start>=0&&end>start,"handler da comparação manual encontrado");
+ const flow=html.slice(start,end);
+ assert.doesNotMatch(flow,/wivoltaConfirmationGate|wivoltaInvoiceNeedsConfirmation|wivoltaComparisonAllowed/);
+ assert.match(html,/if\(window\.wivoltaInvoiceComparisonRequested!==true\)return/);
+ assert.match(html,/compareButtonEl\.disabled=false/);
 });
 test("Passo 2B carrega motor browser e consulta apenas ofertas ativas residenciais",()=>{
  assert.match(html,/src="\/lib\/real-tariff-comparison\.js"/);
