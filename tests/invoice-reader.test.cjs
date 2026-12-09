@@ -494,3 +494,47 @@ test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segun
   vm.runInContext(html.slice(aiStart, aiEnd), context);
   assert.equal(context.shouldOfferSecondaryOpenRouterReading(context.getWivoltaLocalSummary(result)), true);
 });
+\ntest("Endesa dual: separa eletricidade e gás e reconcilia reais + estimados com IEC", () => {
+  const text = [
+    "K Luz e Gás",
+    "Período de Faturação: 19 jul 2021 a 18 ago 2021",
+    "CPE PT000200000000000000",
+    "Simples",
+    "LUZ Fatura: FAC 0270312021/0073234592 Data: 18 ago 2021 Período de Faturação: 19 jul 2021 a 18 ago 2021",
+    "A Luz (Consumo)",
+    "Termo de Energia (Real) 459 kWh 0,170402 €",
+    "Termo de Energia (Acerto) -36,62 €",
+    "Termo de Energia (Estimado) 96 kWh 0,170402 €",
+    "Termo de Energia (Real) 257 kWh 0,170402 €",
+    "Termo de Energia (Acerto) -33,68 €",
+    "Termo de Energia (Estimado) 77 kWh 0,170402 €",
+    "Termo de Potência (6.90 kVA)",
+    "TOTAL Luz (Consumo) 72,06 €",
+    "Imposto Especial Consumo 889 kWh 0,001000 €",
+    "TOTAL DA FATURA DE LUZ 90,77 €",
+    "GÁS Fatura: FAC 0270312021/0073234907 Data: 18 ago 2021 Período de Faturação: 19 jul 2021 a 18 ago 2021",
+    "B Gás (Consumo)",
+    "Termo de Energia (Real) 771 kWh 0,059000 €",
+    "Termo de Energia (Acerto) -23,94 €",
+    "Termo de Energia (Estimado) 116 kWh 0,059000 €",
+    "Termo Fixo (Escalão 3)",
+    "TOTAL Gás (Consumo) 25,46 €",
+    "Imposto Especial Consumo GN 887 kWh 0,0059292 €",
+    "TOTAL DA FATURA DE GÁS 36,10 €"
+  ].join("\\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.fornecedor, "Endesa");
+  assert.equal(result.potencia, "6.9");
+  assert.equal(result.simples, "889");
+  assert.equal(result.gas_kwh, 887);
+  assert.equal(result.gas, "887");
+  assert.equal(result.gas_escalao, 3);
+  assert.equal(result.validacao.consumo_luz_por_validar, false);
+  assert.deepEqual(
+    [result.reconciliacao.consumo_bruto_detetado.luz_kwh, result.reconciliacao.consumo_bruto_detetado.gas_kwh],
+    [null, null]
+  );
+  const split = context.extractEndesaDualConsumption(text);
+  assert.equal(split.electricidade.kwh, 889);
+  assert.equal(split.gas.kwh, 887);
+});
