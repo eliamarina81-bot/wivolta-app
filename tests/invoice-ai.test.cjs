@@ -253,7 +253,9 @@ test("POST returns structured discounts and multiple VAT rates without treating 
     const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Endesa Happy Luz bi-horária 6,90 kVA fora de vazio 320 kWh vazio 180 kWh total 149,32 euros" } });
     assert.equal(res.statusCode, 200);
     assert.deepEqual(res.payload.extracted.descontos, [{ descricao: "Campanha Happy", valor_eur: "-12,50", base_iva: "23%", certeza: "alta" }]);
-    assert.equal(res.payload.extracted.linhas_classificadas.length, 2);\n    assert.equal(res.payload.extracted.linhas_classificadas[0].incluir_no_consumo, "sim");\n    assert.equal(res.payload.extracted.linhas_classificadas[1].valor_desconto, "-10,95");
+    assert.equal(res.payload.extracted.linhas_classificadas.length, 2);
+    assert.equal(res.payload.extracted.linhas_classificadas[0].incluir_no_consumo, "sim");
+    assert.equal(res.payload.extracted.linhas_classificadas[1].valor_desconto, "-10,95");
     assert.equal(res.payload.extracted.iva_detalhe.length, 2);
     assert.equal(res.payload.extracted.iva_detalhe[1].taxa_percentagem, "6");
     assert.equal(res.payload.extracted.gas_m3, "18");
