@@ -602,3 +602,34 @@ test("Endesa dual: separa eletricidade e gás e reconcilia reais + estimados com
   assert.equal(split.electricidade.kwh, 889);
   assert.equal(split.gas.kwh, 887);
 });
+
+test("EDP Dual: não confunde média anual com consumo faturado e separa luz, gás e total", () => {
+  const text = [
+    "EDP Comercial",
+    "Período de faturação: 16 de outubro a 15 de novembro 2021",
+    "Quanto tenho a pagar?",
+    "115,29 €",
+    "ELETRICIDADE",
+    "Consumo real",
+    "Simples",
+    "16 out a 14 nov 2021 100 kWh",
+    "16 out a 14 nov 2021 44 kWh",
+    "15 out a 15 out 2021 3 kWh",
+    "15 out a 15 out 2021 1 kWh",
+    "Potência (6,9 kVA)",
+    "GÁS NATURAL",
+    "Consumo real (escalão 2)",
+    "16 out a 14 nov 2021 963 kWh",
+    "TOS variável 963 kWh",
+    "IECGNC 963 kWh",
+    "O MEU DESEMPENHO ENERGÉTICO",
+    "Um cliente residencial tem um consumo de eletricidade anual de 2.265 kWh e um consumo de gás natural médio anual de 2.785 kWh."
+  ].join("\\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.fornecedor, "EDP");
+  assert.equal(result.potencia, "6.9");
+  assert.equal(result.simples, "144");
+  assert.equal(result.gas_kwh, 963);
+  assert.equal(result.gas_escalao, 2);
+  assert.equal(result.total_fatura, "115.29");
+});
