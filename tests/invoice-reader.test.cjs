@@ -423,7 +423,7 @@ test("Galp PDF real anonimizado: usa 371 kWh da Comercialização e ignora 280 k
   ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "Galp");
-  assert.equal(result.potencia, "6.9");
+  assert.equal(result.potencia, "6.90");
   assert.equal(result.simples, "371");
   assert.equal(result.fora, "");
   assert.equal(result.vazio, "");
