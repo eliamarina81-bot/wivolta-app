@@ -1327,7 +1327,7 @@ function parseFaturaText(text){
  const safeSimple=displaySimpleKwh===null||displaySimpleKwh===undefined?"":String(displaySimpleKwh);
  const gasDetails=extractNaturalGasDetails(clean);
  const sectionTotals=extractInvoiceSectionTotals(clean);
- const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(gasDetails.gas_kwh??reconciliation?.consumo_bruto_detetado?.gas_kwh??null);
+ const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh??null);
  const gasAmbiguous=gasDetails.gas_ambiguous===true;
  const cleanValue=v=>String(v||"").replace(/[ ]/g,"").replace(",",".");
  const nif=findNif(clean),cpe=findCode(clean,"CPE"),cui=findCode(clean,"CUI");
