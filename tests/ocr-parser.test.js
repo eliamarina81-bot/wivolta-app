@@ -82,6 +82,36 @@ assert.match(elements.get("ocr-validacao").textContent, /CPE: estrutura OK/);
 assert.match(elements.get("ocr-validacao").textContent, /CUI: estrutura OK/);
 assert.equal(elements.get("ocr-nif").value, "123456789");
 
+
+const endesaBiReal = parse([
+  "Endesa",
+  "Data: 02 fev 2024",
+  "Período de Faturação: 03 jan 2024 a 02 fev 2024",
+  "CPE PT0002000128255689HX",
+  "Potência contratada 6.90 kVA",
+  "A Luz (Consumo)",
+  "Consumo (Real)",
+  "Termo de Energia Cheio/F.Vazio 437 kWh 0,189807 €/kWh 82,95 € 23%",
+  "Termo de Energia Vazio 171 kWh 0,136109 €/kWh 23,27 € 23%",
+  "Consumo (Real)",
+  "Termo de Energia Cheio/F.Vazio 74 kWh 0,189807 €/kWh 14,05 € 6%",
+  "Termo de Energia Vazio 29 kWh 0,136109 €/kWh 3,95 € 6%",
+  "Oferta T. Energia Fora Vazio Happy (Real) 14 kWh -0,189807 €/kWh -2,66 € 23%",
+  "Oferta T. Energia Vazio Happy (Real) 4 kWh -0,136109 €/kWh -0,54 € 23%",
+  "Oferta T. Energia Fora Vazio Happy (Real) 77 kWh -0,189807 €/kWh -14,62 € 6%",
+  "Oferta T. Energia Vazio Happy (Real) 26 kWh -0,136109 €/kWh -3,54 € 6%",
+  "Termo de Potência (6.90 kVA) 31 dias",
+  "TOTAL A DEBITAR 149,32 €"
+].join("\n"));
+assert.equal(endesaBiReal.fornecedor, "Endesa");
+assert.equal(endesaBiReal.potencia, "6.90");
+assert.equal(endesaBiReal.tarifa, "bi-horário", "uses billed bi-hourly periods, not meter register labels");
+assert.equal(endesaBiReal.fora, "511", "sums the 23% and 6% off-peak billed rows");
+assert.equal(endesaBiReal.vazio, "200", "sums the 23% and 6% vazio billed rows");
+assert.equal(endesaBiReal.simples, "", "never collapses a bi-hourly invoice into simple consumption");
+assert.equal(endesaBiReal.total_fatura, "149.32");
+assert.equal(endesaBiReal.warnings.some(w => /Oferta|desconto/i.test(w)), false, "excludes Happy discount quantities from energy consumption");
+
 const tri = parse("Tarifa tri-horária\nPonta 10 kWh\nCheias 20 kWh\nVazio 30 kWh");
 assert.equal(tri.tarifa, "tri-horário");
 assert.equal(tri.ponta, "10");
