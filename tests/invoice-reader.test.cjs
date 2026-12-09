@@ -494,7 +494,7 @@ test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segun
   vm.runInContext(html.slice(aiStart, aiEnd), context);
   assert.equal(context.shouldOfferSecondaryOpenRouterReading(context.getWivoltaLocalSummary(result)), true);
 });
-\ntest("Endesa dual: separa eletricidade e gás e reconcilia reais + estimados com IEC", () => {
+test("Endesa dual: separa eletricidade e gás e reconcilia reais + estimados com IEC", () => {
   const text = [
     "K Luz e Gás",
     "Período de Faturação: 19 jul 2021 a 18 ago 2021",
