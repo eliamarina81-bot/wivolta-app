@@ -1344,8 +1344,8 @@ function extractEdpBilledConsumption(text){
   const candidates=[lines[i],lines[i+1]||""];
   let billed=null;
   for(const candidate of candidates){
-   if(/corresponde\s+a|consumo\s+real\s+foi|m[³3]/i.test(candidate))continue;
-   const match=candidate.match(/(?:^|\s)(\d+(?:[,.]\d+)?)\s*kwh\b/i);
+   const billedRow=candidate.split(/(?:assim,?\s+o\s+seu\s+consumo\s+real\s+foi|consumo\s+real\s+foi|corresponde\s+a)/i)[0];
+   const match=billedRow.match(/(?:^|\s)(\d+(?:[,.]\d+)?)\s*kwh\b/i);
    if(match){const value=parsePtNumber(match[1]);if(value!==null&&value>0){billed=value;break;}}
   }
   if(billed!==null){gasKwh=billed;if(tier>=1&&tier<=4)gasEscalao=tier;break;}
