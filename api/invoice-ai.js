@@ -92,7 +92,7 @@ export default async function handler(req, res) {
     const consent = body?.consent;
     const consentPurpose = "enviar o texto extraído e anonimizado e imagens da fatura com bandas de identificação ocultadas a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
     const consentAt = typeof consent?.timestamp_iso === "string" ? Date.parse(consent.timestamp_iso) : NaN;
-    if (consent?.accepted !== true || consent?.version !== "2026-12-09-v2" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
+    if (consent?.accepted !== true || consent?.version !== "2026-12-09-v3" || consent?.purpose !== consentPurpose || !Number.isFinite(consentAt) || consentAt > Date.now() + 60000 || Date.now() - consentAt > 30 * 60 * 1000 || typeof consent?.submission_id !== "string" || !consent.submission_id.trim()) {
       return res.status(403).json({ error: "É necessária autorização explícita, válida e associada a esta fatura antes do envio para análise IA." });
     }
     const text = typeof body?.text === "string" ? body.text.trim() : "";
