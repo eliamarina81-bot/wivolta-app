@@ -1334,7 +1334,7 @@ function extractEdpBilledConsumption(text){
   const values=[];let match;while((match=row.exec(section))!==null){const value=parsePtNumber(match[1]);if(value!==null&&value>0)values.push(value);}
   if(values.length)electricityKwh=Number(values.reduce((sum,value)=>sum+value,0).toFixed(3));
  }
- const gas=source.match(/consumo\s+real\s*\(\s*escal[aã]o\s*(\d+)\s*\)\s*(\d+(?:[,.]\d+)?)\s*kwh\b/i);
+ const gas=source.match(/consumo\s+real\s*\(\s*escal[aã]o\s*(\d+)\s*\)[^\n]*?(\d+(?:[,.]\d+)?)\s*kwh\b/i);
  if(gas){const value=parsePtNumber(gas[2]),tier=Number(gas[1]);if(value!==null&&value>0)gasKwh=value;if(tier>=1&&tier<=4)gasEscalao=tier;}
  return {electricidade_kwh:electricityKwh,gas_kwh:gasKwh,gas_escalao:gasEscalao};
 }
