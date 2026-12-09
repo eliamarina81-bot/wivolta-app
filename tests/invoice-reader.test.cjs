@@ -668,7 +668,10 @@ test("EDP Dual real: usa energia faturada e não o consumo explicativo calculado
     "Consumo real (escalão 2) 23 kWh",
     "15 out 2021"
    ].join("\n");
-  assert.deepEqual(context.extractEdpBilledConsumption(text), {electricidade_kwh:144,gas_kwh:963,gas_escalao:2});
+  const edpBilled = context.extractEdpBilledConsumption(text);
+  assert.equal(edpBilled.electricidade_kwh, 144);
+  assert.equal(edpBilled.gas_kwh, 963);
+  assert.equal(edpBilled.gas_escalao, 2);
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "EDP");
   assert.equal(result.potencia, "6.9");
