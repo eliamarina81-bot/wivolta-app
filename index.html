@@ -1931,8 +1931,12 @@ async function analisarComIA(){
   window.wivoltaInvoiceAIConflicts=conflicts;
   window.wivoltaInvoiceConflictHistory=[...(window.wivoltaInvoiceConflictHistory||[]),...conflicts.map(item=>({...item}))];
   if(wivoltaConfirmationGate)wivoltaConfirmationGate.setHardBlockers([...(window.wivoltaInvoiceStructuralBlockers||[]),...conflicts]);
+  const classified=Array.isArray(d.linhas_classificadas)?d.linhas_classificadas:[];
+  const lineCounts=classified.reduce((acc,row)=>{const kind=String(row?.tipo||"incerto");acc[kind]=(acc[kind]||0)+1;return acc;},{});
+  const uncertainLines=classified.filter(row=>String(row?.tipo||"incerto")==="incerto"||String(row?.confianca||"").toLowerCase()==="baixa").length;
+  const auditNote=classified.length?" Linhas analisadas: "+classified.length+" (consumo: "+(lineCounts.consumo||0)+", descontos: "+(lineCounts.desconto||0)+", acertos: "+(lineCounts.acerto||0)+", impostos: "+(lineCounts.imposto||0)+")."+(uncertainLines?" A confirmar: "+uncertainLines+" linha(s) ambígua(s).":" Sem linhas assinaladas como ambíguas."):"";
   const notes=d.observacoes?(" "+d.observacoes):"";
-  status.textContent="Análise assistida "+(data.mode==="vision"?"visual":"de texto")+" concluída: "+count+" campo(s) em falta preenchido(s)."+(conflicts.length?" Divergências por resolver: "+conflicts.map(item=>item.campo+" (OCR: "+item.valor_ocr+"; IA: "+item.valor_ia+")").join("; ")+". Nenhum valor foi substituído. Edite e confirme manualmente cada campo divergente para desbloquear a comparação.":"") +" Confiança indicada: "+(d.confianca||"não indicada")+". Confirme os valores com a fatura."+notes;
+  status.textContent="Análise assistida "+(data.mode==="vision"?"visual":"de texto")+" concluída: "+count+" campo(s) em falta preenchido(s)."+(conflicts.length?" Divergências por resolver: "+conflicts.map(item=>item.campo+" (OCR: "+item.valor_ocr+"; IA: "+item.valor_ia+")").join("; ")+". Nenhum valor foi substituído. Edite e confirme manualmente cada campo divergente para desbloquear a comparação.":"") +" Confiança indicada: "+(d.confianca||"não indicada")+". Confirme os valores com a fatura."+auditNote+notes;
   atualizarResumoWivoltaAposIA();
   const validation=$("ocr-validacao");if(validation)validation.textContent+=" · Confirme todos os valores com a fatura.";
   transferirParaCalculadora(false);
