@@ -734,3 +734,13 @@ test("Plenitude: não converte potência expressa em kW para kVA sem confirmaç�
   assert.equal(result.potencia, "", "leaves contracted kVA blank when the invoice labels the value in kW");
   assert.equal(result.total_fatura, "67.32");
 });
+
+
+test("Endesa Dual real: reconcilia eletricidade e gás com IEC, sem somar acertos monetários", () => {
+  const f = fixtures["endesa-dual-real-2021"];
+  const result = context.parseFaturaText(f.text);
+  assert.equal(result.simples, "889");
+  assert.equal(result.gas, "887");
+  assert.equal(result.potencia, "6.9");
+  assert.equal(result.total_fatura, "126.87");
+});
