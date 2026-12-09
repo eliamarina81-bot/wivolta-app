@@ -591,7 +591,7 @@ test("Endesa dual: separa eletricidade e gás e reconcilia reais + estimados com
   ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "Endesa");
-  assert.equal(result.potencia, "6.9");
+  assert.equal(result.potencia, "6.90");
   assert.equal(result.simples, "889");
   assert.equal(result.gas_kwh, 887);
   assert.equal(result.gas, "887");
