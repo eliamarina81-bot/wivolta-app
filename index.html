@@ -755,7 +755,7 @@ function parseSimpleConsumptionRows(text){
  const seen=new Set();let total=0,count=0;
  const parse=value=>Number(String(value||"").replace(/\.(?=\d{3}(?:[,\.]|$))/g,"").replace(",","."));
  const forbidden=/(?:acesso\s+as?\s+redes|redes\s+de\s+acesso|impostos?|taxas?|\biva\b|ispe|leitura\s+(?:anterior|atual|inicial|final)|contador|potencia|termo\s+de\s+energia\s+reativa)/i;
- const isEnergyLabel=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade)|energia\s+simples|consumo\s+simples|consumo\s+normal)/i;
+ const isEnergyLabel=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade)|consumo\s+em\s+simples|energia\s+simples|consumo\s+simples|consumo\s+normal)/i;
  const add=(key,raw)=>{const value=parse(raw);if(!Number.isFinite(value)||value<=0||seen.has(key))return;seen.add(key);total+=value;count++;};
  // Estrutura comum: "Consumo real" seguido do ciclo "Simples".
  const realSimpleIndex=lines.findIndex((line,index)=>/^consumo real$/i.test(line)&&/^simples$/i.test(lines[index+1]||""));
@@ -926,7 +926,7 @@ function extractStructuredConsumptions(input){
   else if(/(?:energia|consumo|simples|fora|vazio|ponta|cheias)/.test(rawNorm)&&! /\bkwh\b/i.test(line)&&/(?:simples|fora|vazio|ponta|cheias)/.test(rawNorm)){pendingLabel=line;}
   else if(/(?:energia|consumo)/.test(rawNorm)&&/\bkwh\b/i.test(line)){pendingLabel="";}
   const norm=normalizeOcrLine(analysisLine);
-  const explicitSimpleConsumption=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade)|energia\s+simples|consumo\s+simples)/i.test(rawNorm);
+  const explicitSimpleConsumption=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade|em\s+simples)|energia\s+simples|consumo\s+simples)/i.test(rawNorm);
   const forbiddenLine=/(?:leitura\s+(?:anterior|atual|inicial|final)|contador|rede\s+de\s+transporte|acesso\s+as?\s+redes|imposto|taxa|\biva\b|ispe|contribuicao|\boferta\b|\bdesconto\b|\bacerto\b|bonificacao)/i.test(rawNorm);
   if(/\b(?:oferta|desconto|acerto|bonificacao)\b/i.test(rawNorm))continue;
   if(section==="acesso_redes"||section==="impostos_taxas"||(section==="leituras"&&(!explicitSimpleConsumption||forbiddenLine)))continue;
@@ -999,7 +999,7 @@ function detectExplicitTariffCycle(text){
  if(/\b\d+(?:[,.]\d+)?\s*kva\s*\/\s*simples\b/i.test(raw)||/potencia[^\n]{0,50}\bkva\s*\/\s*simples\b/i.test(raw))return "simples";
  if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?tri[- ]?horaria/.test(normalized))return "tri-horário";
  if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?bi[- ]?horaria/.test(normalized))return "bi-horário";
- if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?simples/.test(normalized))return "simples";
+ if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?simples/.test(normalized)||/(?:horario|produto)[^\n]{0,50}\bsimples\b/.test(normalized))return "simples";
  return null;
 }
 function detectNearbyTariffLabels(text){
