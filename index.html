@@ -1322,6 +1322,29 @@ function extractEndesaDualConsumption(text){
  if(!luz&&!gas)return null;
  return {electricidade:luz,gas};
 }
+function extractEdpBilledConsumption(text){
+ const lines=String(text||"").replace(/\u00a0/g," ").split(/\r?\n/).map(line=>line.replace(/[ \t]+/g," ").trim()).filter(Boolean);
+ const norm=value=>normalizeOcrLine(String(value||"")).toLowerCase();
+ const electricityIndex=lines.findIndex(line=>/^eletricidade\b/i.test(norm(line)));
+ const gasIndex=lines.findIndex((line,index)=>index>electricityIndex&&/^g[aá]s\s+natural\b/i.test(line));
+ let electricityKwh=null,gasKwh=null,gasEscalao=null;
+ if(electricityIndex>=0&&gasIndex>electricityIndex){
+  const section=lines.slice(electricityIndex,gasIndex);
+  const realIndex=section.findIndex((line,index)=>/^consumo real$/i.test(norm(line))&&/^simples$/i.test(norm(section[index+1]||"")));
+  if(realIndex>=0){
+   const billedSection=section.slice(realIndex+2);
+   const powerIndex=billedSection.findIndex(line=>/^pot[eê]ncia\b/i.test(norm(line)));
+   const rows=(powerIndex>=0?billedSection.slice(0,powerIndex):billedSection).join("\n");
+   const dateRow=/\b\d{1,2}\s+(?:de\s+)?(?:jan(?:eiro)?|fev(?:ereiro)?|mar(?:ço|co)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)\s+a\s+\d{1,2}\s+(?:de\s+)?(?:jan(?:eiro)?|fev(?:ereiro)?|mar(?:ço|co)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)\s+\d{4}\s+(\d+(?:[,.]\d+)?)\s*kwh\b/gi;
+   const values=[];let match;while((match=dateRow.exec(rows))!==null){const value=parsePtNumber(match[1]);if(value!==null&&value>0)values.push(value);}
+   if(values.length)electricityKwh=Number(values.reduce((sum,value)=>sum+value,0).toFixed(3));
+  }
+  const gasSection=lines.slice(gasIndex).join("\n");
+  const billed=gasSection.match(/consumo\s+real\s*\(\s*escal[aã]o\s*(\d+)\s*\)[\s\S]{0,180}?(\d+(?:[,.]\d+)?)\s*kwh\b/i);
+  if(billed){const value=parsePtNumber(billed[2]);const tier=Number(billed[1]);if(value!==null&&value>0)gasKwh=value;if(tier>=1&&tier<=4)gasEscalao=tier;}
+ }
+ return {electricidade_kwh:electricityKwh,gas_kwh:gasKwh,gas_escalao:gasEscalao};
+}
 function parseFaturaText(text){
  const clean=String(text||"").replace(/\u00a0/g," ");
  const normalized=normalizeOcrLine(clean);
@@ -1334,13 +1357,14 @@ function parseFaturaText(text){
  // Motor genérico: identifica secções e natureza dos valores, sem regras por fornecedor.
  const structured=extractStructuredConsumptions(clean);
  const endesaDual=/\bendesa\b/i.test(clean)?extractEndesaDualConsumption(clean):null;
+ const edpBilled=/\bedp\b/i.test(clean)?extractEdpBilledConsumption(clean):null;
  const reconciliation=extractInvoiceReconciliation(clean);
  const ocrEvidenceReliable=(globalThis.WivoltaInvoiceReconciliation?.ocrEvidenceIsReliable?.(globalThis.wivoltaOcrWasUsed===true,globalThis.wivoltaOcrConfidence)!==false)&&globalThis.wivoltaOcrTimedOut!==true;
  // A confiança global do OCR não mistura os estados: cada serviço mantém a sua reconciliação.
  // A confirmação manual do utilizador continua a ser exigida pelo controlo de comparação.
  const hasInvoicePeriodLabel=/per[ií]odo\s+(?:de\s+)?fatura[cç][aã]o/i.test(clean);
  const simpleRows=parseSimpleConsumptionRows(clean);
- const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean))&&!(tarifaFallback==="simples"&&simpleRows?.value)&&endesaDual?.electricidade?.confirmado!==true);
+ const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean))&&!(tarifaFallback==="simples"&&simpleRows?.value)&&endesaDual?.electricidade?.confirmado!==true&&!(edpBilled?.electricidade_kwh!==null&&edpBilled?.electricidade_kwh!==undefined));
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
  // O mesmo consumo repete-se em Tarifas de Acesso e no ISPE; usar apenas a secção comercial.
  const galpCommercialTotal=galpInvoice?extractCommercializationSimpleTotal(clean):null;
@@ -1357,8 +1381,8 @@ function parseFaturaText(text){
  const tariffConflict=Boolean(!edpSimpleInvoiceEvidence&&tarifaDeclarada&&detectedTableCycle&&tarifaDeclarada!==detectedTableCycle);
  const ignoreHistoricalPeriods=Boolean(!edpSimpleInvoiceEvidence&&(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples")));
  const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;
- const resolvedStructuredTotal=endesaDual?.electricidade?.confirmado?endesaDual.electricidade.kwh:(galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal));const reconciledLightKwh=reconciliation?.validacao?.consumo_luz_confirmado===true?reconciliation.consumo_validado_periodo?.luz_kwh:null;const confirmedSimpleLegacy=tarifaFallback==="simples"&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=reconciliationBlocksElectricity?null:(endesaDual?.electricidade?.confirmado?endesaDual.electricidade.kwh:(reconciledLightKwh!==null&&reconciledLightKwh!==undefined?reconciledLightKwh:(edpSimpleInvoiceEvidence&&confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue))))));
- const detectedLightKwh=reconciliation?.consumo_bruto_detetado?.luz_kwh??((hasAmbiguityOrWarning||ignoreHistoricalPeriods)?null:(resolvedStructuredTotal??legacySimpleValue));
+ const resolvedStructuredTotal=endesaDual?.electricidade?.confirmado?endesaDual.electricidade.kwh:(galpConsumptionMismatch?null:(galpCommercialTotal!==null?galpCommercialTotal:structuredTotal));const reconciledLightKwh=reconciliation?.validacao?.consumo_luz_confirmado===true?reconciliation.consumo_validado_periodo?.luz_kwh:null;const confirmedSimpleLegacy=tarifaFallback==="simples"&&!detectedTableCycle&&!ignoreHistoricalPeriods?legacySimpleValue:null;const consumoFinalKwh=edpBilled?.electricidade_kwh!==null&&edpBilled?.electricidade_kwh!==undefined?edpBilled.electricidade_kwh:(reconciliationBlocksElectricity?null:(endesaDual?.electricidade?.confirmado?endesaDual.electricidade.kwh:(reconciledLightKwh!==null&&reconciledLightKwh!==undefined?reconciledLightKwh:(edpSimpleInvoiceEvidence&&confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(resolvedStructuredTotal!==null?resolvedStructuredTotal:(confirmedSimpleLegacy!==null?confirmedSimpleLegacy:(hasAmbiguityOrWarning||ignoreHistoricalPeriods?null:legacySimpleValue)))))));
+ const detectedLightKwh=edpBilled?.electricidade_kwh??reconciliation?.consumo_bruto_detetado?.luz_kwh??((hasAmbiguityOrWarning||ignoreHistoricalPeriods)?null:(resolvedStructuredTotal??legacySimpleValue));
  const displaySimpleKwh=consumoFinalKwh===null?detectedLightKwh:consumoFinalKwh;
  const warnings=[
   ...(Array.isArray(structured?.warnings)?structured.warnings:[]),
@@ -1371,7 +1395,7 @@ function parseFaturaText(text){
  const gasDetails=extractNaturalGasDetails(clean);
  const explicitBilledGasKwh=extractExplicitBilledGasKwh(clean);
  const sectionTotals=extractInvoiceSectionTotals(clean);
- const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(reconciliation?.consumo_bruto_detetado?.gas_kwh??explicitBilledGasKwh??gasDetails.gas_kwh??null);
+ const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(edpBilled?.gas_kwh??explicitBilledGasKwh??reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh??null);
  const gasAmbiguous=gasDetails.gas_ambiguous===true;
  const cleanValue=v=>String(v||"").replace(/[ ]/g,"").replace(",",".");
  const nif=findNif(clean),cpe=findCode(clean,"CPE"),cui=findCode(clean,"CUI");
