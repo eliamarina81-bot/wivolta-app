@@ -755,3 +755,25 @@ test("Endesa bi-horário: guarda promoções Happy separadas sem as somar ao con
   assert.equal(structured.totalKwh, 711);
   assert.deepEqual(Array.from(structured.discounts, d => [d.valueKwh,d.period]), [[14,"fora"],[4,"vazio"],[77,"fora"],[26,"vazio"]]);
 });
+
+test("Acerto em kWh fica separado e exige confirmação", () => {
+  const structured = context.extractStructuredConsumptions(["Eletricidade","Consumo em Simples 100 kWh","Acerto de consumo anterior 12 kWh"]);
+  assert.equal(structured.totalKwh, 100);
+  assert.deepEqual(Array.from(structured.adjustments, a => a.valueKwh), [12]);
+  assert.ok(structured.warnings.some(w => /Acerto de faturação/.test(w)));
+});
+
+test("Happy promocional é reconhecido sem a palavra desconto", () => {
+  const structured = context.extractStructuredConsumptions(["Eletricidade","Consumo em Simples 100 kWh","Happy 15 kWh"]);
+  assert.equal(structured.totalKwh, 100);
+  assert.equal(structured.discounts[0].valueKwh, 15);
+});
+
+test("Endesa bi-horário mantém consumo e descontos separados", () => {
+  const f = fixtures["endesa-bi-real-2024"];
+  const structured = context.extractStructuredConsumptions(f.text);
+  assert.equal(structured.totalKwh, 711);
+  assert.equal(structured.discounts.length, 4);
+});
+
+});
