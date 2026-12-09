@@ -1681,6 +1681,7 @@ function resetInvoiceSession(){
  const validation=$("ocr-validacao");if(validation)validation.textContent="";
 }
 
+// Ocultação conservadora de cabeçalho/rodapé; o consentimento informa que podem subsistir dados noutras zonas.
 function ocultarBandasIdentificacao(ctx,width,height){
  ctx.save();ctx.fillStyle="#111827";
  ctx.fillRect(0,0,width,Math.round(height*0.27));
