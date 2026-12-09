@@ -776,3 +776,14 @@ test("Endesa bi-horário mantém consumo e descontos separados", () => {
   assert.equal(structured.discounts.length, 4);
 });
 
+test("Endesa: não confunde valores-base positivos das fórmulas percentuais com euros de desconto", () => {
+  const structured = context.extractStructuredConsumptions([
+    "Eletricidade",
+    "Termo de Energia (Real) 459 kWh 0,170402 € 78,21 € -10,95 €",
+    "* Desconto Débito Direto (78,21 € x 1,00%) + Desconto Fatura Digital (78,21 € x 1,00%)",
+    "Desconto promocional -2,50 €"
+  ]);
+  assert.equal(structured.totalKwh, 459);
+  assert.equal(structured.discounts.length, 1);
+  assert.equal(structured.discounts[0].amountEUR, -2.5);
+});
