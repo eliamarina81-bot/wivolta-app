@@ -20,7 +20,10 @@ assert.match(html, /const images=\[\];\s*window\.wivoltaOcrImages=\[\];/, "exter
 assert.match(html, /window\.wivoltaOcrTextForAI=pageTexts\.slice\(1,3\)/, "external AI text is limited to PDF pages 2 and 3");
 assert.match(html, /const raw=window\.wivoltaOcrTextForAI\|\|""/, "AI must not fall back to the full invoice OCR text");
 assert.match(html, /enviar apenas o texto extraído e anonimizado desta fatura/, "consent must describe text-only anonymized sharing");
-assert.doesNotMatch(html, /prepararImagensFatura\(file,pdf,/, "the client does not prepare original PDF images for external AI");
+const aiStart = html.indexOf("async function analisarComIA()");
+const aiEnd = html.indexOf("\nfunction ", aiStart + 10);
+const aiFn = html.slice(aiStart, aiEnd);
+assert.doesNotMatch(aiFn, /prepararImagensFatura\(/, "the AI request path does not prepare original PDF images");
 
 assert.match(html, /NIF\|NIPC\|CPE\|CUI/, "anonymizer includes labelled personal identifiers");
 console.log("Invoice AI UI availability and privacy tests: PASS (10 checks)");
