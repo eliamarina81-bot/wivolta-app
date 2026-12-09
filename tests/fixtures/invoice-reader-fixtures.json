@@ -129,6 +129,20 @@
         "simples": ""
       },
       "notes": "Transcrição redigida da fatura real: soma linhas faturadas por período, ignora quantidades das linhas de desconto."
+    },
+    {
+      "id": "edp-bi-public-2024",
+      "kind": "public-transcription",
+      "supplier": "EDP",
+      "cycle": "bi-horário",
+      "source": "https://pt.scribd.com/document/811961201/226002204300",
+      "text": "EDP Comercial\nTarifa bi-horária\nConsumo real\nVazio 20 mai a 31 mai 2024 14 kWh IVA 6%\nVazio 20 mai a 31 mai 2024 12 kWh IVA 23%\nVazio 1 jun a 2 jun 2024 2 kWh IVA 6%\nVazio 1 jun a 2 jun 2024 2 kWh IVA 23%\nVazio 3 jun a 24 jul 2024 64 kWh IVA 6%\nVazio 3 jun a 24 jul 2024 52 kWh IVA 23%\nFora vazio 20 mai a 31 mai 2024 26 kWh IVA 6%\nFora vazio 20 mai a 31 mai 2024 19 kWh IVA 23%\nFora vazio 1 jun a 2 jun 2024 5 kWh IVA 6%\nFora vazio 1 jun a 2 jun 2024 4 kWh IVA 23%\nFora vazio 3 jun a 24 jul 2024 109 kWh IVA 6%\nFora vazio 3 jun a 24 jul 2024 94 kWh IVA 23%\nConsumo estimado\nVazio 23 mai a 27 mai 2024 63 kWh\nFora vazio 23 mai a 27 mai 2024 80 kWh",
+      "expected": {
+        "fora": "337",
+        "vazio": "209",
+        "simples": ""
+      },
+      "notes": "Transcrição de linhas faturadas públicas: consumo real discriminado por IVA mais consumo estimado. Os períodos ponta/cheias do contador são agregados em fora de vazio no contrato bi-horário."
     }
   ]
 }
