@@ -16,4 +16,10 @@ assert.match(fn, /button\.disabled\s*=\s*true/, "AI action must remain disabled 
 assert.match(html, /window\.wivoltaNeedsAiReview\s*=\s*shouldOfferSecondaryOpenRouterReading\(localSummary\)/, "secondary AI must only be requested when the local summary is incomplete or ambiguous");
 assert.match(html, /assist\.hidden\s*=\s*!window\.wivoltaNeedsAiReview/, "AI assistance must stay hidden when OCR has enough confirmed data");
 
-console.log("Invoice AI UI availability tests: PASS (5 checks)");
+assert.match(html, /prepararImagensFatura\(file,pdf,2,900,\[2,3\]\)/, "external vision must receive only PDF pages 2 and 3");
+assert.match(html, /window\.wivoltaOcrTextForAI=pageTexts\.slice\(1,3\)/, "external AI text must be limited to PDF pages 2 and 3");
+assert.match(html, /const raw=window\.wivoltaOcrTextForAI\|\|""/, "AI must not fall back to the full invoice OCR text");
+assert.match(html, /else images=\[\]/, "single-page image uploads must not send the raw image externally");
+assert.doesNotMatch(html, /prepararImagensFatura\(file,pdf,8,900\)/, "AI must not send the first eight raw PDF pages");
+
+console.log("Invoice AI UI availability and page-privacy tests: PASS (10 checks)");
