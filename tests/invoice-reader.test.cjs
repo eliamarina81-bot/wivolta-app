@@ -708,3 +708,19 @@ test("EDP Dual real: usa energia faturada e não o consumo explicativo calculado
   assert.equal(result.total_fatura, "115.29");
   assert.equal(result.validacao.consumo_luz_por_validar, false);
 });
+
+
+test("PDF com camada de texto incompleta tenta OCR visual e conserva a leitura mais completa", () => {
+  assert.match(html, /const leituraTextoPdf=textoPdfUtil\?parseFaturaText\(text\):null/);
+  assert.match(html, /const ocrVisualNecessario=Boolean\(leituraTextoPdf&&shouldOfferSecondaryOpenRouterReading\(getWivoltaLocalSummary\(leituraTextoPdf\)\)\)/);
+  assert.match(html, /if\(!textoPdfUtil\|\|ocrVisualNecessario\)/);
+  assert.match(html, /readScore\(visualParsed\)>readScore\(originalParsed\)\?ocrText:textoOriginal/);
+});
+
+test("Nova fatura limpa a sessão antes de marcar o novo ficheiro como carregado", () => {
+  const start = html.indexOf("async function processarFatura(event){");
+  const end = html.indexOf("const sessionId=window.wivoltaInvoiceSessionId;", start);
+  assert.ok(start >= 0 && end > start);
+  const beginning = html.slice(start, end);
+  assert.ok(beginning.indexOf("resetInvoiceSession();") < beginning.indexOf("window.wivoltaInvoiceFileLoaded=true;"));
+});
