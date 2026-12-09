@@ -912,7 +912,7 @@ function extractGalpIspeTotal(input){
 }
 function extractStructuredConsumptions(input){
  const lines=Array.isArray(input)?input.flatMap(entry=>typeof entry==="string"?[entry]:Array.isArray(entry?.gridRows)?entry.gridRows.map(row=>row.filter(Boolean).join(" | ")):Array.isArray(entry?.rows)?entry.rows.map(row=>row.text||""):[]):String(input||"").split(/\r?\n/);
- let section="desconhecida";const entries=[],discountEntries=[],warnings=[];let pendingLabel="";
+ let section="desconhecida";const entries=[],discountEntries=[],adjustmentEntries=[],warnings=[];let pendingLabel="";
  const valuePattern=/(\d{1,3}(?:[ .]\d{3})+(?:,\d+)?|\d+(?:[,.]\d+)?)\s*k\s*w\s*h/gi;
  for(const raw of lines){
   const line=String(raw||"").replace(/\u00a0/g," ").trim();if(!line)continue;
@@ -926,12 +926,20 @@ function extractStructuredConsumptions(input){
   else if(/(?:energia|consumo|simples|fora|vazio|ponta|cheias)/.test(rawNorm)&&! /\bkwh\b/i.test(line)&&/(?:simples|fora|vazio|ponta|cheias)/.test(rawNorm)){pendingLabel=line;}
   else if(/(?:energia|consumo)/.test(rawNorm)&&/\bkwh\b/i.test(line)){pendingLabel="";}
   const norm=normalizeOcrLine(analysisLine);
-  // Promoções/ofertas podem indicar kWh para calcular o desconto, mas nunca são consumo faturado.
-  if(/\b(?:oferta|desconto|acerto|bonificacao)\b/i.test(rawNorm)){
+  // Promoções/ofertas são registadas à parte: os kWh indicados não são consumo medido.
+  if(/\b(?:oferta|desconto|bonificacao|promocao|campanha|happy)\b/i.test(rawNorm)){
    const discountKwh=[...analysisLine.matchAll(valuePattern)].map(m=>parsePtNumber(m[1])).filter(v=>v!==null&&v>=0);
-   const moneyMatch=analysisLine.match(/(-?\d+(?:[,.]\d{2,6}))\s*(?:€|eur)\b/i);
+   const moneyMatch=analysisLine.match(/(-?\d+(?:[,.]\d{2,6}))\s*(?:€|eur)(?![a-z])/i);
    const discountPeriod=/(?:cheio\s*\/\s*f\.?\s*vazio|fora\s+(?:de\s+)?vazio)/.test(rawNorm)?"fora":/\bvazio\b/.test(rawNorm)?"vazio":/\bponta\b/.test(rawNorm)?"ponta":/\bcheias?\b/.test(rawNorm)?"cheias":null;
    if(discountKwh.length===1||moneyMatch)discountEntries.push({valueKwh:discountKwh.length===1?discountKwh[0]:null,amountEUR:moneyMatch?parsePtNumber(moneyMatch[1]):null,period:discountPeriod,line:analysisLine});
+   continue;
+  }
+  // Acertos com kWh são preservados e exigem confirmação, não são descartados como descontos.
+  if(/\bacerto\b/i.test(rawNorm)){
+   const adjustmentKwh=[...analysisLine.matchAll(valuePattern)].map(m=>parsePtNumber(m[1])).filter(v=>v!==null&&v>=0);
+   const moneyMatch=analysisLine.match(/(-?\d+(?:[,.]\d{2,6}))\s*(?:€|eur)(?![a-z])/i);
+   adjustmentEntries.push({valueKwh:adjustmentKwh.length===1?adjustmentKwh[0]:null,amountEUR:moneyMatch?parsePtNumber(moneyMatch[1]):null,line:analysisLine});
+   if(adjustmentKwh.length)warnings.push("Acerto de faturação com kWh detetado; confirme se corrige consumo de período anterior.");
    continue;
   }
   const explicitSimpleConsumption=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade|em\s+simples)|energia\s+simples|consumo\s+simples)/i.test(rawNorm);
@@ -1001,7 +1009,7 @@ function extractStructuredConsumptions(input){
   warnings.push("Ciclo horário identificado, mas faltam períodos ou existem dúvidas; confirme manualmente.");
   totalKwh=null;
  }
- return {ciclo,totalKwh,byPeriod,parcels:simple.map(e=>e.value),discounts:discountEntries,periodSum,nonPeriodSum,explicitTotal,estimatedCount:estimated.length,entries,warnings,needsManualConfirmation:warnings.length>0||totalKwh===null||ciclo===null,canCompare:false};
+ return {ciclo,totalKwh,byPeriod,parcels:simple.map(e=>e.value),discounts:discountEntries,adjustments:adjustmentEntries,periodSum,nonPeriodSum,explicitTotal,estimatedCount:estimated.length,entries,warnings,needsManualConfirmation:warnings.length>0||totalKwh===null||ciclo===null,canCompare:false};
 }
 function detectExplicitTariffCycle(text){
  const raw=String(text||"");
