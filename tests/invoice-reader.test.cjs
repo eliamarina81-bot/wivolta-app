@@ -784,6 +784,8 @@ test("Endesa: não confunde valores-base positivos das fórmulas percentuais com
     "Desconto promocional -2,50 €"
   ]);
   assert.equal(structured.totalKwh, 459);
-  assert.equal(structured.discounts.length, 1);
-  assert.equal(structured.discounts[0].amountEUR, -2.5);
+  assert.equal(structured.discounts.length, 2);
+  assert.equal(structured.discounts[0].amountEUR, -10.95);
+  assert.equal(structured.discounts[1].amountEUR, -2.5);
+  assert.equal(structured.discounts[0].line.includes("459 kWh"), true);
 });
