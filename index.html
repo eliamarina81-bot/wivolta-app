@@ -1133,10 +1133,20 @@ function extractNaturalGasDetails(text){
    const m=near.match(/escal[aã]o(?:\s+tarif[aá]rio)?\s*:?[\s]*(?:escal[aã]o\s*)?(\d+)/i)||near.match(/g[aá]s\s+natural\s+escal[aã]o\s*(\d+)/i);
    if(m&&Number(m[1])>=1&&Number(m[1])<=4)escalo=Number(m[1]);
   }
-  // Leituras de contador: calcular a diferença entre leitura inicial e final, sem confundir históricos ou taxas.
+  // Consumo em m³ explicitamente indicado na secção de gás tem prioridade sobre leituras auxiliares.
+  if(gasContext&&/\\bconsumo\\s+(?:(?:total|medido|estimado)\\s+)?/i.test(line)&&/m[³3]/i.test(line)){
+   const explicit=line.match(/\\bconsumo\\s+(?:(?:total|medido|estimado)\\s+)?([\\d.,]+)\\s*m[³3]/i);
+   if(explicit)gasM3=number(explicit[1]);
+  }
+  // Leituras de contador: calcular a diferença entre leitura inicial e final apenas quando não há consumo explícito.
   const meter=near.match(/contador[^\\n]{0,180}?(?:inicial|anterior)\\s*([\\d.,]+)\\s*m[³3][^\\n]{0,100}?(?:final|atual)\\s*([\\d.,]+)\\s*m[³3]/i);
-  if(meter){const initial=number(meter[1]),final=number(meter[2]);if(initial!==null&&final!==null&&final>=initial)gasM3=Number((final-initial).toFixed(3));}
-  // Também aceitar volume/consumo explícito em m³; nunca inferir a partir de números soltos.
+  if(gasM3===null&&meter){const initial=number(meter[1]),final=number(meter[2]);if(initial!==null&&final!==null&&final>=initial)gasM3=Number((final-initial).toFixed(3));}
+  if(gasM3===null&&gasContext&&/\\bleitura\\s+(?:anterior|inicial)\\b/i.test(line)){
+   const following=[line,lines[i+1]||"",lines[i+2]||""].join(" ");
+   const initial=following.match(/(?:leitura\\s+(?:anterior|inicial))\\D{0,30}([\\d.,]+)\\s*m[³3]/i);
+   const final=following.match(/(?:leitura\\s+(?:atual|final))\\D{0,30}([\\d.,]+)\\s*m[³3]/i);
+   if(initial&&final){const a=number(initial[1]),b=number(final[1]);if(a!==null&&b!==null&&b>=a)gasM3=Number((b-a).toFixed(3));}
+  }
   if(gasM3===null&&/(?:volume|consumo)\\s+(?:total\\s+)?(?:de\\s+)?g[aá]s|g[aá]s\\s+natural\\s+(?:consumido|consumo)/i.test(near)&&/m[³3]/i.test(near)){
    const m=near.match(/(?:volume|consumo)[^\\d]{0,45}([\\d.,]+)\\s*m[³3]/i);
    if(m)gasM3=number(m[1]);
