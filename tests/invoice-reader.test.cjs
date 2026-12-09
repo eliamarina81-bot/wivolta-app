@@ -744,3 +744,14 @@ test("Endesa Dual real: reconcilia eletricidade e gás com IEC, sem somar acerto
   assert.equal(result.potencia, "6.9");
   assert.equal(result.total_fatura, "126.87");
 });
+
+
+test("Endesa bi-horário: guarda promoções Happy separadas sem as somar ao consumo", () => {
+  const f = fixtures["endesa-bi-real-2024"];
+  const structured = context.extractStructuredConsumptions(f.text);
+  assert.equal(structured.ciclo, "bi-horário");
+  assert.equal(structured.byPeriod.foraDeVazio, 511);
+  assert.equal(structured.byPeriod.vazio, 200);
+  assert.equal(structured.totalKwh, 711);
+  assert.deepEqual(Array.from(structured.discounts, d => [d.valueKwh,d.period]), [[14,"fora"],[4,"vazio"],[77,"fora"],[26,"vazio"]]);
+});
