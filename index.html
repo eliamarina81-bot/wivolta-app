@@ -1403,7 +1403,7 @@ function parseFaturaText(text){
  const tariffConflict=Boolean(!edpSimpleInvoiceEvidence&&tarifaDeclarada&&detectedTableCycle&&tarifaDeclarada!==detectedTableCycle);
  // Uma fatura simples pode discriminar os registos do contador; preços unitários iguais não criam um ciclo tri-horário.
  const simpleTariffRegisterRows=(structured?.entries||[]).filter(e=>e.period&&e.kind!=="total");
- const simpleTariffRegisterPrices=simpleTariffRegisterRows.map(e=>{const match=String(e.line||"").match(/([\\d.,]+)\\s*€\\s*\\/\\s*kwh/i);return match?parsePtNumber(match[1]):null;});
+ const simpleTariffRegisterPrices=simpleTariffRegisterRows.map(e=>{const match=String(e.line||"").match(/([\d.,]+)\s*€\s*\/\s*kwh/i);return match?parsePtNumber(match[1]):null;});
  const simpleTariffHasEqualRegisterPrice=tarifaDeclarada==="simples"&&structured?.ciclo==="tri-horário"&&["vazio","ponta","cheias"].every(k=>typeof structured.byPeriod?.[k]==="number")&&simpleTariffRegisterPrices.length>=3&&simpleTariffRegisterPrices.every(v=>v!==null)&&new Set(simpleTariffRegisterPrices.map(v=>v.toFixed(6))).size===1;
  const ignoreHistoricalPeriods=Boolean(!edpSimpleInvoiceEvidence&&(tariffConflict||(tarifaDeclarada==="simples"&&structured?.ciclo&&structured.ciclo!=="simples"&&!simpleTariffHasEqualRegisterPrice)));
  const structuredTotal=!ignoreHistoricalPeriods&&typeof structured?.totalKwh==="number"&&Number.isFinite(structured.totalKwh)?structured.totalKwh:null;
