@@ -563,8 +563,6 @@ cycle.addEventListener("change",setCycleFields);setCycleFields();
 const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const money=n=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(n);
 $("of-comparar").addEventListener("click",async()=>{
-if(window.wivoltaInvoiceFileLoaded&&wivoltaConfirmationGate&&!wivoltaConfirmationGate.canProceedToCompare()){out.textContent="Antes de comparar, confirme manualmente os dados atuais da fatura. Qualquer alteração exige nova confirmação.";document.getElementById("ocr-confirmar")?.focus();return;}
-if(window.wivoltaInvoiceFileLoaded&&(window.wivoltaInvoiceNeedsConfirmation||window.wivoltaComparisonAllowed===false)){out.textContent="Antes de comparar, confirme manualmente os dados atuais da fatura.";document.getElementById("ocr-confirmar")?.focus();return;}
 const kwh=Number($("of-consumo").value),power=Number($("of-potencia").value),c=cycle.value;
 if($("of-segmento").value==="empresarial"){out.textContent="As empresas recebem uma análise manual. A Wivolta confirma a fatura, os preços e as condições antes de apresentar uma proposta.";return;}
 if(!Number.isFinite(kwh)||kwh<=0||!Number.isFinite(power)||power<=0){out.textContent="Confirme o consumo anual e a potência contratada.";return;}
@@ -1532,7 +1530,7 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
   const allowed=(!invoiceLoaded||!needsConfirmation)&&relevant.length===0;
   window.wivoltaInvoiceNeedsConfirmation=needsConfirmation;
   window.wivoltaComparisonAllowed=allowed;
-  if(compareButtonEl){compareButtonEl.disabled=!allowed;compareButtonEl.setAttribute("aria-disabled",String(!allowed));}
+  if(compareButtonEl){compareButtonEl.disabled=false;compareButtonEl.setAttribute("aria-disabled","false");}
   if(statusEl)statusEl.textContent=relevant.length?"Confirma ou corrige os dados apresentados para continuar.":(allowed?"Dados confirmados. Já podes ver as ofertas.":"Confirma os dados da fatura para continuar.");
   if(typeof onStateChange==="function")onStateChange({needsConfirmation,canCompare:allowed});
  };
@@ -2011,7 +2009,9 @@ function continuarParaComparacaoWivolta(){
  if(hint&&!window.wivoltaAnnualizedEstimate)hint.textContent="Dados anuais e potência transferidos. A consultar as ofertas aprovadas para este perfil…";
  $("simulador").classList.add("wivolta-comparison-active");
  $("simulador").scrollIntoView({behavior:"smooth",block:"start"});
+ window.wivoltaInvoiceComparisonRequested=true;
  $("of-comparar").click();
+ window.wivoltaInvoiceComparisonRequested=false;
 }
 
 function transferirParaCalculadora(scroll=true){
@@ -2196,6 +2196,7 @@ $("gas-compare").addEventListener("click",async()=>{
    '<p style="font-size:12px;margin-top:12px">Ofertas ativas e dentro da validade documental: '+counts.active+' · Com ficha completa: '+counts.complete+'. Não foram aplicados descontos condicionais nem estimados preços em falta.</p>';
  }
  button.addEventListener("click",async event=>{
+  if(window.wivoltaInvoiceComparisonRequested!==true)return;
   event.preventDefault();event.stopImmediatePropagation();
   if(!window.wivoltaInvoiceFileLoaded){out.textContent="Carrega uma fatura e confirma manualmente os respetivos dados antes de comparar.";return;}
   const rawCandidate=window.wivoltaConfirmationGate?.getConfirmedSnapshot();
