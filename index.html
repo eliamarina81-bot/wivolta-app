@@ -772,7 +772,7 @@ function parseSimpleConsumptionRows(text){
  }
  for(let i=0;i<lines.length;i++){
   const line=lines[i],norm=line.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-  if(forbidden.test(norm))continue;
+  if(forbidden.test(norm)&&!isEnergyLabel.test(norm))continue;
   // Algumas faturas EDP apresentam "Consumo real" e "Simples" em linhas
   // separadas; ler apenas as linhas faturadas antes de potência/notas de débito.
   if(/^consumo real$/i.test(norm)&&/^simples$/i.test(lines[i+1]||"")){
