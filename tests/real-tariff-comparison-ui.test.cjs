@@ -70,6 +70,15 @@ test("comparador autónomo de gás consulta apenas o termo fixo diário comum",(
  assert.ok(!fields.some(field=>field.startsWith("termo_fixo_gas_dia")));
  assert.match(html,/Number\(o\.termo_fixo_dia\)/);
 });
+test("Percurso principal simplificado: ofertas após confirmação, sem calculadora duplicada",()=>{
+ assert.match(html,/<section id="simulador" class="card wivolta-offers-section"><h2>As tuas ofertas<\/h2>/);
+ assert.match(html,/<section id="calculadora" class="card" hidden>/);
+ assert.match(html,/<section class="card" id="analise-gas" hidden>/);
+ assert.match(html,/body:not\(\.wivolta-gas-or-dual\) #comparador-gas\{display:none\}/);
+ assert.match(html,/body\.classList\.toggle\("wivolta-gas-or-dual",mode==="gas"\|\|mode==="dual"\)/);
+ assert.match(html,/\$\("simulador"\)\.hidden=false/);
+ assert.match(html,/if\(section\)section\.hidden=false/);
+});
 test("tema claro verde e estrutura de adesão são preservados",()=>{
  assert.match(html,/id="wivolta-esmeralda-refresh"/);
  assert.match(html,/--teal:#0F766E/);
