@@ -928,11 +928,11 @@ function extractStructuredConsumptions(input){
   const norm=normalizeOcrLine(analysisLine);
   // Algumas faturas imprimem o desconto na própria linha do consumo (ex.: kWh, preço unitário, total e valor negativo).
   // Captura apenas o montante negativo em linhas de energia; a linha continua a contar para o consumo.
-  if(/(?:termo de energia|consumo de energia|energia ativa|energia activa)/i.test(rawNorm)&&/\\bkwh\\b/i.test(line)){
+  if(/(?:termo de energia|consumo de energia|energia ativa|energia activa)/i.test(rawNorm)&&/\bkwh\b/i.test(line)){
    const rowMoney=[...analysisLine.matchAll(/(-?\d+(?:[,.]\d{2,6}))\s*(?:€|eur)(?![a-z])/gi)].map(m=>parsePtNumber(m[1])).filter(v=>v!==null&&v<0);
    if(rowMoney.length){
     const rowDiscount=Number(rowMoney.reduce((a,b)=>a+b,0).toFixed(2));
-    const rowPeriod=/(?:cheio\\s*\\/\\s*f\\.?\\s*vazio|fora\\s+(?:de\\s+)?vazio)/.test(rawNorm)?"fora":/\\bvazio\\b/.test(rawNorm)?"vazio":/\\bponta\\b/.test(rawNorm)?"ponta":/\\bcheias?\\b/.test(rawNorm)?"cheias":null;
+    const rowPeriod=/(?:cheio\s*\/\s*f\.?\s*vazio|fora\s+(?:de\s+)?vazio)/.test(rawNorm)?"fora":/\bvazio\b/.test(rawNorm)?"vazio":/\bponta\b/.test(rawNorm)?"ponta":/\bcheias?\b/.test(rawNorm)?"cheias":null;
     discountEntries.push({valueKwh:null,amountEUR:rowDiscount,period:rowPeriod,line:analysisLine,classification:"desconto_na_linha_de_energia"});
    }
   }
