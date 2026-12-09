@@ -244,14 +244,16 @@ test("POST returns structured discounts and multiple VAT rates without treating 
     return { ok: true, status: 200, text: async () => JSON.stringify({ model: "test-model", choices: [{ message: { content: JSON.stringify({
       fornecedor: "Endesa", potencia: "6,90", tarifa: "bi-horário", fora: "320", vazio: "180",
       gas: "", gas_m3: "18", gas_pcs_kwh_m3: "11,11", gas_escalao: "2", total_fatura: "149,32", confianca: "alta",
-      descontos: [{ descricao: "Campanha Happy", valor_eur: "-12,50", base_iva: "23%", certeza: "alta" }],\n      linhas_classificadas: [{ tipo: "consumo", descricao_curta: "Termo de Energia", quantidade: "459", unidade: "kWh", valor_total: "78,21", incluir_no_consumo: "sim", confianca: "alta", evidencia: "Termo de Energia 459 kWh" }, { tipo: "desconto", descricao_curta: "Desconto energia", valor_desconto: "-10,95", unidade: "EUR", incluir_no_consumo: "nao", confianca: "alta", evidencia: "-10,95 €" }],
+      descontos: [{ descricao: "Campanha Happy", valor_eur: "-12,50", base_iva: "23%", certeza: "alta" }],
+      linhas_classificadas: [{ tipo: "consumo", descricao_curta: "Termo de Energia", quantidade: "459", unidade: "kWh", valor_total: "78,21", incluir_no_consumo: "sim", confianca: "alta", evidencia: "Termo de Energia 459 kWh" }, { tipo: "desconto", descricao_curta: "Desconto energia", valor_desconto: "-10,95", unidade: "EUR", incluir_no_consumo: "nao", confianca: "alta", evidencia: "-10,95 €" }],
       iva_detalhe: [{ taxa_percentagem: "23", base_tributavel_eur: "90,00", valor_iva_eur: "20,70" }, { taxa_percentagem: "6", base_tributavel_eur: "10,00", valor_iva_eur: "0,60" }]
     }) } }] }) };
   };
   try {
     const res = await invoke({ method: "POST", body: { consent: validConsent, text: "Endesa Happy Luz bi-horária 6,90 kVA fora de vazio 320 kWh vazio 180 kWh total 149,32 euros" } });
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(res.payload.extracted.descontos, [{ descricao: "Campanha Happy", valor_eur: "-12,50", base_iva: "23%", certeza: "alta" }]);\n    assert.equal(res.payload.extracted.linhas_classificadas.length, 2);\n    assert.equal(res.payload.extracted.linhas_classificadas[0].incluir_no_consumo, "sim");\n    assert.equal(res.payload.extracted.linhas_classificadas[1].valor_desconto, "-10,95");
+    assert.deepEqual(res.payload.extracted.descontos, [{ descricao: "Campanha Happy", valor_eur: "-12,50", base_iva: "23%", certeza: "alta" }]);
+    assert.equal(res.payload.extracted.linhas_classificadas.length, 2);\n    assert.equal(res.payload.extracted.linhas_classificadas[0].incluir_no_consumo, "sim");\n    assert.equal(res.payload.extracted.linhas_classificadas[1].valor_desconto, "-10,95");
     assert.equal(res.payload.extracted.iva_detalhe.length, 2);
     assert.equal(res.payload.extracted.iva_detalhe[1].taxa_percentagem, "6");
     assert.equal(res.payload.extracted.gas_m3, "18");
