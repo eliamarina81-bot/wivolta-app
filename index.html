@@ -1325,23 +1325,23 @@ function extractEndesaDualConsumption(text){
 function extractEdpBilledConsumption(text){
  const lines=String(text||"").replace(/\u00a0/g," ").split(/\r?\n/).map(line=>line.replace(/[ \t]+/g," ").trim()).filter(Boolean);
  const norm=value=>normalizeOcrLine(String(value||"")).toLowerCase();
- const electricityIndex=lines.findIndex(line=>/^eletricidade\b/i.test(norm(line)));
- const gasIndex=lines.findIndex((line,index)=>index>electricityIndex&&/^g[aá]s\s+natural\b/i.test(line));
  let electricityKwh=null,gasKwh=null,gasEscalao=null;
- if(electricityIndex>=0&&gasIndex>electricityIndex){
-  const section=lines.slice(electricityIndex,gasIndex);
-  const realIndex=section.findIndex((line,index)=>/^consumo real$/i.test(norm(line))&&/^simples$/i.test(norm(section[index+1]||"")));
-  if(realIndex>=0){
-   const billedSection=section.slice(realIndex+2);
-   const powerIndex=billedSection.findIndex(line=>/^pot[eê]ncia\b/i.test(norm(line)));
-   const rows=(powerIndex>=0?billedSection.slice(0,powerIndex):billedSection).join("\n");
-   const dateRow=/\b\d{1,2}\s+(?:de\s+)?(?:jan(?:eiro)?|fev(?:ereiro)?|mar(?:ço|co)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)\s+a\s+\d{1,2}\s+(?:de\s+)?(?:jan(?:eiro)?|fev(?:ereiro)?|mar(?:ço|co)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)\s+\d{4}\s+(\d+(?:[,.]\d+)?)\s*kwh\b/gi;
-   const values=[];let match;while((match=dateRow.exec(rows))!==null){const value=parsePtNumber(match[1]);if(value!==null&&value>0)values.push(value);}
-   if(values.length)electricityKwh=Number(values.reduce((sum,value)=>sum+value,0).toFixed(3));
+ const realIndex=lines.findIndex((line,index)=>/^consumo real$/i.test(norm(line))&&/^simples$/i.test(norm(lines[index+1]||"")));
+ if(realIndex>=0){
+  const billedRows=[];
+  for(let i=realIndex+2;i<lines.length;i++){
+   const line=lines[i],normalized=norm(line);
+   if(/^potencia\b/i.test(normalized)||/^nota de debito\b/i.test(normalized)||/^gas natural\b/i.test(normalized)||/^taxas e impostos\b/i.test(normalized))break;
+   const re=/^\d{1,2}\s+(?:de\s+)?(?:jan(?:eiro)?|fev(?:ereiro)?|mar(?:ço|co)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)\s+a\s+\d{1,2}\s+(?:de\s+)?(?:jan(?:eiro)?|fev(?:ereiro)?|mar(?:ço|co)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)\s+\d{4}\s+(\d+(?:[,.]\d+)?)\s*kwh\b/i;
+   const match=line.match(re);
+   if(match){const value=parsePtNumber(match[1]);if(value!==null&&value>0)billedRows.push(value);}
   }
-  const gasSection=lines.slice(gasIndex).join("\n");
-  const billed=gasSection.match(/consumo\s+real\s*\(\s*escal[aã]o\s*(\d+)\s*\)[\s\S]{0,180}?(\d+(?:[,.]\d+)?)\s*kwh\b/i);
-  if(billed){const value=parsePtNumber(billed[2]);const tier=Number(billed[1]);if(value!==null&&value>0)gasKwh=value;if(tier>=1&&tier<=4)gasEscalao=tier;}
+  if(billedRows.length)electricityKwh=Number(billedRows.reduce((sum,value)=>sum+value,0).toFixed(3));
+ }
+ const gasRow=lines.find(line=>/consumo\s+real\s*\(\s*escal[aã]o\s*\d+\s*\)/i.test(line)&&/kwh\b/i.test(line));
+ if(gasRow){
+  const billed=gasRow.match(/consumo\s+real\s*\(\s*escal[aã]o\s*(\d+)\s*\)[^\n]*?(\d+(?:[,.]\d+)?)\s*kwh\b/i);
+  if(billed){const value=parsePtNumber(billed[2]),tier=Number(billed[1]);if(value!==null&&value>0)gasKwh=value;if(tier>=1&&tier<=4)gasEscalao=tier;}
  }
  return {electricidade_kwh:electricityKwh,gas_kwh:gasKwh,gas_escalao:gasEscalao};
 }
