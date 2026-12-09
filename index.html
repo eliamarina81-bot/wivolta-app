@@ -1818,27 +1818,29 @@ async function processarFatura(event){
 function anonymizeInvoiceText(raw){
  const lines=String(raw||"").split(/\r?\n/);
  const safe=[];
- const privateLine=/^(?:titular|nome(?: do cliente)?|cliente|morada|endereco|local de consumo|morada de fornecimento|nif|nipc|cpe|cui|iban|telefone|telemovel|email|contacto)\b/i;
+ const privateLine=/^\s*(?:titular|nome(?: do cliente)?|cliente|morada|endereco|local de consumo|morada de fornecimento|nif|nipc|cpe|cui|iban|telefone|telemovel|email|contacto)\b/i;
  for(let line of lines){
   line=line.trim();if(!line)continue;
   if(privateLine.test(line))continue;
   line=line.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,"[EMAIL]");
+  line=line.replace(/\b(?:NIF|NIPC|CPE|CUI|IBAN|TELEFONE|TELEMÓVEL|EMAIL)\s*[:#-]?\s*[^|;]{5,100}/gi,"[DADO PESSOAL]");
   line=line.replace(/\b(?:PT)?\d{9}\b/g,"[ID]");
   line=line.replace(/\bPT\d{4}\d{12}[A-Z]{2}\b/gi,"[CÓDIGO]");
   line=line.replace(/\b(?:IBAN\s*)?PT50(?:[\s\d-]{20,})/gi,"[IBAN]");
   line=line.replace(/\b(?:9[1236]\d{7}|2\d{8})\b/g,"[TELEFONE]");
+  line=line.replace(/\bPT\s*\d{2}(?:[ .-]?\d){12,24}[A-Z]{0,2}\b/gi,"[CÓDIGO]");
   line=line.replace(/\b\d{4}-\d{3}\s+[A-ZÀ-ÿ].{0,70}$/i,"[MORADA REMOVIDA]");
   safe.push(line);
  }
  return safe.join("\n").slice(0,14000);
 }
-const OPENAI_CONSENT_VERSION="2026-12-09-v1";
+const OPENAI_CONSENT_VERSION="2026-12-09-v2";
 (function setupOpenRouterConsentRecord(){
  const checkbox=document.getElementById("ocr-openai-consent");
  const record=document.getElementById("ocr-openai-consent-record");
  if(!checkbox||!record)return;
  const key="wivolta_openai_consent_history";
- const PURPOSE="enviar o texto extraído e as páginas 2 e 3 desta fatura a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
+ const PURPOSE="enviar apenas o texto extraído e anonimizado desta fatura a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
  function read(){try{return JSON.parse(localStorage.getItem(key)||"[]");}catch{return [];}}
  function write(entry){try{const history=read();history.push(entry);localStorage.setItem(key,JSON.stringify(history.slice(-50)));}catch{}}
  checkbox.checked=false;
@@ -1868,20 +1870,11 @@ async function analisarComIA(){
  const raw=window.wivoltaOcrTextForAI||"";
  const consentRecord=window.wivoltaInvoiceConsent;
  if(!consent.checked||!consentRecord?.accepted||consentRecord.submission_id!==String(window.wivoltaInvoiceSessionId||"")){status.textContent="Para analisar esta fatura, marque a autorização específica. A autorização é válida apenas para o documento atual.";return;}
- let images=Array.isArray(window.wivoltaOcrImages)?window.wivoltaOcrImages:[];
- if(!images.length&&window.wivoltaInvoiceFile){
-  try{
-   const file=window.wivoltaInvoiceFile,isPdf=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");
-   if(isPdf){
-    const pdf=await withInvoiceTimeout(pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise,20000,"A preparação da análise visual demorou demasiado.");
-    try{images=await withInvoiceTimeout(prepararImagensFatura(file,pdf,2,900,[2,3]),30000,"A preparação das páginas para análise demorou demasiado.");}finally{try{await pdf.destroy();}catch(_){}}
-   }else images=[];
-   window.wivoltaOcrImages=images;
-  }catch(imageError){status.textContent="A análise vai usar apenas o texto reconhecido. "+(imageError?.message||"Não foi possível preparar imagens.");}
- }
+ // Proteção conservadora: não enviar imagens originais enquanto a ocultação visual de dados pessoais não estiver validada.
+ const images=[];
+ window.wivoltaOcrImages=[];
  const safeText=anonymizeInvoiceText(raw);
- if(!safeText.trim()&&!images.length){status.textContent="Não foi possível preparar texto ou imagens para análise. Confirme os campos manualmente.";return;}
- if(safeText.length<20&&!images.length){status.textContent="Não foi possível preparar texto ou imagens para análise. Confirme os campos manualmente.";return;}
+ if(safeText.length<20){status.textContent="Não existe texto anonimizado suficiente para a análise assistida. Confirme os campos manualmente.";return;}
  button.disabled=true;button.textContent="A completar…";status.textContent="A ler a fatura completa automaticamente. Pode demorar alguns segundos.";
  try{
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),24500);let response;try{response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:consentRecord,text:safeText,images})});}finally{clearTimeout(timeout);}
