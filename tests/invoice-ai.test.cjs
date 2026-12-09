@@ -10,7 +10,7 @@ async function getHandler() {
   if (!handlerPromise) handlerPromise = import(moduleUrl).then(mod => mod.default);
   return handlerPromise;
 }
-const validConsent = { accepted: true, timestamp_iso: new Date().toISOString(), version: "2026-12-05-v3", purpose: "enviar esta fatura a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação", submission_id: "test-submission-001" };
+const validConsent = { accepted: true, timestamp_iso: new Date().toISOString(), version: "2026-12-09-v1", purpose: "enviar o texto extraído e as páginas 2 e 3 desta fatura a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação", submission_id: "test-submission-001" };
 
 function responseMock() {
   return {
