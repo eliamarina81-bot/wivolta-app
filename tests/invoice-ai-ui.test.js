@@ -17,7 +17,8 @@ assert.match(html, /window\.wivoltaNeedsAiReview\s*=\s*shouldOfferSecondaryOpenR
 assert.match(html, /assist\.hidden\s*=\s*!window\.wivoltaNeedsAiReview/, "AI assistance must stay hidden when OCR has enough confirmed data");
 
 assert.match(html, /const images=\[\];/, "external AI receives no invoice images until full visual redaction is validated");
-assert.match(html, /window\\.wivoltaOcrTextForAI=pageTexts\\.join\\("\\\\n\\\\n\\[QUEBRA DE PÁGINA\\]\\\\n\\\\n"\\)/, "external AI receives OCR text from every PDF page");
+assert.ok(html.includes('window.wivoltaOcrTextForAI=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'), "external AI receives OCR text from every PDF page");
+assert.ok(html.includes('const visualAiText=ocrPageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'), "AI receives all visually OCRed pages");
 assert.match(html, /const raw=window\.wivoltaOcrTextForAI\|\|""/, "AI must not fall back to the full invoice OCR text");
 assert.match(html, /Array\.isArray\(d\.linhas_classificadas\)/, "AI line classification must be surfaced in the invoice analysis");
 assert.match(html, /A confirmar:.*linha\(s\) ambígua\(s\)/, "ambiguous AI-classified lines must be flagged for confirmation");
