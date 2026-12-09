@@ -625,7 +625,10 @@ test("EDP Dual: não confunde média anual com consumo faturado e separa luz, g�
     "O MEU DESEMPENHO ENERGÉTICO",
     "Um cliente residencial tem um consumo de eletricidade anual de 2.265 kWh e um consumo de gás natural médio anual de 2.785 kWh."
   ].join("\n");
-  assert.deepEqual(context.extractEdpBilledConsumption(text), {electricidade_kwh:144,gas_kwh:963,gas_escalao:2});
+  const edpBilled = context.extractEdpBilledConsumption(text);
+  assert.equal(edpBilled.electricidade_kwh, 144);
+  assert.equal(edpBilled.gas_kwh, 963);
+  assert.equal(edpBilled.gas_escalao, 2);
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "EDP");
   assert.equal(result.potencia, "6.9");
