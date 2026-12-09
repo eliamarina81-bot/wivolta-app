@@ -1683,20 +1683,29 @@ function resetInvoiceSession(){
 
 async function prepararImagensFatura(file,pdf,maxPages=4,maxSide=900,pageNumbers=null){
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),out=[];
+ const renderPage=async page=>{
+  const base=page.getViewport({scale:1.35}),scale=Math.min(1,maxSide/Math.max(base.width,base.height));
+  const viewport=page.getViewport({scale:1.35*scale});
+  canvas.width=Math.round(viewport.width);canvas.height=Math.round(viewport.height);
+  await page.render({canvasContext:ctx,viewport}).promise;
+  // Oculta bandas onde normalmente surgem dados do titular, morada, identificadores e referências.
+  // Os valores necessários dessas zonas continuam disponíveis no texto local previamente anonimizado.
+  ctx.save();ctx.fillStyle="#111827";
+  ctx.fillRect(0,0,canvas.width,Math.round(canvas.height*0.27));
+  ctx.fillRect(0,Math.round(canvas.height*0.90),canvas.width,Math.ceil(canvas.height*0.10));
+  ctx.restore();
+  out.push(canvas.toDataURL("image/jpeg",0.58));
+ };
  if(pdf){
-  const selectedPages=Array.isArray(pageNumbers)?pageNumbers.filter(n=>Number.isInteger(n)&&n>=1&&n<=pdf.numPages):Array.from({length:Math.min(pdf.numPages,maxPages)},(_,i)=>i+1);for(const n of selectedPages){
-   const page=await pdf.getPage(n),viewport=page.getViewport({scale:1.45});
-   const scale=Math.min(1,maxSide/Math.max(viewport.width,viewport.height));
-   canvas.width=Math.round(viewport.width*scale);canvas.height=Math.round(viewport.height*scale);
-   await page.render({canvasContext:ctx,viewport:page.getViewport({scale:1.45*scale})}).promise;
-   out.push(canvas.toDataURL("image/jpeg",0.66));
-  }
+  const selectedPages=Array.isArray(pageNumbers)?pageNumbers.filter(n=>Number.isInteger(n)&&n>=1&&n<=pdf.numPages):Array.from({length:Math.min(pdf.numPages,maxPages)},(_,i)=>i+1);
+  for(const n of selectedPages){const page=await pdf.getPage(n);await renderPage(page);page.cleanup?.();}
  }else{
   const bitmap=await createImageBitmap(file);
   const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
   canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-  out.push(canvas.toDataURL("image/jpeg",0.66));
+  ctx.save();ctx.fillStyle="#111827";ctx.fillRect(0,0,canvas.width,Math.round(canvas.height*0.27));ctx.fillRect(0,Math.round(canvas.height*0.90),canvas.width,Math.ceil(canvas.height*0.10));ctx.restore();
+  out.push(canvas.toDataURL("image/jpeg",0.58));
  }
  return out;
 }
@@ -1803,6 +1812,15 @@ async function processarFatura(event){
    text=result?.data?.text||"";window.wivoltaOcrTextForAI=anonymizeInvoiceText(text);
    const imageConfidence=Number(result?.data?.confidence);if(Number.isFinite(imageConfidence))ocrConfidenceValues.push(imageConfidence);
   }
+  // Guardar imagens de apoio já com bandas de identificação ocultadas; a IA só as recebe após consentimento.
+  try{
+   if(isPdf){
+    const pagesForVision=pdf.numPages===1?[1]:Array.from({length:Math.min(4,pdf.numPages-1)},(_,i)=>i+2);
+    window.wivoltaOcrImages=await withInvoiceTimeout(prepararImagensFatura(file,pdf,4,900,pagesForVision),30000,"A preparação visual da fatura demorou demasiado.");
+   }else{
+    window.wivoltaOcrImages=await withInvoiceTimeout(prepararImagensFatura(file,null,1,900),20000,"A preparação visual da imagem demorou demasiado.");
+   }
+  }catch(imageError){window.wivoltaOcrImages=[];console.warn("Wivolta vision preparation skipped",String(imageError?.message||imageError).slice(0,120));}
   window.wivoltaOcrConfidence=ocrConfidenceValues.length?ocrConfidenceValues.reduce((a,b)=>a+b,0)/ocrConfidenceValues.length:null;
   window.wivoltaOcrPagesProcessed=ocrPagesProcessed;
   window.wivoltaOcrPagesTotal=ocrPagesToRead;
@@ -1865,13 +1883,13 @@ function anonymizeInvoiceText(raw){
  }
  return safe.join("\n").slice(0,14000);
 }
-const OPENAI_CONSENT_VERSION="2026-12-09-v2";
+const OPENAI_CONSENT_VERSION="2026-12-09-v3";
 (function setupOpenRouterConsentRecord(){
  const checkbox=document.getElementById("ocr-openai-consent");
  const record=document.getElementById("ocr-openai-consent-record");
  if(!checkbox||!record)return;
  const key="wivolta_openai_consent_history";
- const PURPOSE="enviar apenas o texto extraído e anonimizado desta fatura a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
+ const PURPOSE="enviar o texto extraído e anonimizado e imagens da fatura com bandas de identificação ocultadas a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
  function read(){try{return JSON.parse(localStorage.getItem(key)||"[]");}catch{return [];}}
  function write(entry){try{const history=read();history.push(entry);localStorage.setItem(key,JSON.stringify(history.slice(-50)));}catch{}}
  checkbox.checked=false;
@@ -1880,7 +1898,7 @@ const OPENAI_CONSENT_VERSION="2026-12-09-v2";
   if(checkbox.checked){
    const consent={accepted:true,timestamp_iso:new Date().toISOString(),version:OPENAI_CONSENT_VERSION,purpose:PURPOSE,submission_id:String(window.wivoltaInvoiceSessionId||"")};
    window.wivoltaInvoiceConsent=consent;write({...consent,event:"autorizacao_concedida"});
-   record.textContent="Autorização registada. A leitura automática vai começar."; if(window.wivoltaInvoiceAIAvailable===true&&(window.wivoltaOcrImages?.length||String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length>=20))analisarComIA();
+   record.textContent="Autorização registada. A leitura automática vai começar. Serão enviadas imagens com zonas de identificação ocultadas e texto anonimizado."; if(window.wivoltaInvoiceAIAvailable===true&&(window.wivoltaOcrImages?.length||String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length>=20))analisarComIA();
    const button=document.getElementById("ocr-openai-button");if(button)button.disabled=window.wivoltaInvoiceAIAvailable!==true||(String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length<20&&!window.wivoltaOcrImages?.length);
   }else{
    const previous=window.wivoltaInvoiceConsent;window.wivoltaInvoiceConsent=null;
@@ -1901,11 +1919,10 @@ async function analisarComIA(){
  const raw=window.wivoltaOcrTextForAI||"";
  const consentRecord=window.wivoltaInvoiceConsent;
  if(!consent.checked||!consentRecord?.accepted||consentRecord.submission_id!==String(window.wivoltaInvoiceSessionId||"")){status.textContent="Para analisar esta fatura, marque a autorização específica. A autorização é válida apenas para o documento atual.";return;}
- // Proteção conservadora: não enviar imagens originais enquanto a ocultação visual de dados pessoais não estiver validada.
- const images=[];
- window.wivoltaOcrImages=[];
+ // As páginas são renderizadas localmente e as bandas superior/inferior são ocultadas antes de ficarem disponíveis para envio.
+ const images=Array.isArray(window.wivoltaOcrImages)?window.wivoltaOcrImages:[];
  const safeText=anonymizeInvoiceText(raw);
- if(safeText.length<20){status.textContent="Não existe texto anonimizado suficiente para a análise assistida. Confirme os campos manualmente.";return;}
+ if(safeText.length<20&&!images.length){status.textContent="Não existe texto nem imagem anonimizada suficiente para a análise assistida. Confirme os campos manualmente.";return;}
  button.disabled=true;button.textContent="A completar…";status.textContent="A ler a fatura completa automaticamente. Pode demorar alguns segundos.";
  try{
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),24500);let response;try{response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:consentRecord,text:safeText,images})});}finally{clearTimeout(timeout);}
