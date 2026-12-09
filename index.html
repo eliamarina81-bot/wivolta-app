@@ -1137,6 +1137,32 @@ function extractInvoiceSectionTotals(text){
   total_gas:find(/total\s+g[aá]s\s+natural\s*\(\s*com\s+iva\s*\)/i)
  };
 }
+function extractExplicitBilledGasKwh(text){
+ const lines=String(text||"").replace(/\u00a0/g," ").split(/\r?\n/).map(line=>line.trim());
+ let gasSection=false;
+ const rows=[];
+ const parse=value=>{const n=Number(String(value||"").replace(/\.(?=\d{3}(?:[,\.]|$))/g,"").replace(",", "."));return Number.isFinite(n)?n:null;};
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],norm=normalizeOcrLine(line);
+  if(/desempenho|cliente residencial|consumo medio|emissoes/i.test(norm))break;
+  if(/\b(?:eletricidade|energia eletrica)\b/i.test(norm)&&!/\bgas\b/i.test(norm))gasSection=false;
+  if(/^\s*g[aá]s(?:\s+natural)?\b/i.test(line))gasSection=true;
+  if(!gasSection||/\b(?:tos|iec|imposto|taxa|iva|acesso as redes)\b/i.test(norm))continue;
+  if(!/\b(?:consumo\s+(?:real|medido|estimado|faturado)|energia\s+faturada)\b/i.test(norm))continue;
+  const candidate=[line,lines[i+1]||"",lines[i+2]||""].join(" ");
+  const match=candidate.match(/(\d{1,3}(?:[ .]\d{3})*(?:[,.]\d+)?|\d+(?:[,.]\d+)?)\s*kwh\b/i);
+  if(!match)continue;
+  const value=parse(match[1]);if(value===null||value<0)continue;
+  const kind=/estimad[oa]/i.test(candidate)?"estimado":/real|medid[oa]/i.test(candidate)?"medido":"unico";
+  if(!rows.some(row=>row.value===value&&row.kind===kind))rows.push({value,kind});
+ }
+ const measured=rows.filter(row=>row.kind==="medido"),estimated=rows.filter(row=>row.kind==="estimado"),plain=rows.filter(row=>row.kind==="unico");
+ if(measured.length===1&&estimated.length===1)return Number((measured[0].value+estimated[0].value).toFixed(2));
+ if(measured.length===1&&estimated.length===0&&plain.length===0)return measured[0].value;
+ if(estimated.length===1&&measured.length===0&&plain.length===0)return estimated[0].value;
+ if(plain.length===1&&measured.length===0&&estimated.length===0)return plain[0].value;
+ return null;
+}
 function extractNaturalGasDetails(text){
  const source=String(text||"").replace(/\u00a0/g," ");
  const lines=source.split(/\r?\n/).map(line=>line.trim());
@@ -1343,8 +1369,9 @@ function parseFaturaText(text){
  ];
  const safeSimple=displaySimpleKwh===null||displaySimpleKwh===undefined?"":String(displaySimpleKwh);
  const gasDetails=extractNaturalGasDetails(clean);
+ const explicitBilledGasKwh=extractExplicitBilledGasKwh(clean);
  const sectionTotals=extractInvoiceSectionTotals(clean);
- const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh??null);
+ const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(reconciliation?.consumo_bruto_detetado?.gas_kwh??explicitBilledGasKwh??gasDetails.gas_kwh??null);
  const gasAmbiguous=gasDetails.gas_ambiguous===true;
  const cleanValue=v=>String(v||"").replace(/[ ]/g,"").replace(",",".");
  const nif=findNif(clean),cpe=findCode(clean,"CPE"),cui=findCode(clean,"CUI");
