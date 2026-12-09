@@ -25,6 +25,8 @@ assert.match(html,/window\.wivoltaInvoiceFile=file/,"the current file is retaine
 assert.match(html,/function ocultarBandasIdentificacao\(ctx,width,height\)/,"visual fallback has a local image-masking step");
 assert.match(html,/ocultarBandasIdentificacao\(ctx,canvas\.width,canvas\.height\)/,"PDF and photo pages are masked before they can be sent externally");
 assert.match(html,/const images=\[\]/,"external AI receives no invoice images until full visual redaction is validated");
+assert.ok(html.includes('window.wivoltaOcrTextForAI=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'),"AI receives all PDF pages");
+assert.ok(html.includes('const visualAiText=ocrPageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'),"AI receives all visually OCRed pages");
 assert.doesNotMatch(html.slice(html.indexOf("async function analisarComIA"),html.indexOf("function atualizarResumoWivoltaAposIA")),/window\.wivoltaOcrImages=\[\]/,"AI flow does not clear the masked images before sending");
 
 assert.match(pipeline,/window\.wivoltaOcrWasUsed=true/,"visual OCR use is tracked");
