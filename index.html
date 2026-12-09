@@ -927,13 +927,13 @@ function extractStructuredConsumptions(input){
   else if(/(?:energia|consumo)/.test(rawNorm)&&/\bkwh\b/i.test(line)){pendingLabel="";}
   const norm=normalizeOcrLine(analysisLine);
   const explicitSimpleConsumption=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade)|energia\s+simples|consumo\s+simples)/i.test(rawNorm);
-  const forbiddenLine=/(?:leitura\s+(?:anterior|atual|inicial|final)|contador|rede\s+de\s+transporte|acesso\s+as?\s+redes|imposto|taxa|\biva\b|ispe|contribuicao)/i.test(rawNorm);
+  const forbiddenLine=/(?:leitura\s+(?:anterior|atual|inicial|final)|contador|rede\s+de\s+transporte|acesso\s+as?\s+redes|imposto|taxa|\biva\b|ispe|contribuicao|\boferta\b|\bdesconto\b|\bacerto\b|bonificacao)/i.test(rawNorm);
   if(section==="acesso_redes"||section==="impostos_taxas"||(section==="leituras"&&(!explicitSimpleConsumption||forbiddenLine)))continue;
   if(/leitura anterior|leitura atual|contador|total a pagar|potencia contratada|\beur\b|\bkva\b/.test(norm))continue;
   const valueLine=analysisLine.replace(/\b\d+(?:[,.]\d+)?\s*(?:€|eur)\s*\/\s*kwh\b/gi," ").replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g," ").replace(/\b\d{1,2}\s+(?:jan(?:eiro)?|fev(?:ereiro)?|mar(?:ço|co)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)\s+\d{2,4}\b/gi," ");
   const matches=[...valueLine.matchAll(valuePattern)];
   if(!matches.length)continue;
-  const period=/fora\s+de\s+vazio/.test(norm)?"fora":/\bponta\b/.test(norm)?"ponta":/\bcheias?\b/.test(norm)?"cheias":/\bvazio\b/.test(norm)?"vazio":null;
+  const period=/(?:cheio\s*\/\s*f\.?\s*vazio|fora\s+(?:de\s+)?vazio)/.test(norm)?"fora":/\bponta\b/.test(norm)?"ponta":/\bcheias?\b/.test(norm)?"cheias":/\bvazio\b/.test(norm)?"vazio":null;
   const isTotal=/total de consumos|total consumos|consumo total|total de energia/.test(norm);
   const isEstimate=/estimad[oa]|estimativa/.test(norm);
   const isMeasured=/\breal\b|\blida\b|medid[oa]|medicao/.test(norm);
@@ -945,13 +945,13 @@ function extractStructuredConsumptions(input){
  }
  const primary=entries.filter(e=>e.section!=="acesso_redes"&&e.section!=="impostos_taxas");
  const grouped={vazio:[],fora:[],ponta:[],cheias:[]};
- for(const e of primary)if(e.period&&e.kind!=="total")grouped[e.period].push(e.value);
+ for(const e of primary)if(e.period&&e.kind!=="total")grouped[e.period].push({value:e.value,line:e.line});
  const byPeriod={vazio:null,foraDeVazio:null,ponta:null,cheias:null};
  const map={vazio:"vazio",fora:"foraDeVazio",ponta:"ponta",cheias:"cheias"};
- for(const [key,vals] of Object.entries(grouped)){
-  const unique=[...new Set(vals)];
-  if(unique.length===1)byPeriod[map[key]]=unique[0];
-  else if(unique.length>1)warnings.push("Valores diferentes encontrados para o período "+key+"; confirmação manual necessária.");
+ for(const [key,rows] of Object.entries(grouped)){
+  // Deduplica linhas idênticas do OCR e soma parcelas distintas do mesmo período (ex.: IVA 6% e 23%).
+  const uniqueRows=[...new Map(rows.map(row=>[normalizeOcrLine(row.line),row])).values()];
+  if(uniqueRows.length)byPeriod[map[key]]=Number(uniqueRows.reduce((sum,row)=>sum+row.value,0).toFixed(3));
  }
  const simple=primary.filter(e=>!e.period&&e.kind==="parcela");
  const dedupedSimple=[...new Map(simple.map(e=>[e.line.replace(/\s+/g," ").trim(),e])).values()];
