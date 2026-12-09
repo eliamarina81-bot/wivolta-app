@@ -16,10 +16,11 @@ assert.match(fn, /button\.disabled\s*=\s*true/, "AI action must remain disabled 
 assert.match(html, /window\.wivoltaNeedsAiReview\s*=\s*shouldOfferSecondaryOpenRouterReading\(localSummary\)/, "secondary AI must only be requested when the local summary is incomplete or ambiguous");
 assert.match(html, /assist\.hidden\s*=\s*!window\.wivoltaNeedsAiReview/, "AI assistance must stay hidden when OCR has enough confirmed data");
 
-assert.match(html, /prepararImagensFatura\(file,pdf,2,900,\[2,3\]\)/, "external vision must receive only PDF pages 2 and 3");
-assert.match(html, /window\.wivoltaOcrTextForAI=pageTexts\.slice\(1,3\)/, "external AI text must be limited to PDF pages 2 and 3");
+assert.match(html, /const images=\[\];\s*window\.wivoltaOcrImages=\[\];/, "external AI must not receive original invoice images before visual redaction is validated");
+assert.match(html, /window\.wivoltaOcrTextForAI=pageTexts\.slice\(1,3\)/, "external AI text is limited to PDF pages 2 and 3");
 assert.match(html, /const raw=window\.wivoltaOcrTextForAI\|\|""/, "AI must not fall back to the full invoice OCR text");
-assert.match(html, /else images=\[\]/, "single-page image uploads must not send the raw image externally");
-assert.doesNotMatch(html, /prepararImagensFatura\(file,pdf,8,900\)/, "AI must not send the first eight raw PDF pages");
+assert.match(html, /enviar apenas o texto extraído e anonimizado desta fatura/, "consent must describe text-only anonymized sharing");
+assert.doesNotMatch(html, /prepararImagensFatura\(file,pdf,/, "the client does not prepare original PDF images for external AI");
 
-console.log("Invoice AI UI availability and page-privacy tests: PASS (10 checks)");
+assert.match(html, /NIF\|NIPC\|CPE\|CUI/, "anonymizer includes labelled personal identifiers");
+console.log("Invoice AI UI availability and privacy tests: PASS (10 checks)");
