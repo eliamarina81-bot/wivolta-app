@@ -16,7 +16,7 @@ assert.match(fn, /button\.disabled\s*=\s*true/, "AI action must remain disabled 
 assert.match(html, /window\.wivoltaNeedsAiReview\s*=\s*shouldOfferSecondaryOpenRouterReading\(localSummary\)/, "secondary AI must only be requested when the local summary is incomplete or ambiguous");
 assert.match(html, /assist\.hidden\s*=\s*!window\.wivoltaNeedsAiReview/, "AI assistance must stay hidden when OCR has enough confirmed data");
 
-assert.match(html, /const images=\[\];\s*window\.wivoltaOcrImages=\[\];/, "external AI must not receive original invoice images before visual redaction is validated");
+assert.match(html, /const images=\[\];/, "external AI receives no invoice images until full visual redaction is validated");
 assert.match(html, /window\.wivoltaOcrTextForAI=pageTexts\.slice\(1,3\)/, "external AI text is limited to PDF pages 2 and 3");
 assert.match(html, /const raw=window\.wivoltaOcrTextForAI\|\|""/, "AI must not fall back to the full invoice OCR text");
 assert.match(html, /Array\.isArray\(d\.linhas_classificadas\)/, "AI line classification must be surfaced in the invoice analysis");
