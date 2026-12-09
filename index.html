@@ -928,6 +928,8 @@ function extractStructuredConsumptions(input){
   const norm=normalizeOcrLine(analysisLine);
   const explicitSimpleConsumption=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade|em\s+simples)|energia\s+simples|consumo\s+simples)/i.test(rawNorm);
   const forbiddenLine=/(?:leitura\s+(?:anterior|atual|inicial|final)|contador|rede\s+de\s+transporte|acesso\s+as?\s+redes|imposto|taxa|\biva\b|ispe|contribuicao|\boferta\b|\bdesconto\b|\bacerto\b|bonificacao)/i.test(rawNorm);
+  // Impostos com kWh (IEC/IECGN) não são consumo de energia faturado.
+  if(/(?:imposto especial|imposto sobre|taxas?\s+e\s+impostos|contribuicao audiovisual|\biec\b|ispe)/i.test(rawNorm))continue;
   if(/\b(?:oferta|desconto|acerto|bonificacao)\b/i.test(rawNorm))continue;
   if(section==="acesso_redes"||section==="impostos_taxas"||(section==="leituras"&&(!explicitSimpleConsumption||forbiddenLine)))continue;
   if(/leitura anterior|leitura atual|contador|total a pagar|potencia contratada|\beur\b|\bkva\b/.test(norm))continue;
