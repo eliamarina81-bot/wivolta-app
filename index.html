@@ -1697,8 +1697,7 @@ async function processarFatura(event){
    // Se faltarem campos essenciais, tentar OCR visual complementar em vez de aceitar silenciosamente a leitura parcial.
    const leituraTextoPdf=textoPdfUtil?parseFaturaText(text):null;
    const ocrVisualNecessario=Boolean(leituraTextoPdf&&shouldOfferSecondaryOpenRouterReading(getWivoltaLocalSummary(leituraTextoPdf)));
-   if(!textoPdfUtil||ocrVisualNecessario){
-    if(!window.Tesseract)throw new Error("Esta fatura parece digitalizada e o OCR visual não está disponível.");
+   if((!textoPdfUtil||ocrVisualNecessario)&&window.Tesseract){
     const ocrPages=Math.min(pdf.numPages,3);
     ocrPagesToRead=ocrPages;
     const deadline=Date.now()+90000;
