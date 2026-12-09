@@ -67,7 +67,14 @@
         
         .hidden { display: none !important; }
         footer { background: #ffffff; border-top: 1px solid #e2e8f0; padding: 20px 16px; text-align: center; font-size: 12px; color: #64748b; }
-        footer a { color: #0d9488; font-weight: 600; }</style>
+        footer a { color: #0d9488; font-weight: 600; }
+/* Percurso simples: mostrar cada comparação apenas quando é relevante. */
+#simulador,#comparador-gas{scroll-margin-top:20px}
+body:not(.wivolta-gas-or-dual) #comparador-gas{display:none}
+#calculadora[hidden],#analise-gas[hidden],#simulador[hidden]{display:none!important}
+.wivolta-offers-section>h2{margin-bottom:4px}
+.wivolta-offers-section>.subtitle{margin-top:0;max-width:680px}
+</style>
 <style>
 /* Navegação adaptada a telemóveis */
 @media (max-width: 640px) {
@@ -513,7 +520,7 @@ footer a { color: var(--wv-violet) !important; }
 <p id="tariff-status" role="status" style="margin-top:10px;font-size:13px"></p>
 <div id="tariff-preview" hidden style="margin-top:16px"><h3>Pré-visualização — confirma antes de guardar</h3><div id="tariff-preview-rows"></div><button id="tariff-save" type="button" class="btn-primary" style="margin-top:12px">Confirmo os valores e guardar para validação</button></div>
 </section>
-<section id="comparador-gas" class="card">
+<section id="comparador-gas" class="card wivolta-secondary-comparison">
 <h2>Comparar tarifas de gás natural</h2>
 <p class="subtitle">Compara apenas ofertas aprovadas e ativas no catálogo, pelo escalão e consumo anual indicado. O cálculo apresenta o termo fixo e a componente variável separadamente.</p>
 <div class="ocr-grid">
@@ -522,7 +529,7 @@ footer a { color: var(--wv-violet) !important; }
 </div>
 <button id="gas-compare" type="button" class="btn-primary" style="margin-top:12px">Comparar ofertas de gás</button><div id="gas-results" role="status" style="margin-top:14px"></div>
 </section>
-<section id="simulador" class="card"><h2>Vamos encontrar uma opção adequada ao teu consumo</h2><p class="subtitle">A consulta automática está limitada às ofertas residenciais com preços-base e validade documental confirmada. As empresas e os casos com descontos condicionados são analisados manualmente. Não é uma adesão automática.</p><div class="ocr-grid"><div class="ocr-field"><label for="of-segmento">Tipo de cliente</label><select id="of-segmento"><option value="residencial">Particular</option><option value="empresarial">Empresa</option></select></div><div class="ocr-field"><label for="of-consumo">Consumo anual (kWh)</label><input id="of-consumo" type="number" min="0" placeholder="Indique o consumo dos últimos 12 meses"></div><div class="ocr-field"><label for="of-potencia">Potência contratada (kVA)</label><select id="of-potencia"><option value="1.15">1,15</option><option value="2.3">2,30</option><option value="3.45">3,45</option><option value="4.6">4,60</option><option value="5.75">5,75</option><option value="6.9" selected>6,90</option><option value="10.35">10,35</option><option value="13.8">13,80</option><option value="17.25">17,25</option><option value="20.7">20,70</option></select></div><div class="ocr-field"><label for="of-ciclo">Ciclo horário</label><select id="of-ciclo"><option value="simples">Simples</option><option value="bi-horario">Bi-horário</option><option value="tri-horario">Tri-horário</option></select></div><div class="ocr-field" id="of-vazio-wrap" style="display:none"><label for="of-vazio">Consumo em vazio (kWh/ano)</label><input id="of-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div><div class="ocr-field" id="of-tri-wrap" style="display:none"><label for="of-ponta">Consumo em ponta (kWh/ano)</label><input id="of-ponta" type="number" min="0" step="0.01" placeholder="kWh anuais em ponta"></div><div class="ocr-field" id="of-cheias-wrap" style="display:none"><label for="of-cheias">Consumo em cheias (kWh/ano)</label><input id="of-cheias" type="number" min="0" step="0.01" placeholder="kWh anuais em cheias"></div><div class="ocr-field" id="of-tri-vazio-wrap" style="display:none"><label for="of-tri-vazio">Consumo em vazio (kWh/ano)</label><input id="of-tri-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div></div><button id="of-comparar" type="button" class="btn-primary" style="margin-top:12px;background:#0d9488">Ver ofertas para o meu consumo</button><div id="of-resultados" style="margin-top:16px" aria-live="polite"></div>
+<section id="simulador" class="card wivolta-offers-section"><h2>As tuas ofertas</h2><p class="subtitle">Comparamos o teu consumo com ofertas residenciais aprovadas e dentro da validade. A escolha é sempre tua.</p><div class="ocr-grid"><div class="ocr-field"><label for="of-segmento">Tipo de cliente</label><select id="of-segmento"><option value="residencial">Particular</option><option value="empresarial">Empresa</option></select></div><div class="ocr-field"><label for="of-consumo">Consumo anual (kWh)</label><input id="of-consumo" type="number" min="0" placeholder="Indique o consumo dos últimos 12 meses"></div><div class="ocr-field"><label for="of-potencia">Potência contratada (kVA)</label><select id="of-potencia"><option value="1.15">1,15</option><option value="2.3">2,30</option><option value="3.45">3,45</option><option value="4.6">4,60</option><option value="5.75">5,75</option><option value="6.9" selected>6,90</option><option value="10.35">10,35</option><option value="13.8">13,80</option><option value="17.25">17,25</option><option value="20.7">20,70</option></select></div><div class="ocr-field"><label for="of-ciclo">Ciclo horário</label><select id="of-ciclo"><option value="simples">Simples</option><option value="bi-horario">Bi-horário</option><option value="tri-horario">Tri-horário</option></select></div><div class="ocr-field" id="of-vazio-wrap" style="display:none"><label for="of-vazio">Consumo em vazio (kWh/ano)</label><input id="of-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div><div class="ocr-field" id="of-tri-wrap" style="display:none"><label for="of-ponta">Consumo em ponta (kWh/ano)</label><input id="of-ponta" type="number" min="0" step="0.01" placeholder="kWh anuais em ponta"></div><div class="ocr-field" id="of-cheias-wrap" style="display:none"><label for="of-cheias">Consumo em cheias (kWh/ano)</label><input id="of-cheias" type="number" min="0" step="0.01" placeholder="kWh anuais em cheias"></div><div class="ocr-field" id="of-tri-vazio-wrap" style="display:none"><label for="of-tri-vazio">Consumo em vazio (kWh/ano)</label><input id="of-tri-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div></div><button id="of-comparar" type="button" class="btn-primary" style="margin-top:12px;background:#0d9488">Ver ofertas para o meu consumo</button><div id="of-resultados" style="margin-top:16px" aria-live="polite"></div>
 <section id="wivolta-adhesion-ui" class="card" aria-labelledby="wivolta-adhesion-title">
  <h2 id="wivolta-adhesion-title">Preparar adesão</h2>
  <p class="subtitle">Confirma os dados do titular e as moradas antes de criar o rascunho.</p>
@@ -548,7 +555,7 @@ footer a { color: var(--wv-violet) !important; }
  <div id="wa-adhesion-status" class="adhesion-status" role="status" aria-live="polite">Estado: Rascunho não criado. O consentimento está desmarcado por defeito.</div>
  <p class="adhesion-muted" style="margin-top:8px">Os dados ficam apenas nesta sessão do navegador. Não são gravados na base de dados nem enviados ao comercializador nesta etapa.</p>
 </section><p style="font-size:12px;color:#64748b;margin-top:12px">Valores sem IVA. Os descontos dependem das condições indicadas em cada campanha. O custo de serviços opcionais não está incluído. Estimativa de energia + termo fixo; não inclui impostos, taxas ou outros encargos. Confirme sempre a proposta contratual.</p></section>
-<section class="card" id="analise-gas">
+<section class="card" id="analise-gas" hidden>
 <h2>🔥 Também analisamos o teu contrato de gás natural</h2>
 <p class="subtitle">A Wivolta acompanha eletricidade e gás. Já temos tarifários de gás Repsol registados no catálogo. Estamos a concluir a correspondência dos escalões e a validação do cálculo antes de apresentar comparações e poupanças. Até essa validação, a equipa pode analisar manualmente a tua fatura, sem inventar preços nem poupanças.</p>
 <a class="btn-primary" style="text-decoration:none;background:#0d9488" href="https://wa.me/351913629339?text=Ol%C3%A1%2C%20quero%20uma%20an%C3%A1lise%20personalizada%20do%20meu%20contrato%20de%20g%C3%A1s%20natural%20com%20a%20Wivolta." target="_blank" rel="noopener">Pedir análise do meu gás</a>
@@ -589,7 +596,7 @@ out.innerHTML='<h3>Ofertas prontas para comparação</h3>'+readyHtml+pendingHtml
 </script>
 
         <!-- Calculadora transparente com preços introduzidos manualmente -->
-<section id="calculadora" class="card"><h2>Calculadora de custos — valores confirmados pelo utilizador</h2><p class="subtitle">Introduza preços de uma oferta, incluindo o termo de potência. Não é uma lista de ofertas nem uma recomendação.</p><div class="ocr-grid"><div class="ocr-field"><label for="calc-kwh" id="calc-kwh-label">Consumo anual (kWh)</label><input id="calc-kwh" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 3000"></div><div class="ocr-field"><label for="calc-kwhprice">Preço energia (€/kWh)</label><input id="calc-kwhprice" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 0,15"></div><div class="ocr-field"><label for="calc-power">Potência (kVA)</label><input id="calc-power" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 6,9"></div><div class="ocr-field"><label for="calc-powerprice">Preço potência (€/dia)</label><input id="calc-powerprice" type="text" inputmode="decimal" autocomplete="off" placeholder="Preço diário"></div><div class="ocr-field"><label for="calc-discount">Desconto anual (€)</label><input id="calc-discount" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div><div class="ocr-field"><label>Observações/validade</label><input id="calc-terms" type="text" placeholder="Condições, fidelização, validade"></div></div><button type="button" class="btn-clear-sig" style="margin-top:10px;width:100%" onclick="transferirParaCalculadora()">Transferir valores extraídos para a calculadora</button><p style="font-size:12px;color:#64748b;margin-top:6px">A transferência não confirma os dados nem executa o cálculo. Confira sempre os valores e o IVA na fatura.</p><button type="button" class="btn-primary" style="margin-top:12px;background:#0d9488" onclick="calcularCusto()">Calcular custo anual estimado</button><div id="calc-result" style="margin-top:12px" aria-live="polite"></div></section>
+<section id="calculadora" class="card" hidden><h2>Calculadora de custos — valores confirmados pelo utilizador</h2><p class="subtitle">Introduza preços de uma oferta, incluindo o termo de potência. Não é uma lista de ofertas nem uma recomendação.</p><div class="ocr-grid"><div class="ocr-field"><label for="calc-kwh" id="calc-kwh-label">Consumo anual (kWh)</label><input id="calc-kwh" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 3000"></div><div class="ocr-field"><label for="calc-kwhprice">Preço energia (€/kWh)</label><input id="calc-kwhprice" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 0,15"></div><div class="ocr-field"><label for="calc-power">Potência (kVA)</label><input id="calc-power" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 6,9"></div><div class="ocr-field"><label for="calc-powerprice">Preço potência (€/dia)</label><input id="calc-powerprice" type="text" inputmode="decimal" autocomplete="off" placeholder="Preço diário"></div><div class="ocr-field"><label for="calc-discount">Desconto anual (€)</label><input id="calc-discount" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div><div class="ocr-field"><label>Observações/validade</label><input id="calc-terms" type="text" placeholder="Condições, fidelização, validade"></div></div><button type="button" class="btn-clear-sig" style="margin-top:10px;width:100%" onclick="transferirParaCalculadora()">Transferir valores extraídos para a calculadora</button><p style="font-size:12px;color:#64748b;margin-top:6px">A transferência não confirma os dados nem executa o cálculo. Confira sempre os valores e o IVA na fatura.</p><button type="button" class="btn-primary" style="margin-top:12px;background:#0d9488" onclick="calcularCusto()">Calcular custo anual estimado</button><div id="calc-result" style="margin-top:12px" aria-live="polite"></div></section>
         <!-- Resultados -->
         <section id="resultados-container" class="hidden"><div id="lista-tarifas"></div></section>
 
@@ -1930,6 +1937,7 @@ function selecionarEnergiaWivolta(mode){
  window.wivoltaSelectedEnergyMode=mode;
  document.body.classList.toggle("wivolta-gas-mode",mode==="gas");
  document.body.classList.toggle("wivolta-dual-mode",mode==="dual");
+ document.body.classList.toggle("wivolta-gas-or-dual",mode==="gas"||mode==="dual");
  document.querySelectorAll("#wivolta-energy-choice [data-energy]").forEach(button=>{
   const selected=button.dataset.energy===mode;
   button.classList.toggle("is-selected",selected);
@@ -1948,6 +1956,7 @@ function continuarParaComparacaoGasWivolta(){
  const annual=parseLocaleNumber($("ocr-anual-gas")?.value||"");
  const tier=String($("ocr-gas-escalao")?.value||"").trim();
  const section=$("comparador-gas");
+ if(section)section.hidden=false;
  section?.scrollIntoView({behavior:"smooth",block:"start"});
  if(annual!==null&&annual>0)$("gas-consumo-anual").value=String(annual);
  if(/^[1-4]$/.test(tier))$("gas-escalao").value=tier;
@@ -2008,6 +2017,7 @@ function continuarParaComparacaoWivolta(){
  if(cycle==="tri-horario"){$("of-ponta").value=String(parseLocaleNumber(get("ocr-anual-ponta"))??annualPeak??"");$("of-cheias").value=String(parseLocaleNumber(get("ocr-anual-cheias"))??annualFull??"");$("of-tri-vazio").value=String(parseLocaleNumber(get("ocr-anual-vazio"))??annualEmpty??"");}
  if(hint&&!window.wivoltaAnnualizedEstimate)hint.textContent="Dados anuais e potência transferidos. A consultar as ofertas aprovadas para este perfil…";
  $("simulador").classList.add("wivolta-comparison-active");
+ $("simulador").hidden=false;
  $("simulador").scrollIntoView({behavior:"smooth",block:"start"});
  window.wivoltaInvoiceComparisonRequested=true;
  $("of-comparar").click();
