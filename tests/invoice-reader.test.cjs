@@ -713,7 +713,7 @@ test("EDP Dual real: usa energia faturada e não o consumo explicativo calculado
 test("PDF com camada de texto incompleta tenta OCR visual e conserva a leitura mais completa", () => {
   assert.match(html, /const leituraTextoPdf=textoPdfUtil\?parseFaturaText\(text\):null/);
   assert.match(html, /const ocrVisualNecessario=Boolean\(leituraTextoPdf&&shouldOfferSecondaryOpenRouterReading\(getWivoltaLocalSummary\(leituraTextoPdf\)\)\)/);
-  assert.match(html, /if\(!textoPdfUtil\|\|ocrVisualNecessario\)/);
+  assert.match(html, /if\(\(!textoPdfUtil\|\|ocrVisualNecessario\)&&window\.Tesseract\)/);
   assert.match(html, /readScore\(visualParsed\)>readScore\(originalParsed\)\?ocrText:textoOriginal/);
 });
 
