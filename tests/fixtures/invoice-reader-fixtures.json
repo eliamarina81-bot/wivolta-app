@@ -161,6 +161,63 @@
         "gas": "622"
       },
       "notes": "A fatura declara tarifa simples, embora apresente leituras por registo do contador. O preço unitário é igual nos três registos; devem somar 307 kWh sem promover o ciclo a tri-horário. Gás estimado 622 kWh permanece separado."
+    },
+    {
+      "id": "meo-simple-real-2022",
+      "kind": "redacted-real-invoice-transcription",
+      "supplier": "MEO Energia",
+      "cycle": "simples",
+      "source": "Fatura Meo energia tarifa simples.pdf fornecida pela utilizadora; dados pessoais removidos",
+      "text": "MEO Energia Comercialização de Energia\nPeríodo de faturação: 16/11/2022 a 15/12/2022\nTarifa: MEO Energia\nPotência: 3,45 kVA\nCiclo: Sem Ciclo\nHorário: Simples\nConsumo em Simples 24 kWh 0,1408 €/kWh IVA 23%\nConsumo em Simples 100 kWh 0,1408 €/kWh IVA 6%\nImposto Especial de Consumo Eletricidade 124 kWh\nTotal a Pagar: 34,40 €",
+      "expected": {
+        "tarifa": "simples",
+        "simples": "124",
+        "fora": "",
+        "vazio": "",
+        "ponta": "",
+        "cheias": "",
+        "potencia": "3.45",
+        "total_fatura": "34.40"
+      },
+      "notes": "Soma duas parcelas simples separadas por taxa de IVA; ignora IEC repetido como consumo."
+    },
+    {
+      "id": "plenitude-simple-real-2023",
+      "kind": "redacted-real-invoice-transcription",
+      "supplier": "Plenitude",
+      "cycle": "simples",
+      "source": "Fatura Plenitude Tarifa Simples.pdf fornecida pela utilizadora; dados pessoais removidos",
+      "text": "Eni Plenitude Iberia\nPeríodo Faturação: 11-03-2023 a 10-04-2023\nPRODUTO: BTN Simples\nPOTÊNCIA: P1 5,750 kW\nLeitura Estimativa Ponta 66,00 kWh Cheia 110,00 kWh Vazio 151,00 kWh Super Vazio 0,00 kWh\nConsumo Simples 327,00 kWh\nSimple 11/03/2023 - 10/04/2023 327 kWh -0,095800 €/kWh\nSimple 11/03/2023 - 10/04/2023 103,3333 kWh 0,229537 €/kWh\nSimple 11/03/2023 - 10/04/2023 223,6667 kWh 0,229537 €/kWh\nTOTAL VALOR DA FATURA 67,32 €",
+      "expected": {
+        "tarifa": "simples",
+        "simples": "327",
+        "fora": "",
+        "vazio": "",
+        "ponta": "",
+        "cheias": "",
+        "potencia": "5.75",
+        "total_fatura": "67.32"
+      },
+      "notes": "A fatura declara Simples; os registos de contador e os subperíodos de IVA não podem transformar a tarifa em tri-horária nem duplicar os 327 kWh."
+    },
+    {
+      "id": "wivolta-test-simple-332",
+      "kind": "synthetic-regression-from-user-test-document",
+      "supplier": "Exemplo fictício",
+      "cycle": "simples",
+      "source": "fatura_teste_wivolta.pdf fornecida pela utilizadora; documento de demonstração",
+      "text": "Comercializador\nN.º de fatura\nPeríodo de consumo\nPotência contratada 6,90 kVA\nTarifa Simples\nConsumo no período 332 kWh\nEnergia ativa 332 kWh 0,1500 €/kWh 49,80 €\nPotência contratada 30 dias 0,3000 €/dia 9,00 €\nSubtotal sem IVA 58,80 €\nTOTAL A PAGAR 72,32 €",
+      "expected": {
+        "tarifa": "simples",
+        "simples": "332",
+        "fora": "",
+        "vazio": "",
+        "ponta": "",
+        "cheias": "",
+        "potencia": "6.90",
+        "total_fatura": "72.32"
+      },
+      "notes": "Documento de teste, não uma fatura de comercializador real."
     }
   ]
 }
