@@ -109,9 +109,10 @@ test("POST sends anonymized text only and returns structured extraction", async 
     assert.equal(Object.hasOwn(res.payload.extracted, "nif"), false);
     assert.equal(sent.url, "https://openrouter.ai/api/v1/chat/completions");
     const request = JSON.parse(sent.options.body);
-    assert.equal(typeof request.messages[1].content, "string");
+    const userContent = Array.isArray(request.messages[1].content) ? request.messages[1].content.map(part => part.text || "").join("\\n") : request.messages[1].content;
+    assert.equal(typeof userContent, "string");
     assert.match(request.messages[0].content, /reconcilia.*totais do resumo/i);
-    assert.match(request.messages[1].content, /Galp/);
+    assert.match(userContent, /Galp/);
   } finally {
     global.fetch = originalFetch;
     restore();
