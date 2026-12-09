@@ -22,7 +22,7 @@ assert.match(pipeline,/const stalledWorker=worker;worker=null/,"a timed-out reco
 console.log("Mobile OCR pipeline: timeout and page budget checks passed.");
 
 assert.match(html,/window\.wivoltaInvoiceFile=file/,"the current file is retained for consented AI fallback");
-assert.match(html,/if\(!consent\.checked[\s\S]*?prepararImagensFatura\(file,pdf,2,900,\[2,3\]\)/,"only pages 2 and 3 are prepared for external vision after explicit consent");
+assert.match(html,/const images=\[\];\s*window\.wivoltaOcrImages=\[\];/,"external AI receives no original invoice images until visual redaction is implemented");
 
 assert.match(pipeline,/window\.wivoltaOcrWasUsed=true/,"visual OCR use is tracked");
 assert.match(pipeline,/window\.wivoltaOcrConfidence=ocrConfidenceValues/,"per-page OCR confidence is retained");
@@ -37,7 +37,5 @@ assert.doesNotMatch(pipeline,/A leitura automática não teve confiança suficie
 assert.match(html,/filter\(item=>item\.scope!==\"electricidade\"\)/,"manual confirmation releases the electricity review blocker");
 assert.match(html,/correctionDetails\.open=consumptionPending/,"fields open for review when electricity needs confirmation");
 
-assert.match(html,/const images=\\[\\];\\s*window\\.wivoltaOcrImages=\\[\\];/,"external AI receives no original invoice images until visual redaction is implemented");
 assert.match(html,/enviar apenas o texto extraído e anonimizado desta fatura/,"consent explains that only anonymized text is sent externally");
-assert.doesNotMatch(html,/prepararImagensFatura\\(file,pdf,2,900,\\[2,3\\]\\)/,"the client does not prepare original PDF images for external AI");
 assert.match(html,/NIF\\|NIPC\\|CPE\\|CUI/,"anonymizer recognizes labelled personal identifiers");
