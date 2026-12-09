@@ -755,6 +755,18 @@ function parseSimpleConsumptionRows(text){
  for(let i=0;i<lines.length;i++){
   const line=lines[i],norm=line.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   if(forbidden.test(norm))continue;
+  // Algumas faturas EDP apresentam "Consumo real" e "Simples" em linhas
+  // separadas; ler apenas as linhas faturadas antes de potência/notas de débito.
+  if(/^consumo real$/i.test(norm)&&/^simples$/i.test(lines[i+1]||"")){
+   for(let j=i+2;j<lines.length;j++){
+    const row=lines[j],rowNorm=row.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    if(/^(?:potencia|gas natural|nota de debito|taxas e impostos|contribuicao audiovisual)/i.test(rowNorm))break;
+    if(forbidden.test(rowNorm))continue;
+    const values=[...row.matchAll(/([\d]{1,3}(?:[ .]\d{3})*(?:[,.]\d+)?)\s*k\s*w\s*h\b/gi)];
+    if(values.length===1)add("edp-real-simple:"+row,values[0][1]);
+   }
+   continue;
+  }
   let m=line.match(/energia\s+real\s*:\s*simples\s*\(([^)]*)\)\s*([\d.,]+)\s*k\s*w\s*h/i);
   if(m){add("iberdrola:"+m[1].replace(/\s+/g,"")+"|"+m[2],m[2]);continue;}
   m=line.match(/consumo\s+normal(?:\s+estimado)?\b.*?([\d.,]+)\s*k\s*w\s*h/i);
@@ -1122,6 +1134,8 @@ function extractNaturalGasDetails(text){
  const valuePattern=/(\d{1,3}(?:[ .]\d{3})*(?:,\d+)?|\d+(?:[,.]\d+)?)\s*kwh\b/i;
  for(let i=0;i<lines.length;i++){
   const line=lines[i];
+  // Não aceitar referências estatísticas (média anual/desempenho) como consumo da fatura.
+  if(/consumo\s+medio|medio\s+anual|cliente\s+residencial|desempenho\s+energetico|emissoes\s+co2/i.test(normalizeOcrLine(line)))continue;
   if(electricityHeading.test(line)&&!/\bg[aá]s\b/i.test(line))gasSection=false;
   if(gasHeading.test(line))gasSection=true;
   const near=[line,lines[i+1]||"",lines[i+2]||""].join(" ").replace(/\s+/g," ").trim();
