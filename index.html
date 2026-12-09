@@ -1274,12 +1274,13 @@ function parseFaturaText(text){
  const fornecedor=galpInvoice?"Galp":findInvoiceSupplier(clean);
  // Motor genérico: identifica secções e natureza dos valores, sem regras por fornecedor.
  const structured=extractStructuredConsumptions(clean);
+ const endesaDual=/\bendesa\b/i.test(clean)?extractEndesaDualConsumption(clean):null;
  const reconciliation=extractInvoiceReconciliation(clean);
  const ocrEvidenceReliable=(globalThis.WivoltaInvoiceReconciliation?.ocrEvidenceIsReliable?.(globalThis.wivoltaOcrWasUsed===true,globalThis.wivoltaOcrConfidence)!==false)&&globalThis.wivoltaOcrTimedOut!==true;
  // A confiança global do OCR não mistura os estados: cada serviço mantém a sua reconciliação.
  // A confirmação manual do utilizador continua a ser exigida pelo controlo de comparação.
  const hasInvoicePeriodLabel=/per[ií]odo\s+(?:de\s+)?fatura[cç][aã]o/i.test(clean);
- const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean)));
+ const reconciliationBlocksElectricity=Boolean(reconciliation?.validacao?.consumo_luz_confirmado!==true&&(reconciliation?.linhas?.some(row=>row.commodity==="luz")||(!reconciliation?.linhas?.length&&hasInvoicePeriodLabel))&&!(galpInvoice&&/comercializa[cç][aã]o/i.test(clean)&&/energia\s+simples[^\n]*\d[\d.,]*\s*kwh/i.test(clean))&&endesaDual?.electricidade?.confirmado!==true);
  // Nas faturas Galp, a energia simples faturada aparece em linhas de Comercialização.
  // O mesmo consumo repete-se em Tarifas de Acesso e no ISPE; usar apenas a secção comercial.
  const galpCommercialTotal=galpInvoice?extractCommercializationSimpleTotal(clean):null;
