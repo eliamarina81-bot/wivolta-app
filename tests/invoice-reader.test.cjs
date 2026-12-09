@@ -639,6 +639,32 @@ test("EDP Dual: não confunde média anual com consumo faturado e separa luz, g�
 });
 
 
+test("EDP real: prefere a linha faturada de gás aos 986 kWh explicativos e lê o total do cabeçalho", () => {
+  const text = [
+    "EDP Comercial",
+    "Período de faturação: 16 de outubro a 15 de novembro 2021",
+    "Quanto tenho a pagar?",
+    "115,29 €",
+    "ELETRICIDADE",
+    "Consumo real",
+    "Simples",
+    "16 out a 14 nov 2021 100 kWh",
+    "16 out a 14 nov 2021 44 kWh",
+    "Potência (6,9 kVA)",
+    "GÁS NATURAL",
+    "Consumo real (escalão 2) 963 kWh 0,0567 €",
+    "16 out a 14 nov 2021",
+    "A 14 de novembro recebemos uma leitura de 1999. Antes desta, tínhamos uma leitura de 1914 a 14 de outubro. Assim, o seu consumo real foi de 85 m³ o que corresponde a 986 kWh.",
+    "O MEU DESEMPENHO ENERGÉTICO",
+    "Consumo de gás natural médio anual de 2.785 kWh."
+  ].join("\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.simples, "144");
+  assert.equal(result.gas_kwh, 963);
+  assert.equal(result.gas_escalao, 2);
+  assert.equal(result.total_fatura, "115.29");
+});
+
 test("EDP Dual real: usa energia faturada e não o consumo explicativo calculado por m³", () => {
   const text = [
     "EDP Comercial",
