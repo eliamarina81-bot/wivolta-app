@@ -11,7 +11,7 @@ async function saveConsent(consent, state = "aceite") {
     submission_id: consent.submission_id,
     finalidade: "extracao_dados_fatura_ia",
     versao_texto: "2026-12-09-v2",
-    texto_apresentado: "Aceito que a Wivolta envie o texto extraído e as páginas 2 e 3 desta fatura a um serviço externo de IA para identificar os consumos, preços e condições e preparar a comparação. Sei que posso continuar sem esta análise.",
+    texto_apresentado: "Aceito que a Wivolta envie apenas o texto extraído e anonimizado desta fatura a um serviço externo de IA para identificar consumos, descontos, preços e condições e preparar a comparação. Não são enviadas imagens nem páginas originais. Sei que posso continuar sem esta análise.",
     estado: state,
     aceite_em: consent.timestamp_iso || now,
     revogado_em: state === "revogado" ? now : null,
