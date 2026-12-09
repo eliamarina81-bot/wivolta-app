@@ -1744,7 +1744,7 @@ async function processarFatura(event){
     page.cleanup?.();
    }
    // Texto PDF existente é fonte preferível. Não lançar OCR pesado só porque o parser local ainda não reconheceu os campos.
-   window.wivoltaOcrTextForAI=pageTexts.slice(1,3).join("\n");const textoPdfUtil=text.replace(/\s/g,"").length>80&&/\bk\s*w\s*h\b/i.test(text);
+   window.wivoltaOcrTextForAI=pageTexts.join("\n\n[QUEBRA DE PÁGINA]\n\n");const textoPdfUtil=text.replace(/\s/g,"").length>80&&/\bk\s*w\s*h\b/i.test(text);
    // Um PDF com camada de texto pode continuar incompleto ou mal extraído.
    // Se faltarem campos essenciais, tentar OCR visual complementar em vez de aceitar silenciosamente a leitura parcial.
    const leituraTextoPdf=textoPdfUtil?parseFaturaText(text):null;
@@ -1788,7 +1788,7 @@ async function processarFatura(event){
       ocrPagesProcessed=p;
       status.textContent="Página "+ocrPagesProcessed+" de "+ocrPagesToRead+" lida.";
      }
-     const visualAiText=ocrPageTexts.slice(1,3).join("\n");if(visualAiText.length>(window.wivoltaOcrTextForAI||"").length)window.wivoltaOcrTextForAI=visualAiText;if(ocrText.trim()){
+     const visualAiText=ocrPageTexts.join("\n\n[QUEBRA DE PÁGINA]\n\n");if(visualAiText.length>(window.wivoltaOcrTextForAI||"").length)window.wivoltaOcrTextForAI=visualAiText;if(ocrText.trim()){
       if(textoPdfUtil){
        const textoOriginal=text;
        const originalParsed=parseFaturaText(textoOriginal);
