@@ -1284,7 +1284,8 @@ function parseFaturaText(text){
  const normalized=normalizeOcrLine(clean);
  const tarifaDeclarada=detectExplicitTariffCycle(clean);
  const tarifaPorRotulos=detectNearbyTariffLabels(clean);
- const tarifaFallback=tarifaDeclarada||tarifaPorRotulos||"simples/por confirmar";
+ const edpSimpleInvoiceEvidence=/consumo\\s+real\\s*\\n\\s*simples/i.test(clean);
+ const tarifaFallback=tarifaDeclarada||tarifaPorRotulos||(edpSimpleInvoiceEvidence?"simples":"simples/por confirmar");
  const galpInvoice=/\bgalp\b|petrogal\s+s\.a\.|casa\.galp\.pt/i.test(clean);
  const fornecedor=galpInvoice?"Galp":findInvoiceSupplier(clean);
  // Motor genérico: identifica secções e natureza dos valores, sem regras por fornecedor.
@@ -1301,7 +1302,6 @@ function parseFaturaText(text){
  const galpCommercialTotal=galpInvoice?extractCommercializationSimpleTotal(clean):null;
  const galpIspeTotal=galpInvoice?extractGalpIspeTotal(clean):null;
  const galpConsumptionMismatch=galpCommercialTotal!==null&&galpIspeTotal!==null&&Math.abs(galpCommercialTotal-galpIspeTotal)>0.5;
- const simpleRows=parseSimpleConsumptionRows(clean);
  const hourly=parseMeterReadingTable(clean)||parseHourlyConsumptionTable(clean)||extractElectricityMeterDeltas(clean);
  const hasHourlyLabels=Boolean(hourly)||["bi-horário","tri-horário"].includes(tarifaDeclarada||tarifaPorRotulos||structured?.ciclo);
  // Nunca deixar o leitor antigo contornar uma ambiguidade detetada pelo motor genérico.
@@ -1326,7 +1326,7 @@ function parseFaturaText(text){
  const safeSimple=displaySimpleKwh===null||displaySimpleKwh===undefined?"":String(displaySimpleKwh);
  const gasDetails=extractNaturalGasDetails(clean);
  const sectionTotals=extractInvoiceSectionTotals(clean);
- const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh);
+ const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(gasDetails.gas_kwh??reconciliation?.consumo_bruto_detetado?.gas_kwh??null);
  const gasAmbiguous=gasDetails.gas_ambiguous===true;
  const cleanValue=v=>String(v||"").replace(/[ ]/g,"").replace(",",".");
  const nif=findNif(clean),cpe=findCode(clean,"CPE"),cui=findCode(clean,"CUI");
