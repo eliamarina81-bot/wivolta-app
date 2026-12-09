@@ -496,6 +496,7 @@ test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segun
 });
 test("Endesa dual: separa eletricidade e gás e reconcilia reais + estimados com IEC", () => {
   const text = [
+    "ENDESA Energia S.A.",
     "K Luz e Gás",
     "Período de Faturação: 19 jul 2021 a 18 ago 2021",
     "CPE PT000200000000000000",
@@ -520,7 +521,8 @@ test("Endesa dual: separa eletricidade e gás e reconcilia reais + estimados com
     "Termo Fixo (Escalão 3)",
     "TOTAL Gás (Consumo) 25,46 €",
     "Imposto Especial Consumo GN 887 kWh 0,0059292 €",
-    "TOTAL DA FATURA DE GÁS 36,10 €"
+    "TOTAL DA FATURA DE GÁS 36,10 €",
+    "TOTAL A DEBITAR 126,87 €"
   ].join("\n");
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "Endesa");
@@ -529,6 +531,7 @@ test("Endesa dual: separa eletricidade e gás e reconcilia reais + estimados com
   assert.equal(result.gas_kwh, 887);
   assert.equal(result.gas, "887");
   assert.equal(result.gas_escalao, 3);
+  assert.equal(result.total_fatura, "126.87");
   assert.equal(result.validacao.consumo_luz_por_validar, false);
   const split = context.extractEndesaDualConsumption(text);
   assert.equal(split.electricidade.kwh, 889);
