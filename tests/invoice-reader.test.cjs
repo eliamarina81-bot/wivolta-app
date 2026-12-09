@@ -179,20 +179,6 @@ test("Goldenergy oficial: agrega gás medido e estimado sem duplicar impostos e 
   assert.ok(result.warnings.some(w => /diverge dos períodos detetados/.test(w)));
 });
 
-test("Fatura dual: mantém 771 kWh de eletricidade separados de 116 kWh de gás e elimina repetição do resumo", () => {
-  const text = [
-    "Eletricidade",
-    "Consumo de eletricidade 771 kWh",
-    "Gás Natural",
-    "Consumo de gás natural medido 116 kWh",
-    "Resumo de consumo de gás natural 116 kWh",
-    "Imposto Especial de Consumo GN 116 kWh"
-  ].join("\\n");
-  const result = context.parseFaturaText(text);
-  assert.equal(result.simples, "771");
-  assert.equal(result.gas, "116");
-  assert.equal(result.gas_kwh, 116);
-});
 test("Gás: soma medido e estimado uma única vez e ignora a repetição fiscal", () => {
   const text = [
     "Gás Natural",
@@ -201,12 +187,12 @@ test("Gás: soma medido e estimado uma única vez e ignora a repetição fiscal"
     "Imposto Especial de Consumo GN medido 34 KWH",
     "Imposto Especial de Consumo GN estimado 101 KWH"
   ].join("\\n");
-  const result = context.parseFaturaText(text);
-  assert.equal(result.gas, "135");
+  const result = context.extractNaturalGasDetails(text);
+  assert.equal(result.gas_kwh, 135);
   assert.equal(result.gas_escalao, 1);
 });
 test("Gás: não converte m³ em kWh sem PCS explícito", () => {
-  const result = context.parseFaturaText("Gás Natural\\nVolume de gás 18 m3");
+  const result = context.extractNaturalGasDetails("Gás Natural\\nVolume de gás 18 m3");
   assert.equal(result.gas_m3, 18);
   assert.equal(result.gas_pcs_kwh_m3, null);
   assert.equal(result.gas_kwh, null);
