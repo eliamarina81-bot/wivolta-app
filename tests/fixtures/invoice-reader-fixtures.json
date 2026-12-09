@@ -218,6 +218,25 @@
         "total_fatura": "72.32"
       },
       "notes": "Documento de teste, não uma fatura de comercializador real."
+    },
+    {
+      "id": "endesa-dual-real-2021",
+      "kind": "redacted-real-invoice-transcription",
+      "supplier": "Endesa",
+      "cycle": "simples",
+      "source": "Endesa Dual.pdf fornecida pela utilizadora; linhas de faturação transcritas, dados pessoais removidos",
+      "text": "Endesa\nPotência contratada 6,9 kVA / Simples\nLUZ Fatura: FAC 0270312021/0073234592\nA Luz (Consumo)\nTermo de Energia (Real) 459 kWh 0,170402 €/kWh\nTermo de Energia (Acerto) -36,62 €\nTermo de Energia (Estimado) 96 kWh 0,170402 €/kWh\nTermo de Energia (Real) 257 kWh 0,170402 €/kWh\nTermo de Energia (Acerto) -33,68 €\nTermo de Energia (Estimado) 77 kWh 0,170402 €/kWh\nImposto Especial Consumo 889 kWh 0,001000 €/kWh\nGÁS Fatura: FAC 0270312021/0073234907\nB Gás (Consumo)\nTermo de Energia (Real) 771 kWh 0,059000 €/kWh\nTermo de Energia (Acerto) -23,94 €\nTermo de Energia (Estimado) 116 kWh 0,059000 €/kWh\nTermo Fixo (Escalão 3) 31 dias\nImposto Especial Consumo GN 887 kWh\nQuanto tenho a pagar? 126,87 €",
+      "expected": {
+        "simples": "889",
+        "fora": "",
+        "vazio": "",
+        "ponta": "",
+        "cheias": "",
+        "gas": "887",
+        "potencia": "6.9",
+        "total_fatura": "126.87"
+      },
+      "notes": "Soma eletricidade real+estimada (459+96+257+77), gás real+estimado (771+116), confere IEC 889/887 e ignora acertos monetários."
     }
   ]
 }
