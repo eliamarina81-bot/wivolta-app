@@ -27,7 +27,7 @@ assert.match(html,/function mascararLinhasSensíveis\(ctx,lines,width,height\)/,
 assert.match(html,/ocultarBandasIdentificacao\(ctx,canvas\.width,canvas\.height\)/,"PDF and photo pages are masked before they can be sent externally");
 assert.match(html,/const images=Array\.isArray\(window\.wivoltaOcrImages\)/,"AI receives only locally rasterized and redacted invoice images");
 assert.match(pipeline,/window\.wivoltaOcrImages\.push\(canvas\.toDataURL\("image\/jpeg",0\.58\)\)/,"redacted PDF page images are retained for visual AI");
-assert.ok(html.includes('window.wivoltaOcrTextForAI=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'),"AI receives all PDF pages");
+assert.ok(html.includes('const pdfAiText=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'),"AI receives all PDF pages");
 assert.ok(html.includes('const visualAiText=ocrPageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'),"AI receives all visually OCRed pages");
 assert.doesNotMatch(html.slice(html.indexOf("async function analisarComIA"),html.indexOf("function atualizarResumoWivoltaAposIA")),/window\.wivoltaOcrImages=\[\]/,"AI flow does not clear the masked images before sending");
 
