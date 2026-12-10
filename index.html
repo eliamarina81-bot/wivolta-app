@@ -1084,7 +1084,7 @@ function findInvoiceTotal(text){
   const row=normalize(lines[i]);
   if(/\b(?:sub\s*total|subtotal)\b/.test(row))return true;
   if(/\btotal\b/.test(row)&&/\b(?:eletricidade|energia|gas\s+natural|gas)\b/.test(row))return true;
-  if(/\b(?:eletricidade|energia|gas\s+natural|gas)\b/.test(row)&&/\btotal\b/.test(context)&&!/(?:total\s+a\s+pagar|valor\s+a\s+pagar|total\s+da\s+fatura|total\s+do\s+documento|montante\s+total)/.test(context))return true;
+  if(/\b(?:eletricidade|energia|gas\s+natural|gas)\b/.test(row)&&/\btotal\b/.test(context)&&!/(?:total\s+a\s+pagar|valor\s+a\s+pagar|total\s+da\s+fatura|total\s+do\s+documento|montante\s+total|total\s+faturado)/.test(context))return true;
   return false;
  };
  const labels=[
