@@ -921,7 +921,7 @@ function extractStructuredConsumptions(input){
   const previousSection=section;section=classifySection(line,section);
   const rawNorm=normalizeOcrLine(line);
   // Métricas médias/estatísticas da última página não são linhas de consumo faturado.
-  if(/consumo medio anual|cliente residencial|desempenho energetico|emissoes co2/.test(rawNorm))continue;
+  if(/consumo medio(?: diario| mensal| anual)?|cliente residencial|desempenho energetico|emissoes co2/.test(rawNorm))continue;
   if(section!==previousSection)pendingLabel="";
   let analysisLine=line;
   if(/\bkwh\b/i.test(line)&&!/(?:energia|consumo)/.test(rawNorm)&&pendingLabel){analysisLine=pendingLabel+" "+line;pendingLabel="";}
