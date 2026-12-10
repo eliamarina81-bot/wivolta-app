@@ -10,7 +10,7 @@ async function getHandler() {
   if (!handlerPromise) handlerPromise = import(moduleUrl).then(mod => mod.default);
   return handlerPromise;
 }
-const validConsent = { accepted: true, timestamp_iso: new Date().toISOString(), version: "2026-12-09-v3", purpose: "enviar apenas o texto extraído e anonimizado desta fatura a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação", submission_id: "test-submission-001" };
+const validConsent = { accepted: true, timestamp_iso: new Date().toISOString(), version: "2026-12-10-v4", purpose: "enviar texto extraído e anonimizado e imagens das páginas da fatura com bandas de identificação e linhas pessoais detetadas ocultadas a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação", submission_id: "test-submission-001" };
 
 function responseMock() {
   return {
@@ -61,28 +61,33 @@ test("POST returns 503 when the AI key is not configured", async () => {
   } finally { restore(); }
 });
 
-test("POST rejects empty text and refuses all external invoice images", async () => {
+test("POST accepts explicitly consented redacted invoice images, including image-only fallback", async () => {
   const restore = withKey();
+  const originalFetch = global.fetch; let providerRequest;
+  global.fetch = async (url, options) => {
+    if (String(url).includes("/rest/v1/consentimentos_fatura")) return { ok: true, status: 201, text: async () => "" };
+    providerRequest = JSON.parse(options.body);
+    return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: JSON.stringify({ fornecedor: "Galp", simples: "371", confianca: "media" }) } }] }) };
+  };
   try {
     const empty = await invoke({ method: "POST", body: { consent: validConsent, text: "", images: [] } });
     assert.equal(empty.statusCode, 400);
     const imageOnly = await invoke({ method: "POST", body: { consent: validConsent, text: "", images: ["data:image/png;base64,AAAA"] } });
-    assert.equal(imageOnly.statusCode, 400);
-    assert.match(imageOnly.payload.error, /limitada a texto anonimizado/);
-    const textAndImage = await invoke({ method: "POST", body: { consent: validConsent, text: "Fatura com consumo 371 kWh", images: ["data:image/png;base64,AAAA"] } });
-    assert.equal(textAndImage.statusCode, 400);
-  } finally { restore(); }
+    assert.equal(imageOnly.statusCode, 200);
+    assert.equal(imageOnly.payload.mode, "vision");
+    assert.ok(providerRequest.messages[1].content.some(part => part.type === "image_url"));
+  } finally { global.fetch = originalFetch; restore(); }
 });
 
-test("POST blocks oversized text", async () => {
+test("POST blocks text beyond the expanded multi-page limit", async () => {
   const restore = withKey();
   try {
-    const longText = await invoke({ method: "POST", body: { consent: validConsent, text: "x".repeat(14001) } });
+    const longText = await invoke({ method: "POST", body: { consent: validConsent, text: "x".repeat(40001) } });
     assert.equal(longText.statusCode, 413);
   } finally { restore(); }
 });
 
-test("POST sends anonymized text only and returns structured extraction", async () => {
+test("POST sends anonymized text and returns structured extraction", async () => {
   const restore = withKey();
   const originalFetch = global.fetch;
   let sent;
