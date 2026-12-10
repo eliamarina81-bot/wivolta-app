@@ -50,7 +50,9 @@ test("Passo 2B não altera campos OCR anualizados depois da confirmação",()=>{
  const flow=html.slice(start,end);
  for(const id of ["ocr-anual-simples","ocr-anual-fora","ocr-anual-vazio","ocr-anual-cheias","ocr-anual-ponta"])
   assert.doesNotMatch(flow,new RegExp('\\$\\("'+id+'"\\)\\.value\\s*='),"não deve escrever "+id+" após confirmação");
- assert.match(flow,/periodSimple=Number\(\$\("ocr-periodo-simples"\)\?\.value\)/);
+ assert.match(flow,/periodSimple=parseLocaleNumber\(get\("ocr-simples"\)\)/);
+ assert.match(flow,/comparisonBasis="billing_period"/);
+ assert.match(flow,/annualSimple=parseLocaleNumber\(get\("ocr-anual-simples"\)\)/);
 });
 test("Passo 2B isola gás incompleto e apresenta aviso sem conversão automática",()=>{
  assert.match(html,/const gasIncomplete=gasMentioned&&!exposed\.snapshot\.gas/);
