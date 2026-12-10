@@ -714,7 +714,9 @@ test("PDF com camada de texto incompleta tenta OCR visual e conserva a leitura m
   assert.match(html, /const leituraTextoPdf=textoPdfUtil\?parseFaturaText\(text\):null/);
   assert.match(html, /const ocrVisualNecessario=Boolean\(leituraTextoPdf&&shouldOfferSecondaryOpenRouterReading\(getWivoltaLocalSummary\(leituraTextoPdf\)\)\)/);
   assert.match(html, /if\(\(!textoPdfUtil\|\|ocrVisualNecessario\)&&window\.Tesseract\)/);
-  assert.match(html, /readScore\(visualParsed\)>readScore\(originalParsed\)\?ocrText:textoOriginal/);
+  assert.match(html, /const score=data=>/);
+  assert.match(html, /const conflicts=fields\.filter/);
+  assert.match(html, /As duas leituras do documento divergem/);
 });
 
 test("Nova fatura limpa a sessão antes de marcar o novo ficheiro como carregado", () => {
