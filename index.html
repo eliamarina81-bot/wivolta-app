@@ -1693,7 +1693,7 @@ function ocultarBandasIdentificacao(ctx,width,height){
  ctx.restore();
 }
 function mascararLinhasSensíveis(ctx,lines,width,height){
- const sensitive=/(?:titular|nome(?:\s+do\s+cliente)?|cliente|morada|endereco|local\s+de\s+consumo|nif|nipc|cpe|cui|iban|telefone|telemovel|email|contacto|codigo\s+postal|documento\s+n[ºo.]|fatura\s+n[ºo.]|contrato\s+n[ºo.])/i;
+ const sensitive=/(?:titular|nome(?:\s+do\s+cliente)?|cliente|morada|endereco|local\s+de\s+consumo|rua\b|avenida\b|\bav\.?\b|travessa|estrada|lugar|urbanizacao|localidade|nif|nipc|cpe|cui|iban|telefone|telemovel|email|contacto|codigo\s+postal|documento\s+n[ºo.]|fatura\s+n[ºo.]|contrato\s+n[ºo.])/i;
  let masked=0;
  for(const line of Array.isArray(lines)?lines:[]){
   const value=String(line?.text||"").trim(),box=line?.bbox;
