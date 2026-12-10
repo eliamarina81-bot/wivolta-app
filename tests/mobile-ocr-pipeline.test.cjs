@@ -17,7 +17,7 @@ assert.doesNotMatch(pipeline,/prepararImagensFatura\(file,pdf\)/,"PDF pages are 
 assert.match(pipeline,/A leitura demorou mais do que o esperado/,"OCR timeout has a clear manual fallback");
 assert.match(pipeline,/nenhum consumo foi assumido como confirmado/,"failure never reports an unverified consumption as confirmed");
 assert.doesNotMatch(pipeline,/OCR local: /,"no misleading progress label that can sit at a stale percentage");
-assert.ok(pipeline.includes("const deadline=Date.now()+90000"),"total OCR deadline is bounded");
+assert.ok(pipeline.includes("const deadline=Date.now()+120000"),"total OCR deadline is bounded");
 assert.match(pipeline,/const stalledWorker=worker;worker=null/,"a timed-out recognition terminates its worker immediately");
 console.log("Mobile OCR pipeline: timeout and page budget checks passed.");
 
