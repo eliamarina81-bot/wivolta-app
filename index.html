@@ -1768,7 +1768,7 @@ async function processarFatura(event){
    // Um PDF com camada de texto pode continuar incompleto ou mal extraído.
    // Se faltarem campos essenciais, tentar OCR visual complementar em vez de aceitar silenciosamente a leitura parcial.
    const leituraTextoPdf=textoPdfUtil?parseFaturaText(text):null;
-   const ocrVisualNecessario=Boolean(leituraTextoPdf&&shouldOfferSecondaryOpenRouterReading(getWivoltaLocalSummary(leituraTextoPdf)));
+   const ocrVisualNecessario=!leituraTextoPdf||shouldOfferSecondaryOpenRouterReading(getWivoltaLocalSummary(leituraTextoPdf));
    if((!textoPdfUtil||ocrVisualNecessario)&&window.Tesseract){
     const ocrPages=Math.min(pdf.numPages,20);
     ocrPagesToRead=ocrPages;
