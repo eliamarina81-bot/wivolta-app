@@ -1656,6 +1656,7 @@ function resetInvoiceSession(){
  // Incrementa a versão da sessão para invalidar qualquer leitura assíncrona anterior.
  window.wivoltaInvoiceSessionId=window.crypto?.randomUUID?window.crypto.randomUUID():(Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
  window.wivoltaOcrImages=[];
+ window.wivoltaInvoiceSourceConflicts=[];
  window.wivoltaOcrText="";
  window.wivoltaOcrWasUsed=false;
  window.wivoltaOcrConfidence=null;
@@ -1833,7 +1834,7 @@ async function processarFatura(event){
      text=text||"";
     }
    }
-   if(pdf.numPages>8)text+="\n[Leitura limitada às primeiras 8 páginas.]";
+   if(pdf.numPages>12)text+="\n[Leitura parcial: foram processadas apenas as primeiras 12 de "+pdf.numPages+" páginas.]";
    if(pdf.numPages>5&&!text.trim())ocrTimedOut=true;
   }else if(window.Tesseract){
    status.textContent="A preparar leitura da imagem…";
@@ -1862,6 +1863,11 @@ async function processarFatura(event){
   if(sessionId!==window.wivoltaInvoiceSessionId)return;
   window.wivoltaOcrText=text;
   const parsed=parseFaturaText(text);
+  if(window.wivoltaInvoiceSourceConflicts?.length){
+   parsed.validacao=parsed.validacao||{};
+   parsed.validacao.consumo_luz_por_validar=true;
+   parsed.warnings=[...(parsed.warnings||[]),"As leituras do PDF e do OCR visual divergiram em "+window.wivoltaInvoiceSourceConflicts.join(", ")+". Confirme os campos na fatura antes de comparar."];
+  }
   mostrarCampos(parsed,text);
   const aiStatus=$("ocr-openai-status");if(aiStatus)aiStatus.textContent="A análise assistida não é necessária para continuar.";
   const found=consumoDetetado(parsed);
