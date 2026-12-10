@@ -570,6 +570,7 @@ cycle.addEventListener("change",setCycleFields);setCycleFields();
 const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const money=n=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(n);
 $("of-comparar").addEventListener("click",async()=>{
+if(window.wivoltaInvoiceFileLoaded===true)return; // Faturas carregadas usam exclusivamente o comparador com retrato confirmado.
 const kwh=Number($("of-consumo").value),power=Number($("of-potencia").value),c=cycle.value;
 if($("of-segmento").value==="empresarial"){out.textContent="As empresas recebem uma análise manual. A Wivolta confirma a fatura, os preços e as condições antes de apresentar uma proposta.";return;}
 if(!Number.isFinite(kwh)||kwh<=0||!Number.isFinite(power)||power<=0){out.textContent="Confirme o consumo anual e a potência contratada.";return;}
