@@ -9,7 +9,7 @@ const pipeline=html.slice(start,end);
 assert.match(html,/function withInvoiceTimeout\(promise,ms,message\)/,"OCR stages have a timeout wrapper");
 assert.match(pipeline,/const textoPdfUtil=text\.replace\(\/\\s\/g,""\)\.length>80&&\/\\bk\\s\*w\\s\*h\\b\/i\.test\(text\)/,"text-based PDFs are kept even when the field parser misses a value");
 assert.match(pipeline,/if\(\(!textoPdfUtil\|\|ocrVisualNecessario\)&&window\.Tesseract\)\{/,"visual OCR also retries incomplete text-layer PDFs when the OCR engine is available");
-assert.match(pipeline,/Math\.min\(pdf\.numPages,8\)/,"visual OCR page count is bounded");
+assert.match(pipeline,/Math\.min\(pdf\.numPages,12\)/,"visual OCR page count is bounded");
 assert.match(pipeline,/getViewport\(\{scale:1.5\}\)/,"OCR rendering uses mobile-friendly resolution");
 assert.match(pipeline,/worker\.recognize\(canvas\),remaining/,"each OCR page has a bounded recognition time");
 assert.match(pipeline,/page\.render\(\{canvasContext:ctx,viewport\}\)\.promise,25000/,"PDF rendering has a timeout");
@@ -23,8 +23,10 @@ console.log("Mobile OCR pipeline: timeout and page budget checks passed.");
 
 assert.match(html,/window\.wivoltaInvoiceFile=file/,"the current file is retained for consented AI fallback");
 assert.match(html,/function ocultarBandasIdentificacao\(ctx,width,height\)/,"visual fallback has a local image-masking step");
+assert.match(html,/function mascararLinhasSensíveis\(ctx,lines,width,height\)/,"OCR-detected personal-data lines are masked before image upload");
 assert.match(html,/ocultarBandasIdentificacao\(ctx,canvas\.width,canvas\.height\)/,"PDF and photo pages are masked before they can be sent externally");
-assert.match(html,/const images=\[\]/,"external AI receives no invoice images until full visual redaction is validated");
+assert.match(html,/const images=Array\.isArray\(window\.wivoltaOcrImages\)/,"AI receives only locally rasterized and redacted invoice images");
+assert.match(pipeline,/window\.wivoltaOcrImages\.push\(canvas\.toDataURL\("image\/jpeg",0\.58\)\)/,"redacted PDF page images are retained for visual AI");
 assert.ok(html.includes('window.wivoltaOcrTextForAI=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'),"AI receives all PDF pages");
 assert.ok(html.includes('const visualAiText=ocrPageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'),"AI receives all visually OCRed pages");
 assert.doesNotMatch(html.slice(html.indexOf("async function analisarComIA"),html.indexOf("function atualizarResumoWivoltaAposIA")),/window\.wivoltaOcrImages=\[\]/,"AI flow does not clear the masked images before sending");
@@ -42,5 +44,6 @@ assert.doesNotMatch(pipeline,/A leitura automática não teve confiança suficie
 assert.match(html,/filter\(item=>item\.scope!==\"electricidade\"\)/,"manual confirmation releases the electricity review blocker");
 assert.match(html,/correctionDetails\.open=consumptionPending/,"fields open for review when electricity needs confirmation");
 
-assert.match(html,/enviar apenas o texto extraído e anonimizado desta fatura/,"consent explains that only anonymized text is sent externally");
+assert.match(html,/2026-12-10-v4/,"image analysis requires a fresh, explicit consent version");
+assert.match(html,/imagens das páginas da fatura/,"consent explicitly describes image sharing and redaction limits");
 assert.match(html,/NIF\\|NIPC\\|CPE\\|CUI/,"anonymizer recognizes labelled personal identifiers");
