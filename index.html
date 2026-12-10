@@ -2099,23 +2099,24 @@ function continuarParaComparacaoWivolta(){
  const periodEmpty=parseLocaleNumber(get("ocr-vazio"));
  const periodFull=parseLocaleNumber(get("ocr-cheias"));
  const periodPeak=parseLocaleNumber(get("ocr-ponta"));
- const tariff=get("ocr-tarifa").toLowerCase();
+ const start=parseInvoiceDate(get("ocr-periodo-inicio")),end=parseInvoiceDate(get("ocr-periodo-fim"));
+ const days=start&&end?Math.round((end-start)/86400000)+1:0;
  let cycle="",total=null,comparisonBasis="annual";
- if(annualSimple!==null&&annualSimple>0){cycle="simples";total=annualSimple;}
- else if(annualOut!==null&&annualEmpty!==null&&annualOut+annualEmpty>0){cycle="bi-horario";total=annualOut+annualEmpty;}
- else if(annualFull!==null&&annualPeak!==null&&annualEmpty!==null&&annualFull+annualPeak+annualEmpty>0){cycle="tri-horario";total=annualFull+annualPeak+annualEmpty;}
- if(!cycle){
-  const start=parseInvoiceDate(get("ocr-periodo-inicio")),end=parseInvoiceDate(get("ocr-periodo-fim"));
-  const days=start&&end?Math.round((end-start)/86400000)+1:0;
+ // A fatura atual tem prioridade: valores do período nunca são confundidos
+ // com campos anuais que a IA/OCR possa ter preenchido indevidamente.
+ if(days>=7&&days<=100){
   if(periodSimple!==null&&periodSimple>0){cycle="simples";total=periodSimple;}
   else if(periodOut!==null&&periodEmpty!==null&&periodOut+periodEmpty>0){cycle="bi-horario";total=periodOut+periodEmpty;}
   else if(periodFull!==null&&periodPeak!==null&&periodEmpty!==null&&periodFull+periodPeak+periodEmpty>0){cycle="tri-horario";total=periodFull+periodPeak+periodEmpty;}
-  if(cycle&&days>=7&&days<=100){
+  if(cycle){
    comparisonBasis="billing_period";
    if(hint)hint.textContent="Comparação calculada para o período faturado ("+days+" dias). Não anualizámos os "+total.toLocaleString("pt-PT")+" kWh nem os apresentamos como histórico dos últimos 12 meses.";
-  }else if(cycle){
-   cycle="";total=null;
   }
+ }
+ if(!cycle){
+  if(annualSimple!==null&&annualSimple>0){cycle="simples";total=annualSimple;}
+  else if(annualOut!==null&&annualEmpty!==null&&annualOut+annualEmpty>0){cycle="bi-horario";total=annualOut+annualEmpty;}
+  else if(annualFull!==null&&annualPeak!==null&&annualEmpty!==null&&annualFull+annualPeak+annualEmpty>0){cycle="tri-horario";total=annualFull+annualPeak+annualEmpty;}
  }
  if(!cycle){
   if(hint)hint.textContent="Falta um consumo dos últimos 12 meses confirmado ou um consumo do período com datas válidas. Não vamos transformar uma fatura curta num histórico anual.";
@@ -2147,14 +2148,18 @@ function transferirParaCalculadora(scroll=true){
   const periodFull=get("ocr-cheias"),periodPeak=get("ocr-ponta");
   const total=(...values)=>values.reduce((sum,value)=>sum+(parseLocaleNumber(value)??0),0);
   let consumption=null,periodOnly=false;
-  if(annualSimple)consumption=parseLocaleNumber(annualSimple);
+  const startText=get("ocr-periodo-inicio"),endText=get("ocr-periodo-fim");
+  const startDate=parseInvoiceDate(startText),endDate=parseInvoiceDate(endText);
+  const billedDays=startDate&&endDate?Math.round((endDate-startDate)/86400000)+1:0;
+  const periodValues=[periodSimple,periodOut,periodEmpty,periodFull,periodPeak].filter(Boolean);
+  if(billedDays>=7&&billedDays<=100&&periodValues.length){
+    consumption=total(...periodValues);periodOnly=true;
+    notes.push("O consumo transferido corresponde apenas aos "+billedDays+" dias faturados; não é um consumo anual.");
+  }else if(annualSimple)consumption=parseLocaleNumber(annualSimple);
   else if(annualOut&&annualEmpty)consumption=total(annualOut,annualEmpty);
   else if(annualFull&&annualPeak&&annualEmpty)consumption=total(annualFull,annualPeak,annualEmpty);
-  else{
-    const periodValues=[periodSimple,periodOut,periodEmpty,periodFull,periodPeak].filter(Boolean);
-    if(periodValues.length){consumption=total(...periodValues);periodOnly=true;notes.push("O consumo transferido é apenas o total deste período de faturação, não um consumo anual. Confirme/ajuste para os últimos 12 meses antes de calcular.");}
-    else notes.push("Não foi identificado consumo na fatura.");
-  }
+  else if(periodValues.length){consumption=total(...periodValues);periodOnly=true;notes.push("O consumo transferido é apenas o total deste período de faturação, não um consumo anual.");}
+  else notes.push("Não foi identificado consumo na fatura.");
   if(consumption!==null&&consumption>0){
     set("calc-kwh",consumption);
     $("calc-kwh").dataset.periodOnly=periodOnly?"true":"false";
