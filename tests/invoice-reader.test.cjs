@@ -403,6 +403,48 @@ test("Goldenergy: leitura oficial não soma leituras do contador com consumos fa
 });
 
 
+test("MEO PDF real anonimizado: soma linhas de eletricidade simples e não confunde redes, IVA ou histórico", () => {
+  const text = [
+    "MEO Energia",
+    "Período de faturação: 16/11/2022 a 15/12/2022",
+    "Potência: 3,45 kVA",
+    "Consumo em Simples 24 kWh 0,1408 €/kWh",
+    "Consumo em Simples 100 kWh 0,1408 €/kWh",
+    "Consumo em Simples - Redes 24 kWh 0,0904 €/kWh",
+    "Consumo em Simples - Redes 100 kWh 0,0904 €/kWh",
+    "Imposto Especial de Consumo Eletricidade 124 kWh",
+    "TOTAL A PAGAR 34,40 €",
+    "O seu consumo médio é de 123,92 kWh/mês"
+  ].join("\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.potencia, "3.45");
+  assert.equal(result.tarifa, "simples");
+  assert.equal(result.simples, "124");
+  assert.equal(result.total_fatura, "34.40");
+});
+
+test("Ibelectra PDF real anonimizado: mantém os 23 kWh faturados e exclui linhas de acesso às redes", () => {
+  const text = [
+    "Ibelectra",
+    "Período de Faturação: 27/07/2026 a 29/07/2026",
+    "Tarifa Social Solução Conforto DD+FE Simples",
+    "Potência contratada 6,9 kVA",
+    "Energia Ativa Simples medido [0 - 20] 20 kWh 0,0927€",
+    "Energia Ativa Simples medido [>20] 3 kWh 0,0927€",
+    "Energia Ativa Simples (Acesso às Redes) medido [0 - 20] 20 kWh 0,0607€",
+    "Energia Ativa Simples (Acesso às Redes) medido [>20] 3 kWh 0,0607€",
+    "Desc. Tar. Social Energia Simples medido [0 - 20] 20 kWh -0,0468€",
+    "Desc. Tar. Social Energia Simples medido [>20] 3 kWh -0,0468€",
+    "Total Faturado 3,30€",
+    "Consumo Médio Diário (26 Dias): 13,31 kWh"
+  ].join("\n");
+  const result = context.parseFaturaText(text);
+  assert.equal(result.potencia, "6.9");
+  assert.equal(result.tarifa, "simples");
+  assert.equal(result.simples, "23");
+  assert.equal(result.total_fatura, "3.30");
+});
+
 test("Galp PDF real anonimizado: usa 371 kWh da Comercialização e ignora 280 kWh/mês do histórico", () => {
   const text = [
     "Galp",
