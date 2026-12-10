@@ -1690,7 +1690,7 @@ function ocultarBandasIdentificacao(ctx,width,height){
  ctx.restore();
 }
 function mascararLinhasSensíveis(ctx,lines,width,height){
- const sensitive=/(?:titular|nome(?:\\s+do\\s+cliente)?|cliente|morada|endereco|local\\s+de\\s+consumo|nif|nipc|cpe|cui|iban|telefone|telemovel|email|contacto|codigo\\s+postal|documento\\s+n[ºo.]|fatura\\s+n[ºo.]|contrato\\s+n[ºo.])/i;
+ const sensitive=/(?:titular|nome(?:\s+do\s+cliente)?|cliente|morada|endereco|local\s+de\s+consumo|nif|nipc|cpe|cui|iban|telefone|telemovel|email|contacto|codigo\s+postal|documento\s+n[ºo.]|fatura\s+n[ºo.]|contrato\s+n[ºo.])/i;
  let masked=0;
  for(const line of Array.isArray(lines)?lines:[]){
   const value=String(line?.text||"").trim(),box=line?.bbox;
@@ -1805,9 +1805,9 @@ async function processarFatura(event){
       ocrPagesProcessed=p;
       status.textContent="Página "+ocrPagesProcessed+" de "+ocrPagesToRead+" lida.";
      }
-     const visualAiText=ocrPageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n");
-     const pdfAiText=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n");
-     window.wivoltaOcrTextForAI=[pdfAiText?"FONTE A — CAMADA DE TEXTO DO PDF:\\n"+pdfAiText:"",visualAiText?"FONTE B — OCR VISUAL DAS PÁGINAS:\\n"+visualAiText:""].filter(Boolean).join("\\n\\n===== COMPARAÇÃO DE FONTES =====\\n\\n");
+     const visualAiText=ocrPageTexts.join("\n\n[QUEBRA DE PÁGINA]\n\n");
+     const pdfAiText=pageTexts.join("\n\n[QUEBRA DE PÁGINA]\n\n");
+     window.wivoltaOcrTextForAI=[pdfAiText?"FONTE A — CAMADA DE TEXTO DO PDF:\n"+pdfAiText:"",visualAiText?"FONTE B — OCR VISUAL DAS PÁGINAS:\n"+visualAiText:""].filter(Boolean).join("\n\n===== COMPARAÇÃO DE FONTES =====\n\n");
      if(ocrText.trim()){
       if(textoPdfUtil){
        const originalParsed=parseFaturaText(text),visualParsed=parseFaturaText(ocrText);
