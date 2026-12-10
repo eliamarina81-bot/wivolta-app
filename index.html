@@ -1540,7 +1540,8 @@ function shouldOfferSecondaryOpenRouterReading(localSummary={}){
  const missingCore=!hasConsumption||!localSummary.ciclo_horario||!localSummary.fornecedor;
  const missingUseful=!localSummary.potencia_kva||!localSummary.total_fatura_eur;
  const missingReadableGasDetail=localSummary.gas_present&&[localSummary.gas_m3,localSummary.gas_pcs_kwh_m3,localSummary.gas_escalao].some(value=>value===null||value===undefined||String(value).trim()==="");
- return Boolean(hasWarnings||missingCore||missingUseful||missingReadableGasDetail);
+ const requiresVisualAudit=localSummary.requires_visual_audit===true;
+ return Boolean(hasWarnings||missingCore||missingUseful||missingReadableGasDetail||requiresVisualAudit);
 }
 function resolveWivoltaInvoiceConflict(fieldId,fieldValue){
  const conflicts=Array.isArray(window.wivoltaInvoiceAIConflicts)?window.wivoltaInvoiceAIConflicts:[];
@@ -1878,6 +1879,8 @@ async function processarFatura(event){
   const found=consumoDetetado(parsed);
   const localSummary=getWivoltaLocalSummary(parsed);
   localSummary.gas_present=/\b(?:g[aá]s\s+natural|consumo\s+(?:de\s+)?g[aá]s)\b/i.test(text)||localSummary.gas_present;
+  // Linhas financeiras e benefícios exigem validação visual mesmo quando o OCR já encontrou os campos principais.
+  localSummary.requires_visual_audit=/tarifa\s+social|desconto|acesso\s+às\s+redes|acerto|estimad[oa]|leitura\s+real/i.test(text);
   window.wivoltaNeedsAiReview=shouldOfferSecondaryOpenRouterReading(localSummary);
   const assist=$("wivolta-ai-assist");
   if(assist){assist.hidden=!window.wivoltaNeedsAiReview;assist.style.display=window.wivoltaNeedsAiReview?"block":"none";}
@@ -1964,7 +1967,19 @@ async function analisarComIA(){
  const consentRecord=window.wivoltaInvoiceConsent;
  if(!consent.checked||!consentRecord?.accepted||consentRecord.submission_id!==String(window.wivoltaInvoiceSessionId||"")){status.textContent="Para analisar esta fatura, marque a autorização específica. A autorização é válida apenas para o documento atual.";return;}
  // As imagens são rasterizadas no dispositivo; cabeçalho/rodapé e linhas pessoais detetadas pelo OCR são ocultados antes do envio. Pode subsistir informação não reconhecida.
- const images=Array.isArray(window.wivoltaOcrImages)?window.wivoltaOcrImages:[];
+ let images=Array.isArray(window.wivoltaOcrImages)?window.wivoltaOcrImages:[];
+ // PDFs com camada de texto também precisam de imagem para a IA conferir colunas, linhas repetidas e descontos.
+ // Renderizar apenas após consentimento explícito e ocultar as bandas de identificação no próprio dispositivo.
+ if(!images.length&&window.wivoltaInvoiceFile&&(window.wivoltaInvoiceFile.type==="application/pdf"||window.wivoltaInvoiceFile.name.toLowerCase().endsWith(".pdf"))&&window.pdfjsLib){
+  let visualPdf=null;
+  try{
+   visualPdf=await withInvoiceTimeout(pdfjsLib.getDocument({data:new Uint8Array(await window.wivoltaInvoiceFile.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise,30000,"A preparação visual do PDF demorou demasiado.");
+   images=await withInvoiceTimeout(prepararImagensFatura(window.wivoltaInvoiceFile,visualPdf,12,900),45000,"A preparação visual das páginas demorou demasiado.");
+   window.wivoltaOcrImages=images;
+  }catch(imageError){
+   console.warn("Wivolta: não foi possível preparar imagens para a IA.",imageError);
+  }finally{if(visualPdf){try{await visualPdf.destroy();}catch(_){}}}
+ }
  const safeText=anonymizeInvoiceText(raw);
  if(safeText.length<20&&!images.length){status.textContent="Não existe texto ou imagem anonimizada suficiente para a análise assistida. Confirme os campos manualmente.";return;}
  button.disabled=true;button.textContent="A completar…";status.textContent="A ler a fatura completa automaticamente. Pode demorar alguns segundos.";
