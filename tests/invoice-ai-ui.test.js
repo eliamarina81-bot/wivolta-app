@@ -40,6 +40,9 @@ const api = fs.readFileSync(path.join(__dirname, "..", "api", "invoice-ai.js"), 
 assert.match(api, /requestModel\(baseMessages, true, getMessageText\(lastMessage\), 12000\)/, "malformed AI JSON gets one bounded repair attempt");
 assert.match(api, /if \(response\.ok && \(!extracted \|\| typeof extracted !== "object" \|\| Array\.isArray\(extracted\)\)\)/, "repair is limited to successful responses with invalid JSON");
 assert.match(api, /timeoutMs = 22000/, "AI requests use a bounded per-attempt timeout");
+assert.match(api, /fornecedor_evidencia/, "supplier can be confirmed by explicit visual evidence when OCR text misses it");
+assert.match(api, /supplierInText[\\s\\S]*supplierInVisualEvidence/, "supplier validation accepts text or visual evidence, never an unsupported guess");
+assert.match(api, /servico \\(eletricidade\\|gas\\|partilhado\\|incerto\\)/, "classified invoice rows identify their energy service separately");
 assert.match(aiFn, /setTimeout\(\(\)=>controller\.abort\(\),38000\)/, "browser timeout allows the single bounded repair attempt");
 console.log("Invoice AI malformed JSON recovery checks: PASS (4 checks)");
 
