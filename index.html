@@ -1034,7 +1034,7 @@ function detectExplicitTariffCycle(text){
  if(/\b\d+(?:[,.]\d+)?\s*kva\s*\/\s*simples\b/i.test(raw)||/potencia[^\n]{0,50}\bkva\s*\/\s*simples\b/i.test(raw))return "simples";
  if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?tri[- ]?horaria/.test(normalized))return "tri-horário";
  if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?bi[- ]?horaria/.test(normalized))return "bi-horário";
- if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?simples/.test(normalized)||/(?:horario|produto)[^\n]{0,50}\bsimples\b/.test(normalized)||/tarifa[^\n]{0,100}\bsimples\b/.test(normalized)||/\b(?:consumo|energia)\s+em\s+simples\b/.test(normalized))return "simples";
+ if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?simples/.test(normalized)||/(?:horario|produto)[^\n]{0,50}\bsimples\b/.test(normalized)||(/\bmeo\s+energia\b/.test(normalized)&&/\bconsumo\s+em\s+simples\b/.test(normalized))||(/\bibelectra\b/.test(normalized)&&/\bsimples\b/.test(normalized)))return "simples";
  return null;
 }
 function detectNearbyTariffLabels(text){
