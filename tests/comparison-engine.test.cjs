@@ -47,3 +47,18 @@ test("comparação ordena ofertas elegíveis e exclui dados incompletos", () => 
   ]);
   assert.deepEqual(rows.map(x => x.comercializador), ["B", "A"]);
 });
+
+
+test("limita a três comercializadores e escolhe a oferta mais barata de cada um", () => {
+  const ranked = engine.compare({ consumoKwh: 1000, potenciaKva: 6.9 }, [
+    { comercializador: "Fornecedor A", plano: "Plano caro", ciclo: "simples", precoSimples: 0.18, termoFixoDia: 0.2 },
+    { comercializador: "Fornecedor A", plano: "Plano barato", ciclo: "simples", precoSimples: 0.12, termoFixoDia: 0.2 },
+    { comercializador: "Fornecedor B", plano: "Plano B", ciclo: "simples", precoSimples: 0.13, termoFixoDia: 0.2 },
+    { comercializador: "Fornecedor C", plano: "Plano C", ciclo: "simples", precoSimples: 0.14, termoFixoDia: 0.2 },
+    { comercializador: "Fornecedor D", plano: "Plano D", ciclo: "simples", precoSimples: 0.15, termoFixoDia: 0.2 }
+  ]);
+  const top = engine.topThreeBySupplier(ranked, 3);
+  assert.deepEqual(top.map(x => x.comercializador), ["Fornecedor A", "Fornecedor B", "Fornecedor C"]);
+  assert.deepEqual(top.map(x => x.plano), ["Plano barato", "Plano B", "Plano C"]);
+  assert.equal(new Set(top.map(x => x.comercializador)).size, 3);
+});
