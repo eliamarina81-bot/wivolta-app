@@ -91,3 +91,18 @@ test("IA assistida procura completar volume, PCS e escalão legíveis sem bloque
  assert.match(html,/missingReadableGasDetail=localSummary\.gas_present/);
  assert.match(html,/gas_m3:"ocr-gas-m3",gas_pcs_kwh_m3:"ocr-gas-pcs",gas_escalao:"ocr-gas-escalao"/);
 });
+
+test("IA assistida solicita auditoria visual para descontos e tarifas sociais",()=>{
+ assert.match(html,/localSummary\.requires_visual_audit=\/tarifa\\s\+social\|desconto\|acesso\\s\+às\\s\+redes\|acerto\|estimad\[oa\]\|leitura\\s\+real\/i\.test\(text\)/);
+ assert.match(html,/requiresVisualAudit=localSummary\.requires_visual_audit===true/);
+});
+test("PDF com texto extraível também envia imagens anonimizadas à IA após consentimento",()=>{
+ const start=html.indexOf("async function analisarComIA()");
+ const end=html.indexOf("const data=await response.json()",start);
+ assert.ok(start>=0&&end>start,"fluxo de análise IA encontrado");
+ const flow=html.slice(start,end);
+ assert.match(flow,/let images=Array\.isArray\(window\.wivoltaOcrImages\)/);
+ assert.match(flow,/prepararImagensFatura\(window\.wivoltaInvoiceFile,visualPdf,12,900\)/);
+ assert.match(flow,/ocultarBandasIdentificacao/);
+ assert.match(flow,/images\}\)\}\);/);
+});
