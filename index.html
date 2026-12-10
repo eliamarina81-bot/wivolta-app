@@ -1748,7 +1748,7 @@ async function processarFatura(event){
    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
    status.textContent="A abrir o PDF…";
    pdf=await withInvoiceTimeout(pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise,30000,"A abertura do PDF demorou demasiado.");
-   const pages=Math.min(pdf.numPages,12);
+   const pages=Math.min(pdf.numPages,20);
    for(let p=1;p<=pages;p++){
     status.textContent="A ler o conteúdo da fatura: página "+p+" de "+pages+"…";
     const page=await withInvoiceTimeout(pdf.getPage(p),15000,"A leitura do PDF demorou demasiado.");
@@ -1764,7 +1764,7 @@ async function processarFatura(event){
    const leituraTextoPdf=textoPdfUtil?parseFaturaText(text):null;
    const ocrVisualNecessario=Boolean(leituraTextoPdf&&shouldOfferSecondaryOpenRouterReading(getWivoltaLocalSummary(leituraTextoPdf)));
    if((!textoPdfUtil||ocrVisualNecessario)&&window.Tesseract){
-    const ocrPages=Math.min(pdf.numPages,12);
+    const ocrPages=Math.min(pdf.numPages,20);
     ocrPagesToRead=ocrPages;
     const deadline=Date.now()+120000;
     try{
@@ -1834,7 +1834,7 @@ async function processarFatura(event){
      text=text||"";
     }
    }
-   if(pdf.numPages>12)text+="\n[Leitura parcial: foram processadas apenas as primeiras 12 de "+pdf.numPages+" páginas.]";
+   if(pdf.numPages>20)text+="\n[Leitura parcial: foram processadas apenas as primeiras 20 de "+pdf.numPages+" páginas.]";
    if(pdf.numPages>5&&!text.trim())ocrTimedOut=true;
   }else if(window.Tesseract){
    status.textContent="A preparar leitura da imagem…";
