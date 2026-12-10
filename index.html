@@ -755,7 +755,7 @@ function parseSimpleConsumptionRows(text){
  const seen=new Set();let total=0,count=0;
  const parse=value=>Number(String(value||"").replace(/\.(?=\d{3}(?:[,\.]|$))/g,"").replace(",","."));
  const forbidden=/(?:acesso\s+as?\s+redes|redes\s+de\s+acesso|impostos?|taxas?|\biva\b|ispe|leitura\s+(?:anterior|atual|inicial|final)|contador|potencia|termo\s+de\s+energia\s+reativa)/i;
- const networkRow=/(?:acesso\s+as?\s+redes|redes\s+de\s+acesso|(?:consumo|energia)[^\\n]*\\bredes\\b)/i;
+ const networkRow=/(?:acesso\s+as?\s+redes|redes\s+de\s+acesso|(?:consumo|energia)[^\n]*\bredes\b)/i;
  const isEnergyLabel=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade)|consumo\s+em\s+simples|energia\s+simples|consumo\s+simples|consumo\s+normal)/i;
  const add=(key,raw)=>{const value=parse(raw);if(!Number.isFinite(value)||value<=0||seen.has(key))return;seen.add(key);total+=value;count++;};
  // Estrutura comum: "Consumo real" seguido do ciclo "Simples".
@@ -866,7 +866,7 @@ function parsePtNumber(raw){
 }
 function classifySection(lineText,currentSection="desconhecida"){
  const text=normalizeOcrLine(String(lineText||""));
- if(/acesso as redes|tarifas? de acesso|uso da rede|(?:energia|consumo)[^\\n]*\\bredes\\b/.test(text))return "acesso_redes";
+ if(/acesso as redes|tarifas? de acesso|uso da rede|(?:energia|consumo)[^\n]*\bredes\b/.test(text))return "acesso_redes";
  if(/impostos?|taxas?|\biva\b|audiovisual|cav|iec/.test(text)&&!/kwh/.test(text))return "impostos_taxas";
  if(/leituras?|contador|contagem|leitura anterior|leitura atual/.test(text))return "leituras";
  if(/comercializacao|energia ativa|fornecimento|consumos?/.test(text))return "comercializacao";
