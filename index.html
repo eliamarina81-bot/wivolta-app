@@ -2079,54 +2079,56 @@ function continuarParaComparacaoGasWivolta(){
 function continuarParaComparacaoWivolta(){
  const selectedMode=window.wivoltaSelectedEnergyMode||"electricidade";
  if(selectedMode==="gas"){continuarParaComparacaoGasWivolta();return;}
- // Em modo dual, o comparador único decide se o gás está completo. Se faltar
- // escalão ou consumo validado, apresenta eletricidade sem bloquear o cliente.
-
- const hint=$("wivolta-comparison-hint");window.wivoltaAnnualizedEstimate=null;
+ // No modo dual, o comparador único tenta o gás apenas quando consumo e escalão
+ // estão confirmados. A falta de dados de gás nunca bloqueia a eletricidade.
+ const hint=$("wivolta-comparison-hint");
+ window.wivoltaAnnualizedEstimate=null;
  window.wivoltaComparisonMode="electricidade";
  if(!wivoltaConfirmationGate||!wivoltaConfirmationGate.canProceedToCompare("electricidade")){
-  if(hint)hint.textContent="Confirma apenas o resumo da fatura. Tarifa Social ou fidelização não mencionadas não bloqueiam a comparação.";
+  if(hint)hint.textContent="Confirma os dados de eletricidade apresentados. Os dados de gás em falta serão tratados separadamente.";
   $("ocr-validacao")?.scrollIntoView({behavior:"smooth",block:"center"});return;
  }
  const get=id=>String($(id)?.value||"").trim();
- let annualSimple=parseLocaleNumber(get("ocr-anual-simples"));
- let annualOut=parseLocaleNumber(get("ocr-anual-fora"));
- let annualEmpty=parseLocaleNumber(get("ocr-anual-vazio"));
- let annualFull=parseLocaleNumber(get("ocr-anual-cheias"));
- let annualPeak=parseLocaleNumber(get("ocr-anual-ponta"));
+ const annualSimple=parseLocaleNumber(get("ocr-anual-simples"));
+ const annualOut=parseLocaleNumber(get("ocr-anual-fora"));
+ const annualEmpty=parseLocaleNumber(get("ocr-anual-vazio"));
+ const annualFull=parseLocaleNumber(get("ocr-anual-cheias"));
+ const annualPeak=parseLocaleNumber(get("ocr-anual-ponta"));
+ const periodSimple=parseLocaleNumber(get("ocr-simples"));
+ const periodOut=parseLocaleNumber(get("ocr-fora"));
+ const periodEmpty=parseLocaleNumber(get("ocr-vazio"));
+ const periodFull=parseLocaleNumber(get("ocr-cheias"));
+ const periodPeak=parseLocaleNumber(get("ocr-ponta"));
  const tariff=get("ocr-tarifa").toLowerCase();
- let cycle="",total=null;
+ let cycle="",total=null,comparisonBasis="annual";
  if(annualSimple!==null&&annualSimple>0){cycle="simples";total=annualSimple;}
  else if(annualOut!==null&&annualEmpty!==null&&annualOut+annualEmpty>0){cycle="bi-horario";total=annualOut+annualEmpty;}
  else if(annualFull!==null&&annualPeak!==null&&annualEmpty!==null&&annualFull+annualPeak+annualEmpty>0){cycle="tri-horario";total=annualFull+annualPeak+annualEmpty;}
  if(!cycle){
-  const periodSimple=parseLocaleNumber(get("ocr-simples")),periodOut=parseLocaleNumber(get("ocr-fora")),periodEmpty=parseLocaleNumber(get("ocr-vazio")),periodFull=parseLocaleNumber(get("ocr-cheias")),periodPeak=parseLocaleNumber(get("ocr-ponta"));
   const start=parseInvoiceDate(get("ocr-periodo-inicio")),end=parseInvoiceDate(get("ocr-periodo-fim"));
   const days=start&&end?Math.round((end-start)/86400000)+1:0;
-  let periodTotal=null;
-  if(periodSimple!==null&&periodSimple>0){cycle="simples";periodTotal=periodSimple;}
-  else if(periodOut!==null&&periodEmpty!==null&&periodOut+periodEmpty>0){cycle="bi-horario";periodTotal=periodOut+periodEmpty;}
-  else if(periodFull!==null&&periodPeak!==null&&periodEmpty!==null&&periodFull+periodPeak+periodEmpty>0){cycle="tri-horario";periodTotal=periodFull+periodPeak+periodEmpty;}
-  if(periodTotal!==null&&days>=7&&days<=100){
-   const factor=365/days;total=Number((periodTotal*factor).toFixed(2));
-   // Consumos anualizados são derivados para a calculadora, nunca escritos
-   // nos campos OCR que fazem parte do retrato manualmente confirmado.
-   if(cycle==="simples")annualSimple=total;
-   if(cycle==="bi-horario"){annualOut=Number((periodOut*factor).toFixed(2));annualEmpty=Number((periodEmpty*factor).toFixed(2));}
-   if(cycle==="tri-horario"){annualFull=Number((periodFull*factor).toFixed(2));annualPeak=Number((periodPeak*factor).toFixed(2));annualEmpty=Number((periodEmpty*factor).toFixed(2));}
-   window.wivoltaAnnualizedEstimate={days,factor:Number(factor.toFixed(4)),periodTotal,annualTotal:total};
-   if(hint)hint.textContent="Estimativa indicativa anualizada a partir de "+days+" dias de consumo ("+periodTotal.toLocaleString("pt-PT")+" kWh). Não substitui o histórico dos últimos 12 meses; a comparação será identificada como estimativa.";
+  if(periodSimple!==null&&periodSimple>0){cycle="simples";total=periodSimple;}
+  else if(periodOut!==null&&periodEmpty!==null&&periodOut+periodEmpty>0){cycle="bi-horario";total=periodOut+periodEmpty;}
+  else if(periodFull!==null&&periodPeak!==null&&periodEmpty!==null&&periodFull+periodPeak+periodEmpty>0){cycle="tri-horario";total=periodFull+periodPeak+periodEmpty;}
+  if(cycle&&days>=7&&days<=100){
+   comparisonBasis="billing_period";
+   if(hint)hint.textContent="Comparação calculada para o período faturado ("+days+" dias). Não anualizámos os "+total.toLocaleString("pt-PT")+" kWh nem os apresentamos como histórico dos últimos 12 meses.";
+  }else if(cycle){
+   cycle="";total=null;
   }
  }
- if(!cycle){if(hint)hint.textContent="Falta o consumo dos últimos 12 meses ou um período de faturação entre 7 e 100 dias com consumo identificado. Preencha as datas e os consumos da fatura; não vamos inventar valores anuais.";$("ocr-resultados")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
+ if(!cycle){
+  if(hint)hint.textContent="Falta um consumo dos últimos 12 meses confirmado ou um consumo do período com datas válidas. Não vamos transformar uma fatura curta num histórico anual.";
+  $("ocr-resultados")?.scrollIntoView({behavior:"smooth",block:"start"});return;
+ }
  const power=parseLocaleNumber(get("ocr-potencia"));
  if(power===null||power<=0){if(hint)hint.textContent="Falta confirmar a potência contratada (kVA) na fatura.";return;}
- if(get("of-segmento")==="empresarial"){$("of-resultados").textContent="As empresas são encaminhadas para análise manual.";$ ("simulador")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
+ if(get("of-segmento")==="empresarial"){$("of-resultados").textContent="As empresas são encaminhadas para análise manual.";$("simulador")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
  $("of-ciclo").value=cycle;$("of-ciclo").dispatchEvent(new Event("change"));
  $("of-consumo").value=String(total);$("of-potencia").value=String(power);
- if(cycle==="bi-horario")$("of-vazio").value=String(parseLocaleNumber(get("ocr-anual-vazio"))??annualEmpty??"");
- if(cycle==="tri-horario"){$("of-ponta").value=String(parseLocaleNumber(get("ocr-anual-ponta"))??annualPeak??"");$("of-cheias").value=String(parseLocaleNumber(get("ocr-anual-cheias"))??annualFull??"");$("of-tri-vazio").value=String(parseLocaleNumber(get("ocr-anual-vazio"))??annualEmpty??"");}
- if(hint&&!window.wivoltaAnnualizedEstimate)hint.textContent="Dados anuais e potência transferidos. A consultar as ofertas aprovadas para este perfil…";
+ if(cycle==="bi-horario")$("of-vazio").value=String((comparisonBasis==="annual"?annualEmpty:periodEmpty)??"");
+ if(cycle==="tri-horario"){$("of-ponta").value=String((comparisonBasis==="annual"?annualPeak:periodPeak)??"");$("of-cheias").value=String((comparisonBasis==="annual"?annualFull:periodFull)??"");$("of-tri-vazio").value=String((comparisonBasis==="annual"?annualEmpty:periodEmpty)??"");}
+ if(hint&&comparisonBasis==="annual")hint.textContent="Histórico dos últimos 12 meses e potência transferidos. A consultar as ofertas aprovadas…";
  $("simulador").classList.add("wivolta-comparison-active");
  $("simulador").hidden=false;
  $("simulador").scrollIntoView({behavior:"smooth",block:"start"});
@@ -2134,7 +2136,6 @@ function continuarParaComparacaoWivolta(){
  $("of-comparar").click();
  window.wivoltaInvoiceComparisonRequested=false;
 }
-
 function transferirParaCalculadora(scroll=true){
   const get=id=>document.getElementById(id)?.value?.trim()||"";
   const set=(id,value)=>{if(value!==""&&value!=null&&Number.isFinite(Number(value)))$(id).value=String(value).replace(",",".");};
