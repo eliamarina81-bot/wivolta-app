@@ -2079,7 +2079,9 @@ function continuarParaComparacaoGasWivolta(){
 function continuarParaComparacaoWivolta(){
  const selectedMode=window.wivoltaSelectedEnergyMode||"electricidade";
  if(selectedMode==="gas"){continuarParaComparacaoGasWivolta();return;}
- if(selectedMode==="dual")continuarParaComparacaoGasWivolta();
+ // Em modo dual, o comparador único decide se o gás está completo. Se faltar
+ // escalão ou consumo validado, apresenta eletricidade sem bloquear o cliente.
+
  const hint=$("wivolta-comparison-hint");window.wivoltaAnnualizedEstimate=null;
  window.wivoltaComparisonMode="electricidade";
  if(!wivoltaConfirmationGate||!wivoltaConfirmationGate.canProceedToCompare("electricidade")){
