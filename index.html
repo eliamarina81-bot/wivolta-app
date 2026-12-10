@@ -755,6 +755,7 @@ function parseSimpleConsumptionRows(text){
  const seen=new Set();let total=0,count=0;
  const parse=value=>Number(String(value||"").replace(/\.(?=\d{3}(?:[,\.]|$))/g,"").replace(",","."));
  const forbidden=/(?:acesso\s+as?\s+redes|redes\s+de\s+acesso|impostos?|taxas?|\biva\b|ispe|leitura\s+(?:anterior|atual|inicial|final)|contador|potencia|termo\s+de\s+energia\s+reativa)/i;
+ const networkRow=/(?:acesso\s+as?\s+redes|redes\s+de\s+acesso|(?:consumo|energia)[^\\n]*\\bredes\\b)/i;
  const isEnergyLabel=/(?:energia\s+(?:ativa\b|(?:ativa\s+)?(?:real|consumida|consumo))|consumo\s+(?:de\s+)?(?:energia|eletricidade)|consumo\s+em\s+simples|energia\s+simples|consumo\s+simples|consumo\s+normal)/i;
  const add=(key,raw)=>{const value=parse(raw);if(!Number.isFinite(value)||value<=0||seen.has(key))return;seen.add(key);total+=value;count++;};
  // Estrutura comum: "Consumo real" seguido do ciclo "Simples".
@@ -772,6 +773,7 @@ function parseSimpleConsumptionRows(text){
  }
  for(let i=0;i<lines.length;i++){
   const line=lines[i],norm=line.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  if(networkRow.test(norm))continue;
   if(forbidden.test(norm)&&!isEnergyLabel.test(norm))continue;
   // Algumas faturas EDP apresentam "Consumo real" e "Simples" em linhas
   // separadas; ler apenas as linhas faturadas antes de potência/notas de débito.
@@ -864,7 +866,7 @@ function parsePtNumber(raw){
 }
 function classifySection(lineText,currentSection="desconhecida"){
  const text=normalizeOcrLine(String(lineText||""));
- if(/acesso as redes|tarifas? de acesso|uso da rede/.test(text))return "acesso_redes";
+ if(/acesso as redes|tarifas? de acesso|uso da rede|(?:energia|consumo)[^\\n]*\\bredes\\b/.test(text))return "acesso_redes";
  if(/impostos?|taxas?|\biva\b|audiovisual|cav|iec/.test(text)&&!/kwh/.test(text))return "impostos_taxas";
  if(/leituras?|contador|contagem|leitura anterior|leitura atual/.test(text))return "leituras";
  if(/comercializacao|energia ativa|fornecimento|consumos?/.test(text))return "comercializacao";
@@ -1032,7 +1034,7 @@ function detectExplicitTariffCycle(text){
  if(/\b\d+(?:[,.]\d+)?\s*kva\s*\/\s*simples\b/i.test(raw)||/potencia[^\n]{0,50}\bkva\s*\/\s*simples\b/i.test(raw))return "simples";
  if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?tri[- ]?horaria/.test(normalized))return "tri-horário";
  if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?bi[- ]?horaria/.test(normalized))return "bi-horário";
- if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?simples/.test(normalized)||/(?:horario|produto)[^\n]{0,50}\bsimples\b/.test(normalized))return "simples";
+ if(/(?:tarifa|ciclo)\s+(?:horaria\s+)?simples/.test(normalized)||/(?:horario|produto)[^\n]{0,50}\bsimples\b/.test(normalized)||/tarifa[^\n]{0,100}\bsimples\b/.test(normalized)||/\b(?:consumo|energia)\s+em\s+simples\b/.test(normalized))return "simples";
  return null;
 }
 function detectNearbyTariffLabels(text){
