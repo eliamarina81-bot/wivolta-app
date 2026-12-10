@@ -1526,6 +1526,8 @@ function getWivoltaLocalSummary(d){
    cheias:d.cheias||null
   },
   total_fatura_eur:d.total_fatura||null,
+  has_electricity_price:Boolean(d.preco_simples||d.preco_fora_vazio||d.preco_vazio||d.preco_cheias||d.preco_ponta||d.preco_energia),
+  has_gas_price:Boolean(d.preco_gas_kwh),
   gas_present:Boolean(d.gas||d.gas_kwh||d.gas_m3||d.gas_pcs_kwh_m3||d.gas_escalao),
   gas_m3:d.gas_m3??null,
   gas_pcs_kwh_m3:d.gas_pcs_kwh_m3??null,
@@ -1539,9 +1541,11 @@ function shouldOfferSecondaryOpenRouterReading(localSummary={}){
  const hasConsumption=[c.simples_total,c.vazio,c.fora_de_vazio,c.ponta,c.cheias].some(v=>v!==null&&v!==undefined&&String(v).trim()!=="");
  const missingCore=!hasConsumption||!localSummary.ciclo_horario||!localSummary.fornecedor;
  const missingUseful=!localSummary.potencia_kva||!localSummary.total_fatura_eur;
+ const missingElectricityPrice=hasConsumption&&!localSummary.has_electricity_price;
+ const missingGasPrice=localSummary.gas_present&&!localSummary.has_gas_price;
  const missingReadableGasDetail=localSummary.gas_present&&[localSummary.gas_m3,localSummary.gas_pcs_kwh_m3,localSummary.gas_escalao].some(value=>value===null||value===undefined||String(value).trim()==="");
  const requiresVisualAudit=localSummary.requires_visual_audit===true;
- return Boolean(hasWarnings||missingCore||missingUseful||missingReadableGasDetail||requiresVisualAudit);
+ return Boolean(hasWarnings||missingCore||missingUseful||missingElectricityPrice||missingGasPrice||missingReadableGasDetail||requiresVisualAudit);
 }
 function resolveWivoltaInvoiceConflict(fieldId,fieldValue){
  const conflicts=Array.isArray(window.wivoltaInvoiceAIConflicts)?window.wivoltaInvoiceAIConflicts:[];
