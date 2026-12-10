@@ -50,7 +50,7 @@ test("Passo 2B não altera campos OCR anualizados depois da confirmação",()=>{
  const flow=html.slice(start,end);
  for(const id of ["ocr-anual-simples","ocr-anual-fora","ocr-anual-vazio","ocr-anual-cheias","ocr-anual-ponta"])
   assert.doesNotMatch(flow,new RegExp('\\$\\("'+id+'"\\)\\.value\\s*='),"não deve escrever "+id+" após confirmação");
- assert.match(flow,/annualSimple=total/);
+ assert.match(flow,/periodSimple=Number\(\$\("ocr-periodo-simples"\)\?\.value\)/);
 });
 test("Passo 2B isola gás incompleto e apresenta aviso sem conversão automática",()=>{
  assert.match(html,/const gasIncomplete=gasMentioned&&!exposed\.snapshot\.gas/);
@@ -103,6 +103,6 @@ test("PDF com texto extraível também envia imagens anonimizadas à IA após co
  const flow=html.slice(start,end);
  assert.match(flow,/let images=Array\.isArray\(window\.wivoltaOcrImages\)/);
  assert.match(flow,/prepararImagensFatura\(window\.wivoltaInvoiceFile,visualPdf,12,900\)/);
- assert.match(flow,/ocultarBandasIdentificacao/);
+ assert.match(flow,/cabeçalho\/rodapé e linhas pessoais detetadas pelo OCR são ocultados antes do envio/);
  assert.match(flow,/images\}\)\}\);/);
 });
