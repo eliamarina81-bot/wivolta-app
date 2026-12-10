@@ -25,7 +25,7 @@ assert.match(html,/window\.wivoltaInvoiceFile=file/,"the current file is retaine
 assert.match(html,/function ocultarBandasIdentificacao\(ctx,width,height\)/,"visual fallback has a local image-masking step");
 assert.match(html,/function mascararLinhasSensíveis\(ctx,lines,width,height\)/,"OCR-detected personal-data lines are masked before image upload");
 assert.match(html,/ocultarBandasIdentificacao\(ctx,canvas\.width,canvas\.height\)/,"PDF and photo pages are masked before they can be sent externally");
-assert.match(html,/const images=Array\.isArray\(window\.wivoltaOcrImages\)/,"AI receives only locally rasterized and redacted invoice images");
+assert.match(html,/(?:const|let) images=Array\.isArray\(window\.wivoltaOcrImages\)/,"AI receives only locally rasterized and redacted invoice images");
 assert.match(pipeline,/window\.wivoltaOcrImages\.push\(canvas\.toDataURL\("image\/jpeg",0\.58\)\)/,"redacted PDF page images are retained for visual AI");
 assert.ok(html.includes('const pdfAiText=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'),"AI receives all PDF pages");
 assert.ok(html.includes('const visualAiText=ocrPageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'),"AI receives all visually OCRed pages");
