@@ -1988,7 +1988,7 @@ async function analisarComIA(){
  if(safeText.length<20&&!images.length){status.textContent="Não existe texto ou imagem anonimizada suficiente para a análise assistida. Confirme os campos manualmente.";return;}
  button.disabled=true;button.textContent="A completar…";status.textContent="A ler a fatura completa automaticamente. Pode demorar alguns segundos.";
  try{
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),24500);let response;try{response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:consentRecord,text:safeText,images})});}finally{clearTimeout(timeout);}
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),38000);let response;try{response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:consentRecord,text:safeText,images})});}finally{clearTimeout(timeout);}
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Falha ao completar a leitura.");
   const d=data.extracted||{};
