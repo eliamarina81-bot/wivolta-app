@@ -119,7 +119,7 @@ export default async function handler(req, res) {
     const schemaKeys = ["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","gas_m3","gas_pcs_kwh_m3","gas_escalao","descontos","iva_detalhe","linhas_classificadas","preco_energia","preco_simples","preco_fora_vazio","preco_vazio","preco_cheias","preco_ponta","preco_gas_kwh","termo_fixo_dia","termo_fixo_gas_dia","periodo_fatura","periodo_inicio","periodo_fim","total_fatura","iva_incluido","fim_desconto","fim_fidelizacao","fidelizacao_condicoes","consumo_anual_simples","consumo_anual_fora","consumo_anual_vazio","consumo_anual_cheias","consumo_anual_ponta","consumo_anual_gas","confianca","observacoes"];
     const schema = { type: "object", properties: Object.fromEntries(schemaKeys.map(key => [key, key === "descontos" || key === "iva_detalhe" || key === "linhas_classificadas" ? { type: "array", items: { type: "object", additionalProperties: true } } : { type: "string" }])), required: schemaKeys, additionalProperties: false };
     const baseMessages = [{ role: "system", content: systemPrompt }, { role: "user", content }];
-    const requestModel = async (messages, repair = false, previousOutput = "") => {
+    const requestModel = async (messages, repair = false, previousOutput = "", timeoutMs = 22000) => {
       const payload = { model: "nvidia/nemotron-3.5-super-vl:free", messages, temperature: 0.1, max_tokens: 7000, chat_template_kwargs: { enable_thinking: false } };
       // O modelo gratuito de visão escolhido explicitamente não anuncia suporte consistente a JSON Schema.
       // A instrução pede JSON estrito e a resposta é validada pelo parser antes de ser aceite.
@@ -130,7 +130,7 @@ export default async function handler(req, res) {
           { role: "user", content: "Faz uma única tentativa de reparação. Devolve APENAS um objeto JSON válido e completo, sem markdown nem texto extra. Cumpre o JSON Schema enviado, mantém todas as chaves obrigatórias como strings e não inventes valores. Se o formato estruturado não for suportado, devolve JSON simples com as mesmas chaves." }];
       }
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 22000);
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
       let result;
       try {
         result = await fetch(endpoint, { method: "POST", signal: controller.signal,
@@ -144,7 +144,16 @@ export default async function handler(req, res) {
     let { response, data, rawBody } = await requestModel(baseMessages);
     let lastMessage = data?.choices?.[0]?.message;
     let extracted = response.ok ? parseJson(getMessageText(lastMessage)) : null;
-    // Uma única chamada: não repetir pedidos ao router gratuito, que podia duplicar a espera e deixar a interface bloqueada.
+    // Se o modelo responder mas quebrar o JSON, faz uma única reparação curta.
+    // Não repete erros HTTP nem limites do fornecedor: nesses casos a leitura local mantém-se.
+    if (response.ok && (!extracted || typeof extracted !== "object" || Array.isArray(extracted))) {
+      const repair = await requestModel(baseMessages, true, getMessageText(lastMessage), 12000);
+      response = repair.response;
+      data = repair.data;
+      rawBody = repair.rawBody;
+      lastMessage = data?.choices?.[0]?.message;
+      extracted = response.ok ? parseJson(getMessageText(lastMessage)) : null;
+    }
     if (!response.ok) {
       console.error("OpenRouter invoice error", response.status, String(data?.error?.message || "").slice(0, 220));
       if (response.status === 429) return res.status(429).json({ error: "O limite gratuito foi atingido ou os modelos gratuitos estão temporariamente ocupados. A leitura local continua disponível." });
