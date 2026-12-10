@@ -15,6 +15,8 @@ assert.match(fn, /button\.disabled\s*=\s*true/, "AI action must remain disabled 
 
 assert.match(html, /window\.wivoltaNeedsAiReview\s*=\s*shouldOfferSecondaryOpenRouterReading\(localSummary\)/, "secondary AI must only be requested when the local summary is incomplete or ambiguous");
 assert.match(html, /assist\.hidden\s*=\s*!window\.wivoltaNeedsAiReview/, "AI assistance must stay hidden when OCR has enough confirmed data");
+assert.match(html, /const missingElectricityPrice=hasConsumption&&!localSummary\.has_electricity_price/, "missing billed electricity prices trigger assisted invoice review");
+assert.match(html, /const missingGasPrice=localSummary\.gas_present&&!localSummary\.has_gas_price/, "missing billed gas prices trigger assisted invoice review");
 
 assert.match(html, /(?:const|let) images=Array\.isArray\(window\.wivoltaOcrImages\)/, "external AI receives only locally redacted images");
 assert.ok(html.includes('const pdfAiText=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'), "external AI receives OCR text from every PDF page");
