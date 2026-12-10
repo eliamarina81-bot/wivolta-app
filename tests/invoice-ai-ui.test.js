@@ -16,18 +16,19 @@ assert.match(fn, /button\.disabled\s*=\s*true/, "AI action must remain disabled 
 assert.match(html, /window\.wivoltaNeedsAiReview\s*=\s*shouldOfferSecondaryOpenRouterReading\(localSummary\)/, "secondary AI must only be requested when the local summary is incomplete or ambiguous");
 assert.match(html, /assist\.hidden\s*=\s*!window\.wivoltaNeedsAiReview/, "AI assistance must stay hidden when OCR has enough confirmed data");
 
-assert.match(html, /const images=\[\];/, "external AI receives no invoice images until full visual redaction is validated");
+assert.match(html, /const images=Array\.isArray\(window\.wivoltaOcrImages\)/, "external AI receives only locally redacted images");
 assert.ok(html.includes('window.wivoltaOcrTextForAI=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'), "external AI receives OCR text from every PDF page");
 assert.ok(html.includes('const visualAiText=ocrPageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'), "AI receives all visually OCRed pages");
 assert.match(html, /const raw=window\.wivoltaOcrTextForAI\|\|""/, "AI must not fall back to the full invoice OCR text");
 assert.match(html, /Array\.isArray\(d\.linhas_classificadas\)/, "AI line classification must be surfaced in the invoice analysis");
 assert.match(html, /A confirmar:.*linha\(s\) ambígua\(s\)/, "ambiguous AI-classified lines must be flagged for confirmation");
-assert.match(html, /enviar apenas o texto extraído e anonimizado desta fatura/, "consent must describe text-only anonymized sharing");
+assert.match(html, /2026-12-10-v4/, "image upload requires a new explicit consent version");
+assert.match(html, /imagens das páginas da fatura/, "consent must disclose image upload and redaction");
 assert.doesNotMatch(html, /pageTexts\\.slice\\(1,3\\)|ocrPageTexts\\.slice\\(1,3\\)/, "AI context must not omit invoice page 1 or later detail pages");
 const aiStart = html.indexOf("async function analisarComIA()");
 const aiEnd = html.indexOf("\nfunction ", aiStart + 10);
 const aiFn = html.slice(aiStart, aiEnd);
-assert.doesNotMatch(aiFn, /prepararImagensFatura\(/, "the AI request path does not prepare original PDF images");
+assert.match(aiFn, /window\.wivoltaOcrImages/, "AI request uses locally masked page images, never the original file");
 
 assert.match(html, /NIF\|NIPC\|CPE\|CUI/, "anonymizer includes labelled personal identifiers");
 console.log("Invoice AI UI availability and privacy tests: PASS (10 checks)");
