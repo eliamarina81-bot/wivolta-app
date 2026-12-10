@@ -1688,6 +1688,18 @@ function ocultarBandasIdentificacao(ctx,width,height){
  ctx.fillRect(0,Math.round(height*0.90),width,Math.ceil(height*0.10));
  ctx.restore();
 }
+function mascararLinhasSensíveis(ctx,lines,width,height){
+ const sensitive=/(?:titular|nome(?:\\s+do\\s+cliente)?|cliente|morada|endereco|local\\s+de\\s+consumo|nif|nipc|cpe|cui|iban|telefone|telemovel|email|contacto|codigo\\s+postal|documento\\s+n[ºo.]|fatura\\s+n[ºo.]|contrato\\s+n[ºo.])/i;
+ let masked=0;
+ for(const line of Array.isArray(lines)?lines:[]){
+  const value=String(line?.text||"").trim(),box=line?.bbox;
+  if(!value||!sensitive.test(value)||!box)continue;
+  const x=Math.max(0,Math.floor(Number(box.x0)||0)-8),y=Math.max(0,Math.floor(Number(box.y0)||0)-5);
+  const w=Math.min(width-x,Math.ceil((Number(box.x1)||x+width/2)-x)+16),h=Math.min(height-y,Math.ceil((Number(box.y1)||y+24)-y)+10);
+  if(w>0&&h>0){ctx.save();ctx.fillStyle="#111827";ctx.fillRect(x,y,w,h);ctx.restore();masked++;}
+ }
+ return masked;
+}
 async function prepararImagensFatura(file,pdf,maxPages=4,maxSide=900,pageNumbers=null){
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),out=[];
  const renderPage=async page=>{
@@ -1735,7 +1747,7 @@ async function processarFatura(event){
    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
    status.textContent="A abrir o PDF…";
    pdf=await withInvoiceTimeout(pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise,30000,"A abertura do PDF demorou demasiado.");
-   const pages=Math.min(pdf.numPages,8);
+   const pages=Math.min(pdf.numPages,12);
    for(let p=1;p<=pages;p++){
     status.textContent="A ler o conteúdo da fatura: página "+p+" de "+pages+"…";
     const page=await withInvoiceTimeout(pdf.getPage(p),15000,"A leitura do PDF demorou demasiado.");
@@ -1751,9 +1763,9 @@ async function processarFatura(event){
    const leituraTextoPdf=textoPdfUtil?parseFaturaText(text):null;
    const ocrVisualNecessario=Boolean(leituraTextoPdf&&shouldOfferSecondaryOpenRouterReading(getWivoltaLocalSummary(leituraTextoPdf)));
    if((!textoPdfUtil||ocrVisualNecessario)&&window.Tesseract){
-    const ocrPages=Math.min(pdf.numPages,8);
+    const ocrPages=Math.min(pdf.numPages,12);
     ocrPagesToRead=ocrPages;
-    const deadline=Date.now()+90000;
+    const deadline=Date.now()+120000;
     try{
      status.textContent="A preparar leitura visual…";
      window.wivoltaOcrWasUsed=true;
@@ -1786,17 +1798,33 @@ async function processarFatura(event){
       const pageConfidence=Number(result?.data?.confidence);if(Number.isFinite(pageConfidence))ocrConfidenceValues.push(pageConfidence);
       ocrText+="\n"+(result?.data?.text||"");ocrPageTexts[p-1]=result?.data?.text||"";
       canvas.width=1;canvas.height=1;
+      ocultarBandasIdentificacao(ctx,canvas.width,canvas.height);
+      mascararLinhasSensíveis(ctx,result?.data?.lines,canvas.width,canvas.height);
+      if(window.wivoltaOcrImages.length<12)window.wivoltaOcrImages.push(canvas.toDataURL("image/jpeg",0.58));
       ocrPagesProcessed=p;
       status.textContent="Página "+ocrPagesProcessed+" de "+ocrPagesToRead+" lida.";
      }
-     const visualAiText=ocrPageTexts.join("\n\n[QUEBRA DE PÁGINA]\n\n");if(visualAiText.length>(window.wivoltaOcrTextForAI||"").length)window.wivoltaOcrTextForAI=visualAiText;if(ocrText.trim()){
+     const visualAiText=ocrPageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n");
+     const pdfAiText=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n");
+     window.wivoltaOcrTextForAI=[pdfAiText?"FONTE A — CAMADA DE TEXTO DO PDF:\\n"+pdfAiText:"",visualAiText?"FONTE B — OCR VISUAL DAS PÁGINAS:\\n"+visualAiText:""].filter(Boolean).join("\\n\\n===== COMPARAÇÃO DE FONTES =====\\n\\n");
+     if(ocrText.trim()){
       if(textoPdfUtil){
-       const textoOriginal=text;
-       const originalParsed=parseFaturaText(textoOriginal);
-       const visualParsed=parseFaturaText(ocrText);
-       const readScore=data=>[data.fornecedor,data.periodo_inicio,data.periodo_fim,data.potencia,data.simples,data.fora,data.vazio,data.cheias,data.ponta,data.gas,data.gas_escalao,data.total_fatura].filter(value=>value!==null&&value!==undefined&&String(value).trim()!=="").length;
-       // Preserva a fonte que extraiu mais campos; não soma texto duplicado de duas leituras.
-       text=readScore(visualParsed)>readScore(originalParsed)?ocrText:textoOriginal;
+       const originalParsed=parseFaturaText(text),visualParsed=parseFaturaText(ocrText);
+       const score=data=>{
+        let total=0;const add=(v,n)=>{if(v!==null&&v!==undefined&&String(v).trim()!=="")total+=n;};
+        add(data.fornecedor,2);add(data.potencia,2);add(data.tarifa,2);add(data.periodo_inicio,1);add(data.periodo_fim,1);add(data.total_fatura,3);
+        add(data.simples||data.fora||data.vazio||data.cheias||data.ponta,4);add(data.gas,3);
+        if(data.reconciliacao?.validacao?.consumo_luz_confirmado===true)total+=3;
+        if(data.reconciliacao?.validacao?.consumo_gas_confirmado===true)total+=2;
+        if(data.validacao?.consumo_luz_por_validar===true)total-=4;
+        if(Array.isArray(data.warnings)&&data.warnings.length)total-=Math.min(6,data.warnings.length*2);
+        return total;
+       };
+       const fields=["fornecedor","potencia","tarifa","simples","fora","vazio","cheias","ponta","gas","total_fatura"];
+       const conflicts=fields.filter(key=>String(originalParsed[key]||"").trim()&&String(visualParsed[key]||"").trim()&&String(originalParsed[key]).trim().toLowerCase()!==String(visualParsed[key]).trim().toLowerCase());
+       const chosen=score(visualParsed)>score(originalParsed)?ocrText:text;
+       if(conflicts.length){const chosenParsed=chosen===ocrText?visualParsed:originalParsed;chosenParsed.validacao=chosenParsed.validacao||{};chosenParsed.validacao.consumo_luz_por_validar=true;chosenParsed.warnings=[...(chosenParsed.warnings||[]),"As duas leituras do documento divergem nos campos: "+conflicts.join(", ")+". Confirme-os na fatura antes de comparar."];text=chosen;window.wivoltaInvoiceSourceConflicts=conflicts;}
+       else text=chosen;
       }else text=ocrText;
      }
     }catch(ocrError){
@@ -1813,12 +1841,19 @@ async function processarFatura(event){
    worker=await withInvoiceTimeout(Tesseract.createWorker("por",1,{logger:m=>{
     if(m.status==="recognizing text")status.textContent="A ler imagem · "+Math.round((m.progress||0)*100)+"%";
    }}),45000,"O motor de leitura demorou demasiado a iniciar.");
-   const result=await withInvoiceTimeout(worker.recognize(file),45000,"O OCR demorou demasiado nesta imagem.");
+   const bitmap=await createImageBitmap(file),canvas=document.createElement("canvas");
+   const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));
+   canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+   const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+   const result=await withInvoiceTimeout(worker.recognize(canvas),45000,"O OCR demorou demasiado nesta imagem.");
    text=result?.data?.text||"";window.wivoltaOcrTextForAI=anonymizeInvoiceText(text);
+   ocultarBandasIdentificacao(ctx,canvas.width,canvas.height);
+   mascararLinhasSensíveis(ctx,result?.data?.lines,canvas.width,canvas.height);
+   window.wivoltaOcrImages=[canvas.toDataURL("image/jpeg",0.58)];
    const imageConfidence=Number(result?.data?.confidence);if(Number.isFinite(imageConfidence))ocrConfidenceValues.push(imageConfidence);
+   canvas.width=1;canvas.height=1;
   }
-  // Por segurança, não enviar imagens enquanto a ocultação local de todos os identificadores não estiver validada.
-  window.wivoltaOcrImages=[];
+  // Mantém apenas imagens rasterizadas localmente e com zonas pessoais detetadas ocultadas.
   window.wivoltaOcrConfidence=ocrConfidenceValues.length?ocrConfidenceValues.reduce((a,b)=>a+b,0)/ocrConfidenceValues.length:null;
   window.wivoltaOcrPagesProcessed=ocrPagesProcessed;
   window.wivoltaOcrPagesTotal=ocrPagesToRead;
@@ -1879,15 +1914,15 @@ function anonymizeInvoiceText(raw){
   line=line.replace(/\b\d{4}-\d{3}\s+[A-ZÀ-ÿ].{0,70}$/i,"[MORADA REMOVIDA]");
   safe.push(line);
  }
- return safe.join("\n").slice(0,14000);
+ return safe.join("\n").slice(0,40000);
 }
-const OPENAI_CONSENT_VERSION="2026-12-09-v3";
+const OPENAI_CONSENT_VERSION="2026-12-10-v4";
 (function setupOpenRouterConsentRecord(){
  const checkbox=document.getElementById("ocr-openai-consent");
  const record=document.getElementById("ocr-openai-consent-record");
  if(!checkbox||!record)return;
  const key="wivolta_openai_consent_history";
- const PURPOSE="enviar apenas o texto extraído e anonimizado desta fatura a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
+ const PURPOSE="enviar texto extraído e anonimizado e imagens das páginas da fatura com bandas de identificação e linhas pessoais detetadas ocultadas a um serviço externo de IA para identificar consumos, preços e condições e preparar a comparação";
  function read(){try{return JSON.parse(localStorage.getItem(key)||"[]");}catch{return [];}}
  function write(entry){try{const history=read();history.push(entry);localStorage.setItem(key,JSON.stringify(history.slice(-50)));}catch{}}
  checkbox.checked=false;
@@ -1896,8 +1931,8 @@ const OPENAI_CONSENT_VERSION="2026-12-09-v3";
   if(checkbox.checked){
    const consent={accepted:true,timestamp_iso:new Date().toISOString(),version:OPENAI_CONSENT_VERSION,purpose:PURPOSE,submission_id:String(window.wivoltaInvoiceSessionId||"")};
    window.wivoltaInvoiceConsent=consent;write({...consent,event:"autorizacao_concedida"});
-   record.textContent="Autorização registada. A leitura automática vai começar. Será enviado apenas texto extraído e anonimizado. As imagens da fatura não são enviadas para a IA nesta fase."; if(window.wivoltaInvoiceAIAvailable===true&&(String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length>=20))analisarComIA();
-   const button=document.getElementById("ocr-openai-button");if(button)button.disabled=window.wivoltaInvoiceAIAvailable!==true||(String(window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length<20);
+   record.textContent="Autorização registada. Serão enviados texto anonimizado e imagens com bandas e linhas pessoais detetadas ocultadas. A ocultação automática pode não detetar todos os dados pessoais."; if(window.wivoltaInvoiceAIAvailable===true&&(String(window.wivoltaOcrTextForAI||window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length>=20||window.wivoltaOcrImages?.length))analisarComIA();
+   const button=document.getElementById("ocr-openai-button");if(button)button.disabled=window.wivoltaInvoiceAIAvailable!==true||(String(window.wivoltaOcrTextForAI||window.wivoltaOcrText||document.getElementById("ocr-texto")?.value||"").trim().length<20&&!window.wivoltaOcrImages?.length);
   }else{
    const previous=window.wivoltaInvoiceConsent;window.wivoltaInvoiceConsent=null;
    const aiButton=document.getElementById("ocr-openai-button");if(aiButton)aiButton.disabled=true;
@@ -1917,10 +1952,10 @@ async function analisarComIA(){
  const raw=window.wivoltaOcrTextForAI||"";
  const consentRecord=window.wivoltaInvoiceConsent;
  if(!consent.checked||!consentRecord?.accepted||consentRecord.submission_id!==String(window.wivoltaInvoiceSessionId||"")){status.textContent="Para analisar esta fatura, marque a autorização específica. A autorização é válida apenas para o documento atual.";return;}
- // Nesta fase a IA recebe apenas texto anonimizado. A ocultação parcial das imagens não garante remoção de todos os dados pessoais.
- const images=[];
+ // As imagens são rasterizadas no dispositivo; cabeçalho/rodapé e linhas pessoais detetadas pelo OCR são ocultados antes do envio. Pode subsistir informação não reconhecida.
+ const images=Array.isArray(window.wivoltaOcrImages)?window.wivoltaOcrImages:[];
  const safeText=anonymizeInvoiceText(raw);
- if(safeText.length<20){status.textContent="Não existe texto anonimizado suficiente para a análise assistida. Confirme os campos manualmente.";return;}
+ if(safeText.length<20&&!images.length){status.textContent="Não existe texto ou imagem anonimizada suficiente para a análise assistida. Confirme os campos manualmente.";return;}
  button.disabled=true;button.textContent="A completar…";status.textContent="A ler a fatura completa automaticamente. Pode demorar alguns segundos.";
  try{
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),24500);let response;try{response=await fetch("/api/invoice-ai",{method:"POST",cache:"no-store",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:consentRecord,text:safeText,images})});}finally{clearTimeout(timeout);}
