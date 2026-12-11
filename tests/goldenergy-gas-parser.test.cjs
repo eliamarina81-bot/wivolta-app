@@ -39,8 +39,9 @@ IVA eletricidade: 9,82 €
 TOTAL ELETRICIDADE (com IVA): 79,67 €
 2. GÁS NATURAL — CUI PT0901000098765432CD
 Escalão tarifário: Escalão 2 (226 a 5.140 kWh/ano)
-Contador: inicial 4.510,00 m³ -> final 4.532,00 m³ = 22,00 m³ (Leitura real)
-Fator de conversão PCS (ilustrativo): 11,65 kWh/m³ -> Consumo: 256,30 kWh
+Contador: inicial 4.510,00 m³ -> final 4.532,00 m³ (Leitura real)
+Consumo medido faturado: 22,00 m³
+Fator de conversão PCS: 11,65 kWh/m³
 Termo fixo: 7,44 €
 Energia gás natural (256,30 kWh x 0,1100 €/kWh): 28,19 €
 ISP (256,30 kWh x 0,0147 €/kWh): 3,77 €
