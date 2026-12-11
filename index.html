@@ -235,7 +235,7 @@ body.wivolta-gas-mode #simulador{display:none!important}
 #ocr-resultados>details+details{display:none!important}
 #wivolta-ai-details[open] #wivolta-ai-assist{display:block!important}
 #wivolta-ai-details #wivolta-ai-assist[hidden]{display:none!important}
-#wivolta-ai-details summary{font-weight:750;color:#20252b}#ocr-openai-button{display:none!important}#ocr-openai-consent{accent-color:#087f9b;width:18px;height:18px}#wivolta-ai-assist h3{color:#20252b!important}
+#wivolta-ai-details summary{font-weight:750;color:#20252b}#ocr-openai-button{display:block!important}#ocr-openai-consent{accent-color:#087f9b;width:18px;height:18px}#wivolta-ai-assist h3{color:#20252b!important}
 #ocr-resultados>p[style*="Confirme sempre"]{display:none!important}
 #ocr-texto{font-size:12px}
 #ocr-resultados .ocr-grid{grid-template-columns:1fr}
@@ -1481,10 +1481,10 @@ document.addEventListener("DOMContentLoaded",()=>{
  if(assist&&results&&!assist.closest("#wivolta-ai-details")){
   const details=document.createElement("details");
   details.id="wivolta-ai-details";
-  details.open=true;
+  details.open=false;
   details.style.cssText="margin:12px 0;border:1px solid #d8cbdc;border-radius:12px;padding:12px;background:#fffdf9";
   const summary=document.createElement("summary");
-  summary.textContent="Autorizar leitura automática da fatura";
+  summary.textContent="Completar dados em falta (opcional)";
   summary.style.cssText="font-weight:700;color:#806b86;cursor:pointer";
   details.appendChild(summary);
   assist.hidden=false;
@@ -1888,6 +1888,8 @@ async function processarFatura(event){
   window.wivoltaNeedsAiReview=shouldOfferSecondaryOpenRouterReading(localSummary);
   const assist=$("wivolta-ai-assist");
   if(assist){assist.hidden=!window.wivoltaNeedsAiReview;assist.style.display=window.wivoltaNeedsAiReview?"block":"none";}
+  const aiDetails=$("wivolta-ai-details");
+  if(aiDetails){aiDetails.hidden=!window.wivoltaNeedsAiReview;aiDetails.open=window.wivoltaNeedsAiReview===true;}
   if(window.wivoltaNeedsAiReview){
    const consent=$("ocr-openai-consent"),button=$("ocr-openai-button");
    if(consent)consent.checked=false;
