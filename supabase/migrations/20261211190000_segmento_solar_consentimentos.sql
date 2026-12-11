@@ -58,27 +58,4 @@ alter table public.wivolta_interesse_solar enable row level security;
 revoke all on public.wivolta_segmento_cliente_historico from anon, authenticated;
 revoke all on public.wivolta_interesse_solar from anon, authenticated;
 
-create or replace function public.wivolta_registar_alteracao_segmento()
-returns trigger
-language plpgsql
-security invoker
-set search_path = ''
-as $$
-begin
-  if tg_op = 'INSERT' then
-    insert into public.wivolta_segmento_cliente_historico
-      (pedido_id, segmento_cliente, origem, registado_em)
-    values (new.id, new.segmento_cliente, 'formulario_acompanhamento', coalesce(new.created_at, now()));
-  elsif new.segmento_cliente is distinct from old.segmento_cliente then
-    insert into public.wivolta_segmento_cliente_historico
-      (pedido_id, segmento_cliente, origem, registado_em)
-    values (new.id, new.segmento_cliente, 'formulario_acompanhamento', now());
-  end if;
-  return new;
-end;
-$$;
-
-drop trigger if exists trg_wivolta_segmento_historico on public.wivolta_pedidos_autoswitch;
-create trigger trg_wivolta_segmento_historico
-after insert or update of segmento_cliente on public.wivolta_pedidos_autoswitch
-for each row execute function public.wivolta_registar_alteracao_segmento();
+-- O historico sera escrito pelo endpoint server-side na fase seguinte.\n-- Nao instalar trigger invoker: o formulario atual submete pedidos com a chave publica e\n-- um trigger sem permissao dedicada poderia bloquear os pedidos existentes.\n
