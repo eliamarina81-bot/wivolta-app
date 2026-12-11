@@ -1,0 +1,19 @@
+=== PÁGINA 1 — ELETRICIDADE ===
+FATURA SINTÉTICA — DOCUMENTO FICTÍCIO
+Fornecedor: SINTETICO-ENERGIA
+Período de faturação: 01/11/2026 a 30/11/2026
+Potência contratada: 6,9 kVA
+Tarifa simples
+Consumo normal real: 187 kWh
+Preço energia: 0,1523 €/kWh
+
+=== PÁGINA 2 — GÁS NATURAL ===
+FATURA SINTÉTICA — DOCUMENTO FICTÍCIO
+Serviço: Gás Natural
+Período de faturação: 01/11/2026 a 30/11/2026
+Escalão tarifário: 1
+Leitura anterior: 1200 m3
+Leitura atual: 1212 m3
+Volume de gás: 12 m3
+Preço variável indicado: 0,0654 €/kWh
+NOTA: esta página não indica consumo em kWh nem PCS/fator de conversão.
