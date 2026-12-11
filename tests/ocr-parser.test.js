@@ -255,6 +255,34 @@ assert.equal(endesaReview.reconciliacao.validacao.consumo_gas_confirmado, true, 
 assert.equal(endesaReview.reconciliacao.validacao.permitir_comparacao_luz, true);
 assert.equal(endesaReview.reconciliacao.validacao.permitir_comparacao_gas, true);
 
+// Gás: leituras de contador e PCS não substituem o consumo em kWh efetivamente faturado.
+const gasMeterOnly = parse([
+  "Gás natural",
+  "Leitura anterior 10 m³",
+  "Leitura atual 28 m³",
+  "PCS 11,2 kWh/m³"
+].join("\n"));
+assert.equal(gasMeterOnly.gas_m3, null, "does not derive billed m³ from meter reading differences");
+assert.equal(gasMeterOnly.gas, "", "does not convert meter m³ × PCS into billed kWh");
+
+const gasVolumeOnly = parse([
+  "Gás natural",
+  "Consumo medido 18 m³",
+  "PCS 11,2 kWh/m³"
+].join("\n"));
+assert.equal(gasVolumeOnly.gas_m3, 18, "keeps explicitly billed/consumed gas volume in m³");
+assert.equal(gasVolumeOnly.gas, "", "keeps gas kWh empty unless the invoice explicitly bills kWh");
+
+const gasBilledKwh = parse([
+  "Gás natural",
+  "Consumo medido 34 kWh",
+  "Consumo estimado 101 kWh",
+  "Consumo total faturado 135 kWh",
+  "Consumo medido 18 m³",
+  "PCS 11,2 kWh/m³"
+].join("\n"));
+assert.equal(gasBilledKwh.gas, "135", "uses explicit billed kWh and keeps m³/PCS separate");
+
 const lightOnly = parse([
   "Comercializador: Endesa",
   "Período de faturação: 19/07/2021 a 18/08/2021",
