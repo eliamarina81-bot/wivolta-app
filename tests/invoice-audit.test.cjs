@@ -1,6 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const audit = require("../lib/invoice-audit.js");
 
 test("concordância OCR + IA não é tratada como duplicação", () => {
@@ -65,4 +67,13 @@ test("manifesto rejeita números de página fora do documento", () => {
   });
   assert.equal(result.page_numbers_valid, false);
   assert.equal(result.invalid_page_numbers, 2);
+});
+
+test("interface liga proveniência OCR/IA e manifesto sem guardar payloads", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  assert.match(html, /<script src="\\/lib\\/invoice-audit\\.js"><\\/script>/);
+  assert.match(html, /compareFieldSources\\(auditOcrValues,auditAiValues\\)/);
+  assert.match(html, /summarizePageManifest/);
+  assert.match(html, /wivoltaOcrImagePages/);
+  assert.doesNotMatch(html, /writeFileSync|localStorage\\.setItem\\([^)]*invoiceAudit/i);
 });
