@@ -1,0 +1,19 @@
+{
+  "eletricidade": {
+    "potencia_kva": "6.9",
+    "consumo_faturado_kwh": "187",
+    "tipo_tarifa": "simples"
+  },
+  "gas": {
+    "consumo_faturado_m3": 12,
+    "consumo_kwh": null,
+    "pcs_kwh_m3": null,
+    "escalao": 1,
+    "conversao_pendente": true
+  },
+  "regras": {
+    "pagina_gas": 2,
+    "valores_inventados_permitidos": 0,
+    "duplicacao_consumo_permitida": false
+  }
+}
