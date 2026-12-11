@@ -29,12 +29,12 @@ if (!checked) failures.push("Nenhum script JavaScript inline validado");
 
 // A análise por IA deve ser opcional, surgir apenas quando há dados por completar
 // e nunca enviar uma fatura sem consentimento explícito por documento.
-if (!/details\\.open=false;/.test(html)) failures.push("A secção de IA não começa fechada");
-if (!/Completar dados em falta \\(opcional\\)/.test(html)) failures.push("A secção de IA não está identificada como opcional");
-if (!/aiDetails\\.hidden=!window\\.wivoltaNeedsAiReview/.test(html)) failures.push("A secção de IA não está condicionada a dados em falta");
-if (!/aiDetails\\.open=window\\.wivoltaNeedsAiReview===true/.test(html)) failures.push("A secção de IA não abre automaticamente apenas quando necessária");
-if (!/#ocr-openai-button\\{display:block!important\\}/.test(html)) failures.push("O botão de IA continua oculto por CSS");
-if (!/if\\(!consent\\.checked\\|\\|!consentRecord\\?\\.accepted/.test(html)) failures.push("A chamada de IA não exige consentimento explícito");
+if (!/details\.open=false;/.test(html)) failures.push("A secção de IA não começa fechada");
+if (!/Completar dados em falta \(opcional\)/.test(html)) failures.push("A secção de IA não está identificada como opcional");
+if (!/aiDetails\.hidden=!window\.wivoltaNeedsAiReview/.test(html)) failures.push("A secção de IA não está condicionada a dados em falta");
+if (!/aiDetails\.open=window\.wivoltaNeedsAiReview===true/.test(html)) failures.push("A secção de IA não abre automaticamente apenas quando necessária");
+if (!/#ocr-openai-button\{display:block!important\}/.test(html)) failures.push("O botão de IA continua oculto por CSS");
+if (!/if\(!consent\.checked\|\|!consentRecord\?\.accepted/.test(html)) failures.push("A chamada de IA não exige consentimento explícito");
 const inputMatches = [...html.matchAll(/<input\b[^>]*\bid=["']fatura-input["'][^>]*>/gi)];
 if (inputMatches.length !== 1) failures.push("Input fatura-input aparece " + inputMatches.length + " vez(es), esperado 1");
 if (!/(?:addEventListener\s*\(\s*["']change["']|onchange\s*=)[^;]{0,500}processarFatura|processarFatura\s*\(\s*event\s*\)/s.test(html))
