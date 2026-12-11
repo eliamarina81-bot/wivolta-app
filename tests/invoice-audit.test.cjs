@@ -36,10 +36,12 @@ test("dados pessoais e texto livre nunca entram na proveniência", () => {
 
 test("manifesto identifica páginas OCR que não foram enviadas em texto nem imagem", () => {
   const result = audit.summarizePageManifest({
-    totalPages: 4, ocrPages: [1, 2, 3, 4], textPages: [1, 2, 4], imagePages: [1, 2, 4]
+    totalPages: 4, ocrPages: [1, 2, 3, 4], textPages: [1, 2, 4], imagePages: [1, 2, 4],
+    imageDimensions: [{ page: 1, width: 900, height: 1200 }, { page: 5, width: 900, height: 1200 }]
   });
   assert.deepEqual(result.pages_with_ocr_but_not_sent, [3]);
   assert.deepEqual(result.pages_not_sent_to_either, [3]);
+  assert.deepEqual(result.image_dimensions, [{ page: 1, width: 900, height: 1200 }]);
 });
 
 test("comparação entre execuções reporta apenas mudanças de estado em campos permitidos", () => {
@@ -55,4 +57,12 @@ test("comparação entre execuções reporta apenas mudanças de estado em campo
   assert.deepEqual(audit.compareRuns(first, second), [{
     campo: "simples", estado_execucao_1: "concordancia_ocr_ia", estado_execucao_2: "discordancia_ocr_ia"
   }]);
+});
+
+test("manifesto rejeita números de página fora do documento", () => {
+  const result = audit.summarizePageManifest({
+    totalPages: 3, ocrPages: [1, 4], textPages: [1, 2, 0], imagePages: [1, 2, 3]
+  });
+  assert.equal(result.page_numbers_valid, false);
+  assert.equal(result.invalid_page_numbers, 2);
 });
