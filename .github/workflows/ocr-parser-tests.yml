@@ -44,6 +44,8 @@ jobs:
         run: node --test tests/invoice-reconciliation-modes.test.cjs
       - name: Testes da nova proveniência OCR/IA e manifesto de páginas
         run: node --test tests/invoice-audit.test.cjs
+      - name: Teste de integração da fatura dual sintética (luz + gás)
+        run: node --test tests/invoice-synthetic-dual-integration.test.cjs
       - name: Testes da calculadora anual
         run: node tests/calculadora.test.js
       - name: Validar estrutura HTML, IDs, sintaxe JavaScript e seleção de fatura
