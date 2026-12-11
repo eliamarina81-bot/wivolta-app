@@ -71,9 +71,9 @@ test("manifesto rejeita números de página fora do documento", () => {
 
 test("interface liga proveniência OCR/IA e manifesto sem guardar payloads", () => {
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
-  assert.match(html, /<script src="\\/lib\\/invoice-audit\\.js"><\\/script>/);
-  assert.match(html, /compareFieldSources\\(auditOcrValues,auditAiValues\\)/);
-  assert.match(html, /summarizePageManifest/);
-  assert.match(html, /wivoltaOcrImagePages/);
-  assert.doesNotMatch(html, /writeFileSync|localStorage\\.setItem\\([^)]*invoiceAudit/i);
+  assert.ok(html.includes('<script src="/lib/invoice-audit.js"></script>'));
+  assert.ok(html.includes("compareFieldSources(auditOcrValues,auditAiValues)"));
+  assert.ok(html.includes("summarizePageManifest"));
+  assert.ok(html.includes("wivoltaOcrImagePages"));
+  assert.equal(/writeFileSync|localStorage\.setItem\([^)]*invoiceAudit/i.test(html), false);
 });
