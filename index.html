@@ -1214,7 +1214,7 @@ function extractNaturalGasDetails(text){
  const number=raw=>{if(raw==null)return null;const v=String(raw).replace(/\s/g,"").replace(/[.](?=\d{3}(?:\D|$))/g,"").replace(",",".");const n=Number(v);return Number.isFinite(n)?n:null;};
  let gasM3=null,pcs=null,gasKwh=null,escalo=null,gasSection=false,performanceSection=false;
  const rows=[];
- const gasHeading=/^\s*(?:g[aá]s(?:\s+natural)?|consumo\s+(?:de\s+)?g[aá]s(?:\s+natural)?|detalhe\s+(?:do\s+)?g[aá]s|fatura\s+de\s+g[aá]s)\b/i;
+ const gasHeading=/^\s*(?:\d+\s*[.)-]\s*)?(?:g[aá]s(?:\s+natural)?|consumo\s+(?:de\s+)?g[aá]s(?:\s+natural)?|detalhe\s+(?:do\s+)?g[aá]s|fatura\s+de\s+g[aá]s)\b/i;
  const electricityHeading=/\b(?:eletricidade|energia\s+el[eé]trica|consumo\s+el[eé]trico)\b/i;
  const taxLine=/\b(?:imposto|iec|ispe|taxa|iva|acesso\s+[àa]s?\s+redes|tarifa\s+de\s+acesso|contribui[cç][aã]o)\b/i;
  const valuePattern=/(\d{1,3}(?:[ .]\d{3})*(?:,\d+)?|\d+(?:[,.]\d+)?)\s*kwh\b(?!\s*\/\s*m[³3])/i;
