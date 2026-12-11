@@ -9,10 +9,20 @@ const inline = scripts.map(m => m[1]).find(s => s.includes("function parseFatura
 assert.ok(inline, "OCR parser must exist in index.html");
 
 const elements = new Map();
+for (const match of html.matchAll(/\bid=["']([^"']+)["']/g)) {
+  const id = match[1];
+  if (!id.startsWith("wivolta-gemini") && !id.toLowerCase().includes("consent")) {
+    elements.set(id, { id, value: "", textContent: "", innerHTML: "", checked: false, style: {}, dataset: {}, replaceChildren() {}, addEventListener() {}, setAttribute() {}, classList: { add() {}, remove() {}, contains() {} } });
+  }
+}
 const context = {
+  window: {},
   document: {
+    addEventListener() {},
+    querySelectorAll: selector => selector === "[id]" ? [...elements.values()] : [],
     getElementById: id => {
-      if (!elements.has(id)) elements.set(id, { value: "", textContent: "", innerHTML: "", classList: { remove() {} } });
+      if (id.startsWith("wivolta-gemini") || id.toLowerCase().includes("consent")) return null;
+      if (!elements.has(id)) elements.set(id, { id, value: "", textContent: "", innerHTML: "", checked: false, style: {}, replaceChildren() {}, addEventListener() {}, classList: { remove() {} } });
       return elements.get(id);
     }
   },
@@ -21,6 +31,29 @@ const context = {
 vm.createContext(context);
 vm.runInContext(inline, context);
 const parse = context.parseFaturaText;
+
+const endesaMixed = parse([
+  "Endesa",
+  "Período de faturação: 19/07/2021 a 18/08/2021",
+  "Tarifa simples",
+  "Potência contratada 6,90 kVA",
+  "Consumo total 4323 kWh",
+  "Luz | Real | 11/05/2021 a 26/07/2021 | 459 kWh",
+  "Luz | Estimado | 27/07/2021 a 18/08/2021 | 96 kWh",
+  "Luz | Real | 11/05/2021 a 26/07/2021 | 257 kWh",
+  "Luz | Estimado | 27/07/2021 a 18/08/2021 | 77 kWh",
+  "Luz | IEC | 11/05/2021 a 18/08/2021 | 889 kWh",
+  "Leitura estimada 082527 kWh",
+  "Última leitura real 82354 kWh",
+  "LUZ | 90,77 €",
+  "GÁS | 36,10 €",
+  "TOTAL DA FATURA | 126,87 €"
+].join("\n"));
+assert.equal(endesaMixed.simples, "", "never surfaces a mixed-period or inflated OCR total as confirmed electricity consumption");
+assert.equal(endesaMixed.validacao.consumo_luz_por_validar, true);
+assert.equal(endesaMixed.reconciliacao.validacao.permitir_comparacao, false);
+assert.equal(endesaMixed.reconciliacao.periodo_fatura.dias, 31);
+assert.equal(endesaMixed.total_fatura, "126.87", "uses the dual invoice total instead of the electricity subtotal");
 
 const bi = parse([
   "EDP Comercial",
@@ -49,6 +82,36 @@ assert.match(elements.get("ocr-validacao").textContent, /CPE: estrutura OK/);
 assert.match(elements.get("ocr-validacao").textContent, /CUI: estrutura OK/);
 assert.equal(elements.get("ocr-nif").value, "123456789");
 
+
+const endesaBiReal = parse([
+  "Endesa",
+  "Data: 02 fev 2024",
+  "Período de Faturação: 03 jan 2024 a 02 fev 2024",
+  "CPE PT0002000128255689HX",
+  "Potência contratada 6.90 kVA",
+  "A Luz (Consumo)",
+  "Consumo (Real)",
+  "Termo de Energia Cheio/F.Vazio 437 kWh 0,189807 €/kWh 82,95 € 23%",
+  "Termo de Energia Vazio 171 kWh 0,136109 €/kWh 23,27 € 23%",
+  "Consumo (Real)",
+  "Termo de Energia Cheio/F.Vazio 74 kWh 0,189807 €/kWh 14,05 € 6%",
+  "Termo de Energia Vazio 29 kWh 0,136109 €/kWh 3,95 € 6%",
+  "Oferta T. Energia Fora Vazio Happy (Real) 14 kWh -0,189807 €/kWh -2,66 € 23%",
+  "Oferta T. Energia Vazio Happy (Real) 4 kWh -0,136109 €/kWh -0,54 € 23%",
+  "Oferta T. Energia Fora Vazio Happy (Real) 77 kWh -0,189807 €/kWh -14,62 € 6%",
+  "Oferta T. Energia Vazio Happy (Real) 26 kWh -0,136109 €/kWh -3,54 € 6%",
+  "Termo de Potência (6.90 kVA) 31 dias",
+  "TOTAL A DEBITAR 149,32 €"
+].join("\n"));
+assert.equal(endesaBiReal.fornecedor, "Endesa");
+assert.equal(endesaBiReal.potencia, "6.90");
+assert.equal(endesaBiReal.tarifa, "bi-horário", "uses billed bi-hourly periods, not meter register labels");
+assert.equal(endesaBiReal.fora, "511", "sums the 23% and 6% off-peak billed rows");
+assert.equal(endesaBiReal.vazio, "200", "sums the 23% and 6% vazio billed rows");
+assert.equal(endesaBiReal.simples, "", "never collapses a bi-hourly invoice into simple consumption");
+assert.equal(endesaBiReal.total_fatura, "149.32");
+assert.equal(endesaBiReal.warnings.some(w => /Oferta|desconto/i.test(w)), false, "excludes Happy discount quantities from energy consumption");
+
 const tri = parse("Tarifa tri-horária\nPonta 10 kWh\nCheias 20 kWh\nVazio 30 kWh");
 assert.equal(tri.tarifa, "tri-horário");
 assert.equal(tri.ponta, "10");
@@ -64,13 +127,15 @@ assert.equal(simple.simples, "1200");
 const galp = parse([
   "Galp",
   "Tarifa 6.9 kVA Social Simples Sem Ciclo",
+  "Comercialização",
   "Energia Simples (medida) 200 kWh 0,10330000 €/kWh",
   "Energia Simples (medida) 171 kWh 0,10330000 €/kWh",
+  "Impostos e Taxas",
   "ISPE 371 kWh 0,00000000 €/kWh"
 ].join("\n"));
 assert.equal(galp.fornecedor, "Galp");
 assert.equal(galp.potencia, "6.9");
-assert.equal(galp.tarifa, "simples/por confirmar");
+assert.equal(galp.tarifa, "simples");
 assert.equal(galp.simples, "371", "adds the two Galp simple-energy lines and ignores the duplicate ISPE total");
 
 const wrongCpe = parse("CPE PT1002123456789123AB");
@@ -80,4 +145,155 @@ assert.equal(wrongCui.validacao.cui, false, "rejects electricity operator prefix
 const malformed = parse("CPE PT0002AB");
 assert.equal(malformed.validacao.cpe, false, "rejects malformed CPE");
 
-console.log("OCR parser tests: PASS (26 checks)");
+
+const noisyHeader = parse([
+  "EDP Comercial",
+  "Titular do contrato:",
+  "Maria da Silva",
+  "Data de emissão: 12/10/2026",
+  "Morada de fornecimento:",
+  "Rua de Demonstração, 12",
+  "Período de consumo: 01/09/2026 a 30/09/2026",
+  "NIF 123456789",
+  "CPE PT0002123456789123AB",
+  "CUI PT1002123456789123AB",
+  "Potência contratada 6,90 kVA"
+].join("\n"));
+assert.equal(noisyHeader.fornecedor, "EDP", "identifies the supplier from its invoice masthead");
+assert.equal(noisyHeader.titular, "Maria da Silva", "extracts the customer name after the holder label");
+assert.notEqual(noisyHeader.titular, "Data de emissão", "never treats a neighbouring field label as the holder");
+assert.equal(noisyHeader.morada, "", "rejects demonstration addresses rather than filling a false supply address");
+assert.equal(noisyHeader.nif, "123456789", "extracts NIF in a noisy invoice");
+assert.equal(noisyHeader.cpe, "PT0002123456789123AB", "extracts CPE in a noisy invoice");
+assert.equal(noisyHeader.cui, "PT1002123456789123AB", "extracts CUI in a noisy invoice");
+assert.equal(noisyHeader.potencia, "6.90", "keeps valid contracted power extraction");
+
+const inlineNoise = parse([
+  "Comercializador: Galp",
+  "Titular do contrato: Data de emissão",
+  "Nome do cliente: Ana Costa",
+  "Morada: Rua de Demonstração, 12 Período de consumo",
+  "CPE PT0002123456789123AB",
+  "CUI PT1002123456789123AB"
+].join("\n"));
+assert.equal(inlineNoise.fornecedor, "Galp");
+assert.equal(inlineNoise.titular, "Ana Costa", "skips invalid inline holder labels and continues to a valid customer name");
+assert.equal(inlineNoise.morada, "", "rejects demo address even when followed by a consumption-period label");
+
+
+const mixedLabels = parse([
+  "Titular do contrato",
+  "Data de emissão: 12/10/2026",
+  "Período de consumo: 01/09/2026 a 30/09/2026",
+  "Morada de fornecimento",
+  "Rua de Demonstração, 12",
+  "NIF 123456789"
+].join("\\n"));
+assert.equal(mixedLabels.titular, "", "does not promote invoice date/period labels to contract holder");
+assert.equal(mixedLabels.morada, "", "never accepts demonstration street as supply address");
+
+const dateOnly = parse("Titular do contrato: 12/10/2026\\nMorada de fornecimento: Rua de Demonstração, 12");
+assert.equal(dateOnly.titular, "", "rejects a date as a person name");
+assert.equal(dateOnly.morada, "", "rejects demonstration address on the same line");
+
+elements.get("ocr-titular").value = "Nome antigo";
+elements.get("ocr-morada").value = "Morada antiga";
+context.resetInvoiceSession();
+assert.equal(elements.get("ocr-titular").value, "", "new invoice session clears previous holder");
+assert.equal(elements.get("ocr-morada").value, "", "new invoice session clears previous address");
+assert.equal(elements.get("ocr-texto").value, "", "new invoice session clears previous recognized text");
+
+const goldenergySimple = parse([
+  "Goldenergy",
+  "Eletricidade — Tarifa Simples",
+  "Potência contratada 3,45 kVA",
+  "Energia ativa consumida (kWh)",
+  "Energia ativa 300 kWh",
+  "Acesso às redes — Energia ativa 300 kWh",
+  "Impostos e taxas — IVA 23% 69,00 €",
+  "Leitura anterior 12000 kWh",
+  "Leitura atual 12300 kWh",
+  "Total da fatura 56,78 €"
+].join("\n"));
+assert.equal(goldenergySimple.fornecedor, "Goldenergy");
+assert.equal(goldenergySimple.potencia, "3.45");
+assert.equal(goldenergySimple.tarifa, "simples");
+assert.equal(goldenergySimple.simples, "300", "Goldenergy simple electricity extracts the commercial energy quantity once, excluding network, tax and historical meter rows");
+
+const reconciliationSource = fs.readFileSync(path.join(__dirname, "..", "lib", "invoice-reconciliation.js"), "utf8");
+vm.runInContext(reconciliationSource, context);
+context.WivoltaInvoiceReconciliation = context.window.WivoltaInvoiceReconciliation;
+
+const endesaReviewText = [
+  "Comercializador: Endesa",
+  "Período de faturação: 19/07/2021 a 18/08/2021",
+  "Potência contratada 6,90 kVA",
+  "Tarifa simples",
+  "Luz | Real | 19/07/2021 a 18/08/2021 716 kWh",
+  "Luz | Estimado | 19/07/2021 a 18/08/2021 173 kWh",
+  "Gás | Real | 19/07/2021 a 18/08/2021 771 kWh",
+  "Gás | Estimado | 19/07/2021 a 18/08/2021 116 kWh",
+  "Gás natural",
+  "Consumo medido 68 m³",
+  "Gás natural escalão 3",
+  "Leitura anterior 494 m³",
+  "Leitura atual 504 m³",
+  "LUZ | 90,77 €",
+  "GÁS | 36,10 €",
+  "TOTAL DA FATURA | 126,87 €"
+].join("\n");
+const endesaReview = parse(endesaReviewText);
+assert.equal(endesaReview.fornecedor, "Endesa", "identifies Endesa");
+assert.equal(endesaReview.potencia, "6.90", "keeps contracted power");
+assert.equal(endesaReview.simples, "889", "adds only electricity real and estimated kWh");
+assert.equal(endesaReview.gas, "887", "adds only gas real and estimated kWh");
+assert.equal(endesaReview.gas_m3, 68, "keeps measured gas volume separate from kWh");
+assert.equal(endesaReview.gas_escalao, 3, "extracts gas tariff band");
+assert.equal(endesaReview.total_fatura, "126.87", "keeps invoice euros separate from consumption");
+assert.equal(endesaReview.reconciliacao.validacao.consumo_luz_confirmado, true, "electricity reconciliation is independent");
+assert.equal(endesaReview.reconciliacao.validacao.consumo_gas_confirmado, true, "gas reconciliation is independent");
+assert.equal(endesaReview.reconciliacao.validacao.permitir_comparacao_luz, true);
+assert.equal(endesaReview.reconciliacao.validacao.permitir_comparacao_gas, true);
+
+// Gás: leituras de contador e PCS não substituem o consumo em kWh efetivamente faturado.
+const gasMeterOnly = parse([
+  "Gás natural",
+  "Leitura anterior 10 m³",
+  "Leitura atual 28 m³",
+  "PCS 11,2 kWh/m³"
+].join("\n"));
+assert.equal(gasMeterOnly.gas_m3, null, "does not derive billed m³ from meter reading differences");
+assert.equal(gasMeterOnly.gas, "", "does not convert meter m³ × PCS into billed kWh");
+
+const gasVolumeOnly = parse([
+  "Gás natural",
+  "Consumo medido 18 m³",
+  "PCS 11,2 kWh/m³"
+].join("\n"));
+assert.equal(gasVolumeOnly.gas_m3, 18, "keeps explicitly billed/consumed gas volume in m³");
+assert.equal(gasVolumeOnly.gas, "", "keeps gas kWh empty unless the invoice explicitly bills kWh");
+
+const gasBilledKwh = parse([
+  "Gás natural",
+  "Consumo medido 34 kWh",
+  "Consumo estimado 101 kWh",
+  "Consumo total faturado 135 kWh",
+  "Consumo medido 18 m³",
+  "PCS 11,2 kWh/m³"
+].join("\n"));
+assert.equal(gasBilledKwh.gas, "135", "uses explicit billed kWh and keeps m³/PCS separate");
+
+const lightOnly = parse([
+  "Comercializador: Endesa",
+  "Período de faturação: 19/07/2021 a 18/08/2021",
+  "Potência contratada 6,90 kVA",
+  "Tarifa simples",
+  "Luz | Real | 19/07/2021 a 18/08/2021 332 kWh"
+].join("\n"));
+assert.equal(lightOnly.simples, "332", "retains the simple electricity reading");
+context.mostrarCampos(lightOnly, "Eletricidade\nConsumo real 332 kWh");
+assert.equal(String(elements.get("ocr-simples").value), "332", "normalizes mock field values with String()");
+assert.equal(lightOnly.reconciliacao.validacao.permitir_comparacao_luz, true);
+assert.equal(lightOnly.reconciliacao.validacao.permitir_comparacao_gas, false);
+
+console.log("OCR parser tests: PASS (including independent Endesa electricity/gas cases)");

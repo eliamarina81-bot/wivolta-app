@@ -1,0 +1,22 @@
+{
+  "commercializador": "MEO Energia",
+  "fonte": "Simulador de MEO Energia 20261116.xlsx",
+  "data_documento": "2026-11-16",
+  "estado": "nao_verificado",
+  "utilizacao": "NAO IMPORTAR NEM MOSTRAR NO COMPARADOR",
+  "motivo": "Os valores anteriormente registados neste ficheiro não têm extração verificável célula a célula a partir do Excel original. Foram retirados para impedir a utilização de preços não confirmados.",
+  "precos": null,
+  "campos_a_extrair": [
+    "segmento e nível de tensão",
+    "potência contratada e termo diário por escalão",
+    "preço de energia por ciclo horário",
+    "simples: EUR/kWh",
+    "bi-horário: fora de vazio e vazio, EUR/kWh",
+    "tri-horário: ponta, cheias e vazio, EUR/kWh",
+    "IVA incluído ou excluído",
+    "data de início e fim de validade",
+    "descontos e condições de elegibilidade",
+    "serviços obrigatórios e fidelização"
+  ],
+  "regra": "Só alterar estado para validado depois de conferir cada valor com a folha e célula de origem e a ficha comercial aplicável."
+}

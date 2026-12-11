@@ -1,19 +1,48 @@
-name: Wivolta OCR parser tests
+name: Wivolta — validação do leitor de faturas
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches:
+      - test/groq-invoice-reader
+
+permissions:
+  contents: read
 
 jobs:
-  ocr-parser:
+  invoice-reader:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout branch de testes
         uses: actions/checkout@v4
-      - name: Set up Node.js
+        with:
+          ref: test/groq-invoice-reader
+      - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run OCR parser regression tests
+      - name: Teste de regressão do OCR mobile
+        run: node tests/mobile-ocr-pipeline.test.cjs
+      - name: Teste de regressão do parser OCR (26 verificações)
         run: node tests/ocr-parser.test.js
+      - name: Teste Endesa — reconciliação dual, acertos e IEC
+        run: node --test tests/endesa-dual-reconciliation.test.cjs
+      - name: Teste Goldenergy — eletricidade e gás natural
+        run: node tests/goldenergy-gas-parser.test.cjs
+      - name: Testes automáticos do leitor, IA e comparador
+        run: node --test tests/invoice-reader.test.cjs tests/invoice-ai.test.cjs tests/invoice-ai-ui.test.js tests/comparison-engine.test.cjs tests/supabase-offer-adapter.test.cjs tests/import-tariffs.test.cjs tests/send-email.test.cjs
+      - name: Testes do novo motor de tarifas reais (Passo 2A)
+        run: node --test tests/real-tariff-comparison.test.cjs
+      - name: Testes de integração da interface de comparação (Passo 2B)
+        run: node --test tests/real-tariff-comparison-ui.test.cjs
+      - name: Testes unitários da lógica de adesão (Passo 3A)
+        run: node --test tests/adhesion-request.test.cjs
+      - name: Testes da interface de adesão (Passo 3B)
+        run: node --test tests/adhesion-request-ui.test.cjs
+      - name: Teste de regressão da confirmação manual
+        run: node --test tests/confirmation-gate.test.cjs
+      - name: Testes de reconciliação por modo, auditoria e evidência EDP/Endesa
+        run: node --test tests/invoice-reconciliation-modes.test.cjs
+      - name: Testes da calculadora anual
+        run: node tests/calculadora.test.js
+      - name: Validar estrutura HTML, IDs, sintaxe JavaScript e seleção de fatura
+        run: node tests/validate-index-structure.cjs

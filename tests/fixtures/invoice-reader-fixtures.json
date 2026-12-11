@@ -1,0 +1,242 @@
+{
+  "description": "Fixtures de regressão para o leitor local Wivolta. Valores do exemplo público são usados apenas para testar a extração, não como tarifários.",
+  "fixtures": [
+    {
+      "id": "edp-tri-publico-2025",
+      "kind": "public-transcription",
+      "supplier": "EDP",
+      "cycle": "tri-horário",
+      "source": "https://pt.scribd.com/document/874254518/Fatura-Edp-Maio-234",
+      "text": "Data vazio ponta cheias\n2025/06/09 (R) 2585 564 2503\n2025/10/20 (E) 2641 588 2563\nTotal de consumos kWh 56 24 60",
+      "expected": {
+        "vazio": "56",
+        "ponta": "24",
+        "cheias": "60",
+        "simples": ""
+      },
+      "notes": "Transcrição do excerto indexado publicamente. Não é o PDF original anexado ao repositório."
+    },
+    {
+      "id": "synthetic-bi-hourly",
+      "kind": "synthetic-regression",
+      "supplier": "Exemplo fictício",
+      "cycle": "bi-horário",
+      "source": null,
+      "text": "Período de consumo\nData Fora de vazio Vazio\n2026/10/01 1200 800\nTotal de consumos kWh 125 75",
+      "expected": {
+        "fora": "125",
+        "vazio": "75"
+      },
+      "notes": "Caso sintético para testar a estrutura bi-horária; não representa uma fatura real."
+    },
+    {
+      "id": "synthetic-simple",
+      "kind": "synthetic-regression",
+      "supplier": "Exemplo fictício",
+      "cycle": "simples",
+      "source": null,
+      "text": "Consumo normal estimado 01 Out 26 a 31 Out 26 140 kWh",
+      "expected": {
+        "simples": "140",
+        "fora": "",
+        "vazio": "",
+        "cheias": "",
+        "ponta": ""
+      },
+      "notes": "Caso sintético para testar a extração de consumo simples."
+    },
+    {
+      "id": "synthetic-tri-ambiguous",
+      "kind": "synthetic-regression",
+      "supplier": "Exemplo fictício",
+      "cycle": "tri-horário",
+      "source": null,
+      "text": "Data vazio ponta cheias\nTotal de consumos kWh 56 24 60 140",
+      "expected": null,
+      "notes": "Deve ser rejeitado porque existem quatro valores para três períodos."
+    },
+    {
+      "id": "endesa-bte-public-ambiguous",
+      "kind": "public-pdf-transcription",
+      "supplier": "Endesa",
+      "cycle": "tri-horário",
+      "source": "https://04c3c6d090.cbaul-cdnwnd.com/42fc8f1c44e137e970f0abf66ebf840d/200000020-b55feb65a1/ENDESA%20BTE.pdf",
+      "text": "Ponta\nCheia\nVazio\nCons. Fora Vazio 122.461\nTR1. 30%<= exc< jok",
+      "expected": {
+        "ponta": "",
+        "cheias": "",
+        "vazio": ""
+      },
+      "notes": "Excerto de fatura BTE pública com estrutura antiga e valores de leitura/consumo próximos. O leitor deve reconhecer a existência de períodos, mas não adivinhar os kWh de cada período."
+    },
+    {
+      "id": "goldenergy-tri-publico-2025",
+      "kind": "public-transcription",
+      "supplier": "Goldenergy",
+      "cycle": "tri-horário",
+      "source": "https://pt.scribd.com/document/874779982/Documento-596500407",
+      "text": "000001650124185 Vazio 05/04/2025 15151 Real 05/05/2025 15253 Real 102\n000001650124185 Ponta 05/04/2025 5345 Real 05/05/2025 5354 Real 9\n000001650124185 Cheia 05/04/2025 18098 Real 05/05/2025 18188 Real 90",
+      "expected": {
+        "vazio": "102",
+        "ponta": "9",
+        "cheias": "90",
+        "simples": ""
+      },
+      "notes": "Transcrição de linhas da tabela de leituras. O detalhe de faturação contém parcelas adicionais, por isso o teste usa a diferença de leituras e não soma linhas de preço/IVA."
+    },
+    {
+      "id": "iberdrola-simple-public-2025",
+      "kind": "public-transcription",
+      "supplier": "Iberdrola",
+      "cycle": "simples",
+      "source": "https://pt.scribd.com/document/981274486/953270130-2025-09-22-16-54-37-004997",
+      "text": "Energia Real: Simples (16/08/2025-27/08/2025) 102 kWh 0,1595 €/kWh\nEnergia Real: Simples (27/08/2025-16/09/2025) 188 kWh 0,1595 €/kWh",
+      "expected": {
+        "simples": "290",
+        "fora": "",
+        "vazio": "",
+        "cheias": "",
+        "ponta": ""
+      },
+      "notes": "Transcrição de duas linhas explícitas de consumo simples. A soma de subperíodos é 290 kWh."
+    },
+    {
+      "id": "galp-simple-commercial-public-structure",
+      "kind": "redacted-real-invoice-structure",
+      "supplier": "Galp",
+      "cycle": "simples",
+      "source": "Fatura real Galp fornecida para teste; dados pessoais removidos",
+      "text": "Galp\nNome do Titular\nCliente Exemplo\nLocal de Fornecimento Mensagens Úteis\nRua Exemplo 56 2305-625 Sabacheira\nEletricidade CPE PT0002000030214913NT Tarifa 6.9 kVA Social Simples Sem Ciclo\nComercialização\nEnergia Simples (medida)\n200 kWh 0,10330000 €/kWh\nEnergia Simples (medida) 171 kWh 0,10330000 €/kWh\nTarifas de Acesso\nEnergia Simples (medida) 200 kWh 0,01390000 €/kWh\nEnergia Simples (medida) 171 kWh 0,01390000 €/kWh\nTaxas e Impostos\nISPE 371 kWh 0,00000000 €/kWh",
+      "expected": {
+        "simples": "371",
+        "fora": "",
+        "vazio": "",
+        "cheias": "",
+        "ponta": ""
+      },
+      "notes": "Estrutura redigida da fatura Galp original. O parser deve somar apenas a secção Comercialização; não deve duplicar as parcelas de acesso às redes nem a linha ISPE."
+    },
+    {
+      "id": "endesa-bi-real-2024",
+      "kind": "redacted-real-invoice-transcription",
+      "supplier": "Endesa",
+      "cycle": "bi-horário",
+      "source": "Fatura Endesa tarifa bi horario.pdf fornecida pela utilizadora; dados pessoais removidos",
+      "text": "Endesa\nPeríodo de Faturação: 03 jan 2024 a 02 fev 2024\nA Luz (Consumo)\nConsumo (Real)\nTermo de Energia Cheio/F.Vazio 437 kWh 0,189807 €/kWh 82,95 € 23%\nTermo de Energia Vazio 171 kWh 0,136109 €/kWh 23,27 € 23%\nConsumo (Real)\nTermo de Energia Cheio/F.Vazio 74 kWh 0,189807 €/kWh 14,05 € 6%\nTermo de Energia Vazio 29 kWh 0,136109 €/kWh 3,95 € 6%\nOferta T. Energia Fora Vazio Happy (Real) 14 kWh\nOferta T. Energia Vazio Happy (Real) 4 kWh\nOferta T. Energia Fora Vazio Happy (Real) 77 kWh\nOferta T. Energia Vazio Happy (Real) 26 kWh",
+      "expected": {
+        "fora": "511",
+        "vazio": "200",
+        "simples": ""
+      },
+      "notes": "Transcrição redigida da fatura real: soma linhas faturadas por período, ignora quantidades das linhas de desconto."
+    },
+    {
+      "id": "edp-bi-public-2024",
+      "kind": "public-transcription",
+      "supplier": "EDP",
+      "cycle": "bi-horário",
+      "source": "https://pt.scribd.com/document/811961201/226002204300",
+      "text": "EDP Comercial\nTarifa bi-horária\nConsumo real\nVazio 20 mai a 31 mai 2024 14 kWh IVA 6%\nVazio 20 mai a 31 mai 2024 12 kWh IVA 23%\nVazio 1 jun a 2 jun 2024 2 kWh IVA 6%\nVazio 1 jun a 2 jun 2024 2 kWh IVA 23%\nVazio 3 jun a 24 jul 2024 64 kWh IVA 6%\nVazio 3 jun a 24 jul 2024 52 kWh IVA 23%\nFora vazio 20 mai a 31 mai 2024 26 kWh IVA 6%\nFora vazio 20 mai a 31 mai 2024 19 kWh IVA 23%\nFora vazio 1 jun a 2 jun 2024 5 kWh IVA 6%\nFora vazio 1 jun a 2 jun 2024 4 kWh IVA 23%\nFora vazio 3 jun a 24 jul 2024 109 kWh IVA 6%\nFora vazio 3 jun a 24 jul 2024 94 kWh IVA 23%\nConsumo estimado\nVazio 23 mai a 27 mai 2024 63 kWh\nFora vazio 23 mai a 27 mai 2024 80 kWh",
+      "expected": {
+        "fora": "337",
+        "vazio": "209",
+        "simples": ""
+      },
+      "notes": "Transcrição de linhas faturadas públicas: consumo real discriminado por IVA mais consumo estimado. Os períodos ponta/cheias do contador são agregados em fora de vazio no contrato bi-horário."
+    },
+    {
+      "id": "goldenergy-scanned-simple-split-2023",
+      "kind": "redacted-real-scanned-invoice-transcription",
+      "supplier": "Goldenergy",
+      "cycle": "simples",
+      "source": "Fatura luz e gás Goldenergy.pdf fornecida pela utilizadora; OCR manual da página 2, dados pessoais removidos",
+      "text": "Goldenergy\nPeríodo de faturação 08/07/2023 a 07/08/2023\nPotência Contratada 5,75 kVA / Simples\nEletricidade\nConsumo Eletricidade Vazio medido 66 kWh 0,1511 €/kWh\nConsumo Eletricidade Vazio medido 34 kWh 0,1511 €/kWh\nConsumo Eletricidade Ponta medido 52 kWh 0,1511 €/kWh\nConsumo Eletricidade Ponta medido 26 kWh 0,1511 €/kWh\nConsumo Eletricidade Cheia medido 86 kWh 0,1511 €/kWh\nConsumo Eletricidade Cheia medido 43 kWh 0,1511 €/kWh\nGás Natural Escalão 3 BP estimado 622 kWh\nTotal do documento 163,45 €",
+      "expected": {
+        "tarifa": "simples",
+        "simples": "307",
+        "fora": "",
+        "vazio": "",
+        "ponta": "",
+        "cheias": "",
+        "gas": "622"
+      },
+      "notes": "A fatura declara tarifa simples, embora apresente leituras por registo do contador. O preço unitário é igual nos três registos; devem somar 307 kWh sem promover o ciclo a tri-horário. Gás estimado 622 kWh permanece separado."
+    },
+    {
+      "id": "meo-simple-real-2022",
+      "kind": "redacted-real-invoice-transcription",
+      "supplier": "MEO Energia",
+      "cycle": "simples",
+      "source": "Fatura Meo energia tarifa simples.pdf fornecida pela utilizadora; dados pessoais removidos",
+      "text": "MEO Energia Comercialização de Energia\nPeríodo de faturação: 16/11/2022 a 15/12/2022\nTarifa: MEO Energia\nPotência: 3,45 kVA\nCiclo: Sem Ciclo\nHorário: Simples\nConsumo em Simples 24 kWh 0,1408 €/kWh IVA 23%\nConsumo em Simples 100 kWh 0,1408 €/kWh IVA 6%\nImposto Especial de Consumo Eletricidade 124 kWh\nTotal a Pagar: 34,40 €",
+      "expected": {
+        "tarifa": "simples",
+        "simples": "124",
+        "fora": "",
+        "vazio": "",
+        "ponta": "",
+        "cheias": "",
+        "potencia": "3.45",
+        "total_fatura": "34.40"
+      },
+      "notes": "Soma duas parcelas simples separadas por taxa de IVA; ignora IEC repetido como consumo."
+    },
+    {
+      "id": "plenitude-simple-real-2023",
+      "kind": "redacted-real-invoice-transcription",
+      "supplier": "Plenitude",
+      "cycle": "simples",
+      "source": "Fatura Plenitude Tarifa Simples.pdf fornecida pela utilizadora; dados pessoais removidos",
+      "text": "Eni Plenitude Iberia\nPeríodo Faturação: 11-03-2023 a 10-04-2023\nPRODUTO: BTN Simples\nPOTÊNCIA: P1 5,750 kW\nLeitura Estimativa Ponta 66,00 kWh Cheia 110,00 kWh Vazio 151,00 kWh Super Vazio 0,00 kWh\nConsumo Simples 327,00 kWh\nSimple 11/03/2023 - 10/04/2023 327 kWh -0,095800 €/kWh\nSimple 11/03/2023 - 10/04/2023 103,3333 kWh 0,229537 €/kWh\nSimple 11/03/2023 - 10/04/2023 223,6667 kWh 0,229537 €/kWh\nTOTAL VALOR DA FATURA 67,32 €",
+      "expected": {
+        "tarifa": "simples",
+        "simples": "327",
+        "fora": "",
+        "vazio": "",
+        "ponta": "",
+        "cheias": "",
+        "potencia": "",
+        "total_fatura": "67.32"
+      },
+      "notes": "A fatura declara tarifa Simples e 327 kWh. A potência aparece como 5,750 kW, não kVA; o leitor não converte a unidade nem preenche kVA sem confirmação."
+    },
+    {
+      "id": "wivolta-test-simple-332",
+      "kind": "synthetic-regression-from-user-test-document",
+      "supplier": "Exemplo fictício",
+      "cycle": "simples",
+      "source": "fatura_teste_wivolta.pdf fornecida pela utilizadora; documento de demonstração",
+      "text": "Comercializador\nN.º de fatura\nPeríodo de consumo\nPotência contratada 6,90 kVA\nTarifa Simples\nConsumo no período 332 kWh\nEnergia ativa 332 kWh 0,1500 €/kWh 49,80 €\nPotência contratada 30 dias 0,3000 €/dia 9,00 €\nSubtotal sem IVA 58,80 €\nTOTAL A PAGAR 72,32 €",
+      "expected": {
+        "tarifa": "simples",
+        "simples": "332",
+        "fora": "",
+        "vazio": "",
+        "ponta": "",
+        "cheias": "",
+        "potencia": "6.90",
+        "total_fatura": "72.32"
+      },
+      "notes": "Documento de teste, não uma fatura de comercializador real."
+    },
+    {
+      "id": "endesa-dual-real-2021",
+      "kind": "redacted-real-invoice-transcription",
+      "supplier": "Endesa",
+      "cycle": "simples",
+      "source": "Endesa Dual.pdf fornecida pela utilizadora; linhas de faturação transcritas, dados pessoais removidos",
+      "text": "Endesa\nPotência contratada 6,9 kVA / Simples\nLUZ Fatura: FAC 0270312021/0073234592\nA Luz (Consumo)\nTermo de Energia (Real) 459 kWh 0,170402 €/kWh\nTermo de Energia (Acerto) -36,62 €\nTermo de Energia (Estimado) 96 kWh 0,170402 €/kWh\nTermo de Energia (Real) 257 kWh 0,170402 €/kWh\nTermo de Energia (Acerto) -33,68 €\nTermo de Energia (Estimado) 77 kWh 0,170402 €/kWh\nImposto Especial Consumo 889 kWh 0,001000 €/kWh\nGÁS Fatura: FAC 0270312021/0073234907\nB Gás (Consumo)\nTermo de Energia (Real) 771 kWh 0,059000 €/kWh\nTermo de Energia (Acerto) -23,94 €\nTermo de Energia (Estimado) 116 kWh 0,059000 €/kWh\nTermo Fixo (Escalão 3) 31 dias\nImposto Especial Consumo GN 887 kWh\nQuanto tenho a pagar? 126,87 €",
+      "expected": {
+        "simples": "889",
+        "fora": "",
+        "vazio": "",
+        "ponta": "",
+        "cheias": "",
+        "gas": "887",
+        "potencia": "6.9",
+        "total_fatura": "126.87"
+      },
+      "notes": "Soma eletricidade real+estimada (459+96+257+77), gás real+estimado (771+116), confere IEC 889/887 e ignora acertos monetários."
+    }
+  ]
+}

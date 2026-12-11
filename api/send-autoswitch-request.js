@@ -1,75 +1,76 @@
-const INTERNAL_TO = "wivolta.parceiros@gmail.com";
-const clean = (value, max = 500) => String(value ?? "").trim().slice(0, max);
-function validEmail(value) {
-  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+import { sendWivoltaEmail } from "./send-email.js";
+
+function json(res, status, body) {
+  return res.status(status).setHeader("Cache-Control", "no-store").json(body);
 }
-function escapeHtml(value) {
-  return clean(value).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+function clean(value, max = 500) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
-async function sendEmail(apiKey, payload) {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    console.error("Wivolta Resend failure", response.status, String(result?.message || result?.name || "").slice(0, 180));
-    throw new Error("O serviço de email recusou o envio (" + response.status + ").");
-  }
-  return result;
+function signatureAttachment(dataUrl) {
+  if (typeof dataUrl !== "string") return null;
+  const match = dataUrl.match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) return null;
+  const buffer = Buffer.from(match[1], "base64");
+  if (!buffer.length || buffer.length > 700000) return null;
+  return { filename: "assinatura-cliente.png", content: buffer.toString("base64") };
 }
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Método não permitido." });
+    return json(res, 405, { error: "Método não permitido." });
   }
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.WIVOLTA_FROM_EMAIL;
-  if (!apiKey || !from) return res.status(503).json({ error: "O serviço de email não está configurado neste ambiente." });
   try {
     let body = req.body;
-    if (typeof body === "string") body = JSON.parse(body);
-    const client = body?.client || {};
-    const requestId = clean(body?.requestId, 80);
-    const signature = String(body?.signature || "");
-    if (!requestId || !clean(client.name, 120) || !clean(client.phone, 40) || !clean(body?.authorizationText, 1200)) {
-      return res.status(400).json({ error: "Faltam dados obrigatórios do pedido." });
+    if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+    const requestId = clean(body?.requestId, 100);
+    const client = body?.client && typeof body.client === "object" ? body.client : {};
+    const name = clean(client.name, 120);
+    const email = clean(client.email, 160);
+    const phone = clean(client.phone, 40);
+    const signature = signatureAttachment(body?.signature);
+    if (!requestId || !name || !phone || !signature) {
+      return json(res, 400, { error: "Pedido incompleto: falta referência, nome, telefone ou assinatura válida." });
     }
-    const match = signature.match(/^data:image\\/png;base64,([A-Za-z0-9+/=]+)$/);
-    if (!match || match[1].length > 500000) return res.status(400).json({ error: "A assinatura não é válida." });
-    const fields = [
-      ["Referência", requestId], ["Cliente", client.name], ["Email", client.email],
-      ["Telefone", client.phone], ["Segmento", client.segment], ["Energia", client.energy],
-      ["Serviço solicitado", client.mode], ["Fornecedor de origem", client.currentSupplier],
-      ["Fornecedor de destino", client.destinationSupplier], ["Plano de destino", client.destinationPlan],
-      ["Plano atual", client.currentPlan], ["Potência (kVA)", client.power],
-      ["Ciclo", client.cycle], ["Fim do desconto", client.discountEnd],
-      ["Fim da fidelização", client.loyaltyEnd], ["Consentimento em", body.consentAt]
+    const lines = [
+      "Novo pedido Wivolta — requer validação humana", "",
+      "Referência: " + requestId, "Nome: " + name, "Telefone: " + phone,
+      "Email: " + (email || "Não indicado"), "Segmento: " + clean(client.segment, 40),
+      "Energia: " + clean(client.energy, 40), "Serviço pretendido: " + clean(client.mode, 40),
+      "Comercializador atual: " + clean(client.currentSupplier, 120),
+      "Comercializador de destino: " + clean(client.destinationSupplier, 120),
+      "Plano de destino: " + clean(client.destinationPlan, 120), "Plano atual: " + clean(client.currentPlan, 120),
+      "Potência: " + clean(String(client.power ?? ""), 30) + " kVA", "Ciclo: " + clean(client.cycle, 40),
+      "Fim do desconto: " + clean(client.discountEnd, 30), "Fim da fidelização: " + clean(client.loyaltyEnd, 30),
+      "", "Texto aceite: " + clean(body?.authorizationText, 1500),
+      "Consentimento registado em: " + clean(body?.consentAt, 50), "",
+      "IMPORTANTE: esta assinatura regista um pedido de acompanhamento/pré-adesão. Não constitui, por si só, procuração nem autorização para mudar o fornecedor. Não executar qualquer mudança sem validação jurídica e autorização autónoma adequada."
     ];
-    const text = ["Novo pedido de acompanhamento Wivolta", "", ...fields.map(([label, value]) => label + ": " + clean(value || "Por confirmar")), "", "Texto aceite:", clean(body.authorizationText, 1200), "", "A imagem da assinatura do titular segue anexada.", "Este pedido não é uma procuração para mudar de fornecedor."].join("\\n");
-    const html = "<h2>Novo pedido Wivolta</h2><table>" + fields.map(([label, value]) => "<tr><td><b>" + escapeHtml(label) + "</b></td><td>" + escapeHtml(value || "Por confirmar") + "</td></tr>").join("") + "</table><p><b>Texto aceite:</b><br>" + escapeHtml(body.authorizationText) + "</p><p>A assinatura do titular segue em anexo. Este pedido não é uma procuração para mudar de fornecedor.</p>";
-    const attachment = [{ filename: "assinatura-pedido-" + requestId.slice(0, 8) + ".png", content: match[1] }];
-    const internal = await sendEmail(apiKey, {
-      from, to: [INTERNAL_TO], subject: "[Wivolta] Novo pedido — " + clean(client.name, 120) + " — " + requestId.slice(0, 8),
-      text, html, attachments: attachment
+    const internal = await sendWivoltaEmail({
+      subject: "Wivolta — pedido " + requestId,
+      text: lines.join("\n"),
+      attachments: [signature]
     });
-    let customerCopy = false;
-    if (validEmail(clean(client.email, 160))) {
-      try {
-        await sendEmail(apiKey, {
-          from, to: [clean(client.email, 160)], subject: "Recebemos o seu pedido — Wivolta",
-          text: "Olá " + clean(client.name, 120) + ",\\n\\nRecebemos o seu pedido de acompanhamento (referência " + requestId + "). A equipa Wivolta irá confirmar os dados e contactar-lhe.\\n\\nA assinatura anexada confirma o pedido de acompanhamento, não constitui procuração nem autoriza uma mudança de fornecedor.\\n\\nWivolta",
-          attachments: attachment
-        });
-        customerCopy = true;
-      } catch (error) {
-        console.error("Wivolta customer receipt failure", String(error?.message || error).slice(0, 180));
-      }
+    if (!internal.ok) {
+      console.error("Wivolta internal email not sent", internal.reason || internal.status || "unknown");
+      return json(res, internal.configured ? 502 : 503, {
+        error: internal.configured
+          ? "O pedido ficou guardado, mas o email interno não foi enviado. Consulte o painel Wivolta."
+          : "O envio de email não está configurado neste ambiente. O pedido ficou guardado na plataforma."
+      });
     }
-    return res.status(200).json({ ok: true, internalEmailId: internal.id || null, customerCopy });
+    let customerEmailSent = false;
+    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      const customer = await sendWivoltaEmail({
+        to: email,
+        subject: "Recebemos o seu pedido — Wivolta",
+        text: "Olá " + name + ",\n\nRecebemos o seu pedido de acompanhamento (referência " + requestId + "). A equipa Wivolta irá rever os dados e contactar-lhe. Este registo não altera o seu contrato nem muda o fornecedor.\n\nWivolta"
+      });
+      customerEmailSent = customer.ok;
+      if (!customer.ok) console.error("Wivolta customer confirmation email not sent", customer.status || customer.reason || "unknown");
+    }
+    return json(res, 200, { ok: true, requestId, internalEmailSent: true, customerEmailSent });
   } catch (error) {
-    console.error("Wivolta notification error", String(error?.message || error).slice(0, 180));
-    return res.status(502).json({ error: error.message || "Não foi possível enviar a notificação." });
+    console.error("Wivolta email route error", clean(error?.message || String(error), 180));
+    return json(res, 500, { error: "Erro interno no envio do pedido. Consulte o painel Wivolta." });
   }
 }

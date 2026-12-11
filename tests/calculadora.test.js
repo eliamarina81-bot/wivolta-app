@@ -7,19 +7,27 @@ const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
 const inline = scripts.map(m => m[1]).find(s => s.includes("function calculateAnnualCost("));
 assert.ok(inline, "calculator helper must exist in index.html");
+const annualStart = inline.indexOf("function calculateAnnualCost(");
+const parseStart = inline.indexOf("function parseLocaleNumber(", annualStart);
+const calcStart = inline.indexOf("function calcularCusto(", parseStart);
+const calcEnd = inline.indexOf("function limparLeitura(", calcStart);
+assert.ok(annualStart >= 0 && parseStart > annualStart && calcStart > parseStart && calcEnd > calcStart,
+  "calculator functions must have explicit boundaries");
+const calculatorSource = inline.slice(annualStart, parseStart) +
+  inline.slice(parseStart, calcStart) + inline.slice(calcStart, calcEnd);
 
 const elements = new Map();
+const getElement = id => {
+  if (!elements.has(id)) elements.set(id, { value: "", innerHTML: "", dataset: {} });
+  return elements.get(id);
+};
 const context = {
-  document: {
-    getElementById: id => {
-      if (!elements.has(id)) elements.set(id, { value: "", innerHTML: "" });
-      return elements.get(id);
-    }
-  },
+  document: { getElementById: getElement },
+  $: getElement,
   Intl, Number, Math
 };
 vm.createContext(context);
-vm.runInContext(inline, context);
+vm.runInContext(calculatorSource, context);
 
 const calc = context.calculateAnnualCost;
 assert.deepEqual(JSON.parse(JSON.stringify(calc(3000, 0.15, 0.30, 50))), {
