@@ -27,7 +27,7 @@ test("Passo 2B carrega motor browser e consulta apenas ofertas ativas residencia
  assert.match(html,/validade_inicio<=today&&o\.validade_fim>=today/);
 });
 test("Passo 2B mostra custo, energia, termo fixo e diferença, sem avisos técnicos",()=>{
- for(const term of ["Custo no período","Energia:","Termo fixo:","Diferença:","Ofertas de eletricidade","Ofertas de gás","Não encontrámos ofertas para estes dados"])assert.ok(html.includes(term),term);
+ for(const term of ["Poupas ","por mês","Energia:","Termo fixo:","por ano","Ofertas de eletricidade","Ofertas de gás","Não encontrámos ofertas para estes dados"])assert.ok(html.includes(term),term);
  assert.doesNotMatch(html,/Avisos da comparação/);
 });
 test("Passo 2B não executa escrita no catálogo",()=>{
@@ -61,8 +61,10 @@ test("Passo 2B isola gás incompleto sem bloquear eletricidade; m³ converte",()
  assert.match(html,/convertido de m³ para kWh \(valor aproximado\)/);
 });
 test("Ofertas sem preços atuais confirmados não mostram poupança fictícia",()=>{
- assert.match(html,/r\.custoAtual\?'<p>Custo atual calculado/);
- assert.match(html,/A poupança face ao preço atual aparece quando a fatura traz os preços atuais/);
+ assert.match(html,/Poupas '\+money\(r\.poupancaMes\)\+' por mês/);
+ assert.match(html,/Poupança confirmada na análise gratuita/);
+ assert.match(html,/Não compensa face ao atual/);
+ assert.match(html,/Maior poupança/);
 });
 
 test("comparador autónomo de gás consulta apenas o termo fixo diário comum",()=>{

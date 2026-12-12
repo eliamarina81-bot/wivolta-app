@@ -30,7 +30,7 @@ test("Endesa dual com gás não identificado: compara apenas eletricidade sem in
  assert.equal(result.results.length,1);
  assert.equal(result.results[0].custoAtual,null);
  assert.equal(result.results[0].diferenca,null);
- assert.ok(result.warnings.some(w=>/poupança face ao preço atual/.test(w.message)));
+ assert.ok(result.warnings.some(w=>/poupança é confirmada na análise gratuita/.test(w.message)));
 });
 
 

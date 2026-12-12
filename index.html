@@ -1467,6 +1467,124 @@ function parseDirectBilledConsumptionRows(text){
  }
  return Object.keys(values).length?{values,prices}:null;
 }
+function extractCurrentPrices(text){
+ // Preços atuais e componentes (energia + termo fixo) da fatura, para
+ // calcular quanto a pessoa poupa. Linhas comuns PT, ex.:
+ // "Termo de Energia (Real) 459 kWh 0,170402 €", "Ativa Simples
+ // 752,00kWh X 0,220533 €/kWh", "Energia Simples 50 kWh 0,2023 €/kWh",
+ // "Consumo Eletricidade Vazio medido 45KWH 0,1728 €",
+ // "Termo de potencia: 30 dias x 0,3200 EUR/dia".
+ const lines=String(text||"").split(/\r?\n/).map(l=>l.replace(/\u00a0/g," ").trim()).filter(Boolean);
+ const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const prices={},values={},seen=new Set();
+ let section=null,termoEletricidade=null,termoGas=null,termoGenerico=null,termoDualTotal=null,descontoEnergia=0;
+ const comp={eletricidade:{energia:0,termo:0,temEnergia:false,temTermo:false,estimado:false},
+             gas:{energia:0,termo:0,temEnergia:false,temTermo:false,estimado:false}};
+ const excluir=/acesso\s+as?\s+redes|tarifas?\s+de\s+acesso|\bimposto|\biec\b|\bispe\b|\biva\b|audiovisual|oferta\s|acerto|leitura\s+(anterior|atual|inicial|final)|contador/i;
+ for(const line of lines){
+  const n=norm(line);
+  if(/^(tarifas? de acesso|acesso as redes|taxas e impostos|impostos e taxas)\b/.test(n))section="excluir";
+  else if(/^comercializacao\b/.test(n))section="eletricidade";
+  else if(/^(gas|gas natural|b gas)\b/.test(n)||/\bgas\s+fatura\b/.test(n)||(/gas natural/.test(n)&&!/eletricidade/.test(n))||/escalao\s*\d+\s+de\s+bp/.test(n))section="gas";
+  else if(/^(luz|eletricidade|a luz)\b/.test(n)||/\bluz\s+fatura\b/.test(n))section="eletricidade";
+  const dedupe=n.replace(/\s+/g," ");
+  if(seen.has(dedupe))continue;seen.add(dedupe);
+  // Desconto de energia da fatura atual (reduz o custo atual).
+  const desc=line.match(/desconto.*-\s*([\d.,]+)\s*(?:€|eur)/i);
+  if(desc){const v=parsePtNumber(desc[1]);if(v!==null&&v>0)descontoEnergia+=v;continue;}
+  // Termos fixos combinados luz+gás (dual fictícia): total sem repartição.
+  if(/termos?\s+fixos?\s*\(.*(?:eletricidade|gas).*(?:\+|e).*(?:gas|eletricidade)/i.test(n)){
+   const m=line.match(/=\s*([\d.,]+)\s*(?:€|eur)/i)||line.match(/([\d.,]+)\s*(?:€|eur)\s*$/i);
+   if(m){const v=parsePtNumber(m[1]);if(v!==null&&v>0)termoDualTotal=v;}
+   continue;
+  }
+  // Termo fixo / potência em €/dia.
+  if(/(termo|potencia)/.test(n)&&/(€|eur)\s*\/\s*dia|dias?\s*[x×]/.test(n)&&!/kwh/.test(n)){
+   const m=line.match(/([\d.,]+)\s*(?:€|eur)\s*\/\s*dia/i);
+   if(m){
+    const precoDia=parsePtNumber(m[1]);
+    const diasM=line.match(/(\d+(?:[,.]\d+)?)\s*dias?\s*[x×]/i);
+    const totalM=line.match(/=\s*([\d.,]+)\s*(?:€|eur)/i);
+    const dias=diasM?parsePtNumber(diasM[1]):null;
+    const total=totalM?parsePtNumber(totalM[1]):(dias!==null&&precoDia!==null?dias*precoDia:null);
+    if(precoDia!==null&&precoDia>0&&precoDia<5){
+     const ehGas=section==="gas"||/escalao|termo\s+fixo\s+(?:de\s+)?gas|gas\s+natural/.test(n);
+     const ehLuz=section==="eletricidade"||/potencia|eletricidade/.test(n);
+     if(ehGas&&!ehLuz){if(termoGas===null)termoGas=precoDia;if(total!==null){comp.gas.termo+=total;comp.gas.temTermo=true;}}
+     else if(ehLuz){if(termoEletricidade===null)termoEletricidade=precoDia;if(total!==null){comp.eletricidade.termo+=total;comp.eletricidade.temTermo=true;}}
+     else{if(termoGenerico===null)termoGenerico=precoDia;if(total!==null){comp._generico={termo:total,precoDia};}}
+    }
+    continue;
+   }
+  }
+  if(section==="excluir"||excluir.test(n))continue;
+  // Linha de energia faturada: quantidade kWh seguida de preço unitário
+  // (com ou sem €/kWh) e, opcionalmente, valor da linha.
+  const m=line.match(/([\d]{1,3}(?:[ .]\d{3})*(?:[,.]\d+)?|\d+(?:[,.]\d+)?)\s*k\s*w\s*h\b\s*(?:[x×]\s*)?([\d]+(?:[,.]\d+)?)?\s*(?:€|eur)?\s*(\/\s*k\s*w\s*h)?(.*)$/i);
+  if(!m)continue;
+  const rotulo=norm(line.slice(0,m.index));
+  if(!/(termo de energia|ativa|energia|consumo|eletricidade|gas|simples|vazio|ponta|cheias?|fora)/.test(rotulo))continue;
+  const kwh=parsePtNumber(m[1]);if(kwh===null||kwh<=0||kwh>15000)continue;
+  let key=null;
+  if(/fora\s+(?:de\s+)?vazio|cheio\s*\/\s*f\.?\s*vazio/.test(rotulo))key="fora";
+  else if(/\bvazio\b/.test(rotulo))key="vazio";
+  else if(/\bponta\b/.test(rotulo))key="ponta";
+  else if(/\bcheias?\b/.test(rotulo))key="cheias";
+  else if(/\bgas\b/.test(rotulo)||section==="gas")key="gas";
+  else key="simples";
+  const grupo=key==="gas"?"gas":"eletricidade";
+  let preco=m[2]!==undefined?parsePtNumber(m[2]):null;
+  const resto=String(m[4]||"");
+  const totalM=resto.match(/([\d.,]+)\s*(?:€|eur)/i);
+  let valorLinha=totalM?parsePtNumber(totalM[1]):null;
+  if(preco!==null&&(preco<=0||preco>1.5)){
+   // Sem €/kWh, um valor alto a seguir aos kWh é o valor da linha.
+   if(!m[3]&&valorLinha===null){valorLinha=preco;preco=kwh>0?valorLinha/kwh:null;}
+   else preco=null;
+  }
+  if(preco!==null&&preco>0){
+   // Só linhas com preço são consumo faturado utilizável como fallback;
+   // "Consumo total X kWh" sem preço pode ser histórico/leitura.
+   values[key]=Number(((values[key]||0)+kwh).toFixed(3));
+   if(prices[key]===undefined)prices[key]=preco;
+   if(valorLinha===null)valorLinha=kwh*preco;
+  }
+  if(valorLinha!==null&&valorLinha>0){comp[grupo].energia+=valorLinha;comp[grupo].temEnergia=true;}
+ }
+ // Termo genérico ("Termo fixo: 30 dias x ...") numa fatura de uma só
+ // energia pertence a essa energia.
+ if(comp._generico){
+  const soGas=comp.gas.temEnergia&&!comp.eletricidade.temEnergia;
+  const destino=soGas?"gas":"eletricidade";
+  if(destino==="gas"&&termoGas===null)termoGas=comp._generico.precoDia;
+  if(destino==="eletricidade"&&termoEletricidade===null)termoEletricidade=comp._generico.precoDia;
+  comp[destino].termo+=comp._generico.termo;comp[destino].temTermo=true;delete comp._generico;
+ }
+ // Desconto e termos combinados: repartir proporcionalmente ao custo de
+ // energia de cada grupo, assinalado como estimado (nunca inventar total).
+ const energiaTotal=comp.eletricidade.energia+comp.gas.energia;
+ const quotas={eletricidade:energiaTotal>0?comp.eletricidade.energia/energiaTotal:0,
+               gas:energiaTotal>0?comp.gas.energia/energiaTotal:0};
+ const repartir=(total,campo)=>{
+  if(!total||energiaTotal<=0)return;
+  for(const g of ["eletricidade","gas"]){
+   if(quotas[g]<=0)continue;
+   comp[g][campo]+=total*quotas[g];
+   comp[g].estimado=true;
+   if(campo==="termo")comp[g].temTermo=true;
+  }
+ };
+ if(descontoEnergia>0)repartir(-descontoEnergia,"energia");
+ if(termoDualTotal!==null)repartir(termoDualTotal,"termo");
+ const componentes={};
+ for(const g of ["eletricidade","gas"]){
+  if(comp[g].temEnergia&&comp[g].temTermo)
+   componentes[g]={energia:Number(comp[g].energia.toFixed(2)),termoFixo:Number(comp[g].termo.toFixed(2)),
+    total:Number((comp[g].energia+comp[g].termo).toFixed(2)),estimado:comp[g].estimado,fonte:"componentes da fatura (energia + termo fixo)"};
+ }
+ return {prices,values,termoEletricidade,termoGas,componentes};
+}
+
 function parseFaturaText(text){
  const clean=String(text||"").replace(/\u00a0/g," ");
  const normalized=normalizeOcrLine(clean);
@@ -1479,6 +1597,7 @@ function parseFaturaText(text){
  // Motor genérico: identifica secções e natureza dos valores, sem regras por fornecedor.
  const structured=extractStructuredConsumptions(clean);
  const directBilled=parseDirectBilledConsumptionRows(clean);
+ const currentPrices=extractCurrentPrices(clean);
  // Uma fatura simples pode discriminar os registos do contador; preços unitários iguais não criam um ciclo tri-horário.
  const simpleTariffRegisterRows=(structured?.entries||[]).filter(e=>e.period&&e.kind!=="total");
  const simpleTariffRegisterPrices=simpleTariffRegisterRows.map(e=>{const match=String(e.line||"").match(/([\d.,]+)\s*€\s*\/\s*kwh/i);return match?parsePtNumber(match[1]):null;});
@@ -1523,13 +1642,13 @@ function parseFaturaText(text){
  const gasDetails=extractNaturalGasDetails(clean);
  const explicitBilledGasKwh=extractExplicitBilledGasKwh(clean);
  const sectionTotals=extractInvoiceSectionTotals(clean);
- const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(edpBilled?.gas_kwh??explicitBilledGasKwh??reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh??null);
+ const resolvedGasKwh=endesaDual?.gas?.confirmado?endesaDual.gas.kwh:(edpBilled?.gas_kwh??explicitBilledGasKwh??reconciliation?.consumo_bruto_detetado?.gas_kwh??gasDetails.gas_kwh??currentPrices.values?.gas??null);
  const gasAmbiguous=gasDetails.gas_ambiguous===true;
  const cleanValue=v=>String(v||"").replace(/[ ]/g,"").replace(",",".");
  const nif=findNif(clean),cpe=findCode(clean,"CPE"),cui=findCode(clean,"CUI");
- const periodValue=key=>{if(ignoreHistoricalPeriods||simpleTariffHasEqualRegisterPrice)return "";const hourlyValue=hourly?.values?.[key];if(hourlyValue!==undefined&&hourlyValue!==null&&String(hourlyValue)!=="")return String(hourlyValue);const structuredKey=key==="fora"?"foraDeVazio":key;const structuredValue=structured?.byPeriod?.[structuredKey];if(typeof structuredValue==="number")return String(structuredValue);const directValue=directBilled?.values?.[key];return typeof directValue==="number"?String(directValue):"";};
+ const periodValue=key=>{if(ignoreHistoricalPeriods||simpleTariffHasEqualRegisterPrice)return "";const hourlyValue=hourly?.values?.[key];if(hourlyValue!==undefined&&hourlyValue!==null&&String(hourlyValue)!=="")return String(hourlyValue);const structuredKey=key==="fora"?"foraDeVazio":key;const structuredValue=structured?.byPeriod?.[structuredKey];if(typeof structuredValue==="number")return String(structuredValue);const directValue=directBilled?.values?.[key]??currentPrices.values?.[key];return typeof directValue==="number"?String(directValue):"";};
  const directCycle=directBilled?.values?.ponta!==undefined&&directBilled?.values?.cheias!==undefined&&directBilled?.values?.vazio!==undefined?"tri-horário":(directBilled?.values?.fora!==undefined&&directBilled?.values?.vazio!==undefined?"bi-horário":null);const resolvedTariff=tariffConflict?"simples/por confirmar":(tarifaDeclarada||hourly?.tarifa||structured.ciclo||directCycle||tarifaPorRotulos||tarifaFallback);
- const invoicePeriod=findInvoicePeriod(clean);let invoiceTotal=reconciliation.totais_fatura?.total_eur!==null&&reconciliation.totais_fatura?.total_eur!==undefined?reconciliation.totais_fatura.total_eur.toFixed(2):findInvoiceTotal(clean);if(edpBilled){const edpPayable=extractEdpPayableTotal(clean);if(edpPayable)invoiceTotal=edpPayable;}if(galpInvoice){const valueLabel=clean.match(/o\\s+valor\\s+(?:deste\\s+)?documento\\s+e[\\s\\S]{0,180}?((?:\\d{1,3}(?:[ .]\\d{3})*|\\d+)[,.]\\d{2})\\s*€/i);if(valueLabel){const amount=parsePtNumber(valueLabel[1]);if(amount!==null)invoiceTotal=amount.toFixed(2);}}return {reconciliacao:reconciliation,validacao:{consumo_luz_por_validar:reconciliationBlocksElectricity},fornecedor,titular:findTitular(clean),morada:findMorada(clean),nif,cpe,cui,email:findEmail(clean),telemovel:findTelemovel(clean),potencia:findPower(clean),periodo_inicio:invoicePeriod.inicio,periodo_fim:invoicePeriod.fim,total_fatura:invoiceTotal,...sectionTotals,tarifa:resolvedTariff,simples:edpBilled?.electricidade_kwh!==null&&edpBilled?.electricidade_kwh!==undefined?String(edpBilled.electricidade_kwh):((resolvedTariff==="bi-horário"||resolvedTariff==="tri-horário"||Boolean(hourly))?"":(safeSimple||(directBilled?.values?.simples!==undefined?String(directBilled.values.simples):""))),preco_simples:directBilled?.prices?.simples??null,preco_fora_vazio:directBilled?.prices?.fora??null,preco_vazio:directBilled?.prices?.vazio??null,preco_cheias:directBilled?.prices?.cheias??null,preco_ponta:directBilled?.prices?.ponta??null,preco_gas_kwh:directBilled?.prices?.gas??null,fora:periodValue("fora"),vazio:periodValue("vazio"),cheias:periodValue("cheias"),ponta:periodValue("ponta"),gas:resolvedGasKwh===null?"":String(resolvedGasKwh),gas_m3:gasDetails.gas_m3,gas_pcs_kwh_m3:gasDetails.gas_pcs_kwh_m3,gas_kwh:resolvedGasKwh,gas_escalao:gasDetails.gas_escalao,warnings:[...new Set([...warnings,...(gasAmbiguous?["Consumos de gás repetidos ou sem períodos identificáveis; valor não agregado. Confirme manualmente."]:[])].map(w=>String(w).trim()))].filter((w,i,arr)=>!/^Linha com vários valores kWh/.test(w)||arr.findIndex(x=>/^Linha com vários valores kWh/.test(x))===i),validacao:{nif:validateNif(nif),cpe:validateCpe(cpe),cui:validateCui(cui),consumo_luz_por_validar:reconciliationBlocksElectricity}};
+ const invoicePeriod=findInvoicePeriod(clean);let invoiceTotal=reconciliation.totais_fatura?.total_eur!==null&&reconciliation.totais_fatura?.total_eur!==undefined?reconciliation.totais_fatura.total_eur.toFixed(2):findInvoiceTotal(clean);if(edpBilled){const edpPayable=extractEdpPayableTotal(clean);if(edpPayable)invoiceTotal=edpPayable;}if(galpInvoice){const valueLabel=clean.match(/o\\s+valor\\s+(?:deste\\s+)?documento\\s+e[\\s\\S]{0,180}?((?:\\d{1,3}(?:[ .]\\d{3})*|\\d+)[,.]\\d{2})\\s*€/i);if(valueLabel){const amount=parsePtNumber(valueLabel[1]);if(amount!==null)invoiceTotal=amount.toFixed(2);}}const simplesFallback=(!galpConsumptionMismatch&&(findPower(clean)||currentPrices.values?.gas===undefined))?currentPrices.values?.simples:undefined;return {reconciliacao:reconciliation,validacao:{consumo_luz_por_validar:reconciliationBlocksElectricity},fornecedor,titular:findTitular(clean),morada:findMorada(clean),nif,cpe,cui,email:findEmail(clean),telemovel:findTelemovel(clean),potencia:findPower(clean),periodo_inicio:invoicePeriod.inicio,periodo_fim:invoicePeriod.fim,total_fatura:invoiceTotal,...sectionTotals,tarifa:resolvedTariff,simples:edpBilled?.electricidade_kwh!==null&&edpBilled?.electricidade_kwh!==undefined?String(edpBilled.electricidade_kwh):((resolvedTariff==="bi-horário"||resolvedTariff==="tri-horário"||Boolean(hourly))?"":(safeSimple||(directBilled?.values?.simples!==undefined?String(directBilled.values.simples):(simplesFallback!==undefined?String(simplesFallback):"")))),preco_simples:directBilled?.prices?.simples??currentPrices.prices?.simples??null,preco_fora_vazio:directBilled?.prices?.fora??currentPrices.prices?.fora??null,preco_vazio:directBilled?.prices?.vazio??currentPrices.prices?.vazio??null,preco_cheias:directBilled?.prices?.cheias??currentPrices.prices?.cheias??null,preco_ponta:directBilled?.prices?.ponta??currentPrices.prices?.ponta??null,preco_gas_kwh:directBilled?.prices?.gas??currentPrices.prices?.gas??null,termo_fixo_dia:currentPrices.termoEletricidade,termo_fixo_gas_dia:currentPrices.termoGas,custo_atual_componentes:currentPrices.componentes,fora:periodValue("fora"),vazio:periodValue("vazio"),cheias:periodValue("cheias"),ponta:periodValue("ponta"),gas:resolvedGasKwh===null?"":String(resolvedGasKwh),gas_m3:gasDetails.gas_m3,gas_pcs_kwh_m3:gasDetails.gas_pcs_kwh_m3,gas_kwh:resolvedGasKwh,gas_escalao:gasDetails.gas_escalao,warnings:[...new Set([...warnings,...(gasAmbiguous?["Consumos de gás repetidos ou sem períodos identificáveis; valor não agregado. Confirme manualmente."]:[])].map(w=>String(w).trim()))].filter((w,i,arr)=>!/^Linha com vários valores kWh/.test(w)||arr.findIndex(x=>/^Linha com vários valores kWh/.test(x))===i),validacao:{nif:validateNif(nif),cpe:validateCpe(cpe),cui:validateCui(cui),consumo_luz_por_validar:reconciliationBlocksElectricity}};
 }
 function detectarCondicoesContrato(text){const source=String(text||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const semFidelizacao=/\bsem\s+(?:periodo\s+de\s+)?fidelizacao\b|\bnao\s+(?:tem|existe)\s+fidelizacao\b/.test(source);const fidelizacaoAtiva=/fidelizacao|permanencia|penalizacao\s+por\s+(?:saida|cancelamento)|periodo\s+de\s+permanencia/.test(source);return {tarifaSocial:/tarifa\s+social|desconto\s+social|encargo\s+tarifa\s+social/.test(source),fidelizacao:fidelizacaoAtiva&&!semFidelizacao};}
 // Avisos internos do leitor são técnicos e podem repetir-se; para o utilizador
@@ -1595,7 +1714,7 @@ function preencherAdesaoAPartirDaFatura(dados){
  if(same&&billing&&supply&&same.checked){billing.value=supply.value;billing.readOnly=true;}
 }
 function mostrarCampos(d,text){window.wivoltaInvoiceAIConflicts=[];window.wivoltaInvoiceStructuralBlockers=[];if(wivoltaConfirmationGate){wivoltaConfirmationGate.setHardBlockers([]);wivoltaConfirmationGate.resetForNewInvoice();const structural=[];if(d.validacao?.consumo_luz_por_validar===true)structural.push({campo:"consumo_luz",scope:"electricidade",status:"pending"});const gasMentioned=/g[aá]s\s+natural|consumo\s+de\s+g[aá]s/i.test(String(text||""))||Boolean(d.gas_m3||d.gas_escalao);if(gasMentioned&&d.reconciliacao?.validacao?.consumo_gas_confirmado!==true)structural.push({campo:"consumo_gas",scope:"gas",status:"pending"});window.wivoltaInvoiceStructuralBlockers=structural;wivoltaConfirmationGate.setHardBlockers(structural);}const conditions=detectarCondicoesContrato(text);$("ocr-tarifa-social").value=conditions.tarifaSocial?"sim":"";$("ocr-fidelizacao").value=conditions.fidelizacao?"sim":"";const summaryText=(id,value)=>{const el=$(id);if(el)el.textContent=value||"Não identificado";};summaryText("wivolta-summary-supplier",d.fornecedor);const detected=[d.simples,d.fora,d.vazio,d.cheias,d.ponta].filter(Boolean).map(Number).filter(Number.isFinite).reduce((a,b)=>a+b,0);const consumptionPending=d.validacao?.consumo_luz_por_validar===true;summaryText("wivolta-summary-consumption",detected>0?detected.toLocaleString("pt-PT")+" kWh":"Não identificado");const period=d.reconciliacao?.periodo_fatura||{};const start=period.inicio||d.periodo_inicio,end=period.fim||d.periodo_fim;const parseDateValue=value=>{const parsed=parseInvoiceDate(value);return parsed?parsed.toLocaleDateString("pt-PT"):null;};const days=period.dias||(start&&end?Math.round((parseInvoiceDate(end)-parseInvoiceDate(start))/86400000)+1:null);summaryText("wivolta-summary-period",start&&end?(parseDateValue(start)+" a "+parseDateValue(end)+(days?" · "+days+" dias":"")):"Período não identificado");const intro=$("wivolta-invoice-summary-intro");if(intro)intro.textContent=consumptionPending?"Vê se os dados estão certos; podes corrigir em baixo.":"Confirma os dados principais para veres as ofertas disponíveis.";const continueButton=$("wivolta-continue-comparison");const displayMode=window.wivoltaSelectedEnergyMode||(d.gas_kwh!==null&&d.gas_kwh!==undefined?"dual":"electricidade");if(continueButton)continueButton.textContent=displayMode==="gas"?"Ver ofertas de gás":displayMode==="dual"?"Ver ofertas de luz + gás":"Ver ofertas de eletricidade";
- const correctionDetails=$("ocr-fornecedor")?.closest?.("details");if(correctionDetails){correctionDetails.open=consumptionPending;const correctionSummary=correctionDetails.querySelector("summary");if(correctionSummary)correctionSummary.textContent="Corrigir algum dado";}summaryText("wivolta-summary-power",d.potencia?d.potencia+" kVA":"Não identificada");summaryText("wivolta-summary-total",d.total_fatura?d.total_fatura+" €":"Não identificado");summaryText("wivolta-summary-gas",d.gas_kwh!==null&&d.gas_kwh!==undefined?String(d.gas_kwh)+" kWh":(d.gas_m3!==null&&d.gas_m3!==undefined?"≈ "+Math.round(d.gas_m3*(d.gas_pcs_kwh_m3||11.63))+" kWh (convertido de m³, aproximado)":"Não identificado"));summaryText("wivolta-summary-gas-m3",d.gas_m3!==null&&d.gas_m3!==undefined?String(d.gas_m3)+" m³":"Não identificado");summaryText("wivolta-summary-gas-pcs",d.gas_pcs_kwh_m3!==null&&d.gas_pcs_kwh_m3!==undefined?String(d.gas_pcs_kwh_m3)+" kWh/m³":"Não identificado");summaryText("wivolta-summary-gas-escalao",d.gas_escalao!==null&&d.gas_escalao!==undefined?"Escalão "+d.gas_escalao:"Não identificado");const contractNotes=$("wivolta-contract-notes");if(contractNotes){const notes=[];notes.push(conditions.tarifaSocial?"A fatura menciona Tarifa/Desconto Social.":"A fatura não menciona Tarifa/Desconto Social.");notes.push(conditions.fidelizacao?"A fatura menciona fidelização/permanência/penalização.":"A fatura não menciona fidelização ou penalização.");contractNotes.textContent=notes.join(" ");}window.wivoltaLocalInvoiceSummary=getWivoltaLocalSummary(d);const keys={fornecedor:"ocr-fornecedor",titular:"ocr-titular",morada:"ocr-morada",nif:"ocr-nif",cpe:"ocr-cpe",cui:"ocr-cui",potencia:"ocr-potencia",periodo_inicio:"ocr-periodo-inicio",periodo_fim:"ocr-periodo-fim",total_fatura:"ocr-total-fatura",tarifa:"ocr-tarifa",simples:"ocr-simples",fora:"ocr-fora",vazio:"ocr-vazio",cheias:"ocr-cheias",ponta:"ocr-ponta",gas:"ocr-gas",gas_m3:"ocr-gas-m3",gas_pcs_kwh_m3:"ocr-gas-pcs",gas_escalao:"ocr-gas-escalao",preco_simples:"ocr-preco-simples",preco_fora_vazio:"ocr-preco-fora",preco_vazio:"ocr-preco-vazio",preco_cheias:"ocr-preco-cheias",preco_ponta:"ocr-preco-ponta",preco_gas_kwh:"ocr-preco-gas"};for(const [k,id] of Object.entries(keys))$(id).value=d[k]||"";$("ocr-validacao").textContent=avisosSimplesParaUtilizador(d.warnings,d).join(" ");$("ocr-texto").value=text;$("ocr-resultados").classList.remove("hidden");preencherComparadorGasAPartirDaFatura();preencherAdesaoAPartirDaFatura(d);}
+ const correctionDetails=$("ocr-fornecedor")?.closest?.("details");if(correctionDetails){correctionDetails.open=consumptionPending;const correctionSummary=correctionDetails.querySelector("summary");if(correctionSummary)correctionSummary.textContent="Corrigir algum dado";}summaryText("wivolta-summary-power",d.potencia?d.potencia+" kVA":"Não identificada");summaryText("wivolta-summary-total",d.total_fatura?d.total_fatura+" €":"Não identificado");summaryText("wivolta-summary-gas",d.gas_kwh!==null&&d.gas_kwh!==undefined?String(d.gas_kwh)+" kWh":(d.gas_m3!==null&&d.gas_m3!==undefined?"≈ "+Math.round(d.gas_m3*(d.gas_pcs_kwh_m3||11.63))+" kWh (convertido de m³, aproximado)":"Não identificado"));summaryText("wivolta-summary-gas-m3",d.gas_m3!==null&&d.gas_m3!==undefined?String(d.gas_m3)+" m³":"Não identificado");summaryText("wivolta-summary-gas-pcs",d.gas_pcs_kwh_m3!==null&&d.gas_pcs_kwh_m3!==undefined?String(d.gas_pcs_kwh_m3)+" kWh/m³":"Não identificado");summaryText("wivolta-summary-gas-escalao",d.gas_escalao!==null&&d.gas_escalao!==undefined?"Escalão "+d.gas_escalao:"Não identificado");const contractNotes=$("wivolta-contract-notes");if(contractNotes){const notes=[];notes.push(conditions.tarifaSocial?"A fatura menciona Tarifa/Desconto Social.":"A fatura não menciona Tarifa/Desconto Social.");notes.push(conditions.fidelizacao?"A fatura menciona fidelização/permanência/penalização.":"A fatura não menciona fidelização ou penalização.");contractNotes.textContent=notes.join(" ");}window.wivoltaLocalInvoiceSummary=getWivoltaLocalSummary(d);const keys={fornecedor:"ocr-fornecedor",titular:"ocr-titular",morada:"ocr-morada",nif:"ocr-nif",cpe:"ocr-cpe",cui:"ocr-cui",potencia:"ocr-potencia",periodo_inicio:"ocr-periodo-inicio",periodo_fim:"ocr-periodo-fim",total_fatura:"ocr-total-fatura",tarifa:"ocr-tarifa",simples:"ocr-simples",fora:"ocr-fora",vazio:"ocr-vazio",cheias:"ocr-cheias",ponta:"ocr-ponta",gas:"ocr-gas",gas_m3:"ocr-gas-m3",gas_pcs_kwh_m3:"ocr-gas-pcs",gas_escalao:"ocr-gas-escalao",preco_simples:"ocr-preco-simples",preco_fora_vazio:"ocr-preco-fora",preco_vazio:"ocr-preco-vazio",preco_cheias:"ocr-preco-cheias",preco_ponta:"ocr-preco-ponta",preco_gas_kwh:"ocr-preco-gas",termo_fixo_dia:"ocr-termo-eletricidade",termo_fixo_gas_dia:"ocr-termo-gas"};for(const [k,id] of Object.entries(keys))$(id).value=d[k]??"";window.wivoltaCustoAtualComponentes=d.custo_atual_componentes||null;$("ocr-validacao").textContent=avisosSimplesParaUtilizador(d.warnings,d).join(" ");$("ocr-texto").value=text;$("ocr-resultados").classList.remove("hidden");preencherComparadorGasAPartirDaFatura();preencherAdesaoAPartirDaFatura(d);}
 document.addEventListener("DOMContentLoaded",()=>{
  setupWivoltaConfirmationGate();
  verificarDisponibilidadeIA();
@@ -1701,7 +1820,7 @@ function createWivoltaConfirmationGate({confirmCheckboxEl,compareButtonEl,status
   ponta:$("ocr-ponta")?.value||"",
   gas:$("ocr-gas")?.value||"",
   gasM3:$("ocr-gas-m3")?.value||"",gasPcs:$("ocr-gas-pcs")?.value||"",gasEscalao:$("ocr-gas-escalao")?.value||"",
-  periodoInicio:$("ocr-periodo-inicio")?.value||"",periodoFim:$("ocr-periodo-fim")?.value||"",totalFatura:$("ocr-total-fatura")?.value||"",precoSimples:$("ocr-preco-simples")?.value||"",precoFora:$("ocr-preco-fora")?.value||"",precoVazio:$("ocr-preco-vazio")?.value||"",precoCheias:$("ocr-preco-cheias")?.value||"",precoPonta:$("ocr-preco-ponta")?.value||"",precoGas:$("ocr-preco-gas")?.value||"",termoEletricidade:$("ocr-termo-eletricidade")?.value||"",termoGas:$("ocr-termo-gas")?.value||"",ivaIncluido:$("ocr-iva-incluido")?.value||"",fimDesconto:$("ocr-fim-desconto")?.value||"",fimFidelizacao:$("ocr-fim-fidelizacao")?.value||"",fidelizacaoCondicoes:$("ocr-fidelizacao-condicoes")?.value||"",anualSimples:$("ocr-anual-simples")?.value||"",anualFora:$("ocr-anual-fora")?.value||"",anualVazio:$("ocr-anual-vazio")?.value||"",anualCheias:$("ocr-anual-cheias")?.value||"",anualPonta:$("ocr-anual-ponta")?.value||"",anualGas:$("ocr-anual-gas")?.value||"",tarifaSocial:$("ocr-tarifa-social")?.value||"",
+  periodoInicio:$("ocr-periodo-inicio")?.value||"",periodoFim:$("ocr-periodo-fim")?.value||"",totalFatura:$("ocr-total-fatura")?.value||"",precoSimples:$("ocr-preco-simples")?.value||"",precoFora:$("ocr-preco-fora")?.value||"",precoVazio:$("ocr-preco-vazio")?.value||"",precoCheias:$("ocr-preco-cheias")?.value||"",precoPonta:$("ocr-preco-ponta")?.value||"",precoGas:$("ocr-preco-gas")?.value||"",termoEletricidade:$("ocr-termo-eletricidade")?.value||"",termoGas:$("ocr-termo-gas")?.value||"",custoAtualComponentes:window.wivoltaCustoAtualComponentes||null,ivaIncluido:$("ocr-iva-incluido")?.value||"",fimDesconto:$("ocr-fim-desconto")?.value||"",fimFidelizacao:$("ocr-fim-fidelizacao")?.value||"",fidelizacaoCondicoes:$("ocr-fidelizacao-condicoes")?.value||"",anualSimples:$("ocr-anual-simples")?.value||"",anualFora:$("ocr-anual-fora")?.value||"",anualVazio:$("ocr-anual-vazio")?.value||"",anualCheias:$("ocr-anual-cheias")?.value||"",anualPonta:$("ocr-anual-ponta")?.value||"",anualGas:$("ocr-anual-gas")?.value||"",tarifaSocial:$("ocr-tarifa-social")?.value||"",
   fidelizacao:$("ocr-fidelizacao")?.value||""
  });
  const sync=()=>{
@@ -2498,13 +2617,22 @@ $("gas-compare").addEventListener("click",async()=>{
    const cabecalho=g!==grupoAtual?'<h4 style="margin:16px 0 8px">'+esc(rotuloGrupo[g]||"Ofertas")+'</h4>':"";
    grupoAtual=g;
    const etiquetas=(r.tarifa.etiquetas||[]).map(e=>'<span style="display:inline-block;background:#eef6f8;color:#075c70;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin:2px 4px 2px 0">'+esc(e)+'</span>').join("");
-   const card='<article class="tarifa-card'+(extra?' wivolta-oferta-extra':'')+'"'+(extra?' data-grupo-extra="'+esc(g)+'" hidden':"")+'><div><strong>'+esc(r.tarifa.comercializador||"Comercializador")+' — '+esc(r.tarifa.plano||"Tarifa")+'</strong>'+(etiquetas?'<p style="margin:6px 0">'+etiquetas+'</p>':"")+'<p>Período: '+r.dias+' dias · valores sem IVA</p><p>Energia: '+money(r.custos.energia)+'</p><p>Termo fixo: '+money(r.custos.termoFixo)+'</p><p><b>Custo no período: '+money(r.custos.total)+' (sem IVA)</b></p>'+(r.custoAtual?'<p>Custo atual calculado com os preços confirmados da fatura: '+money(r.custoAtual.total)+'</p><p><b>Diferença: '+money(r.diferenca)+(r.diferenca>0?" de poupança potencial":r.diferenca<0?" mais caro":" — sem diferença")+'</b></p>':"")+'<small>Preços-base do catálogo, sem descontos condicionais'+(r.tarifa.precosAtualizados?' · preços atualizados a '+esc(r.tarifa.precosAtualizados):"")+'.</small><button type="button" class="btn-primary wa-select-offer" data-offer-index="'+i+'" style="margin-top:10px">Escolher esta oferta</button></div></article>';
+   const selo=r.maiorPoupanca?'<span style="display:inline-block;background:#0d9488;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;margin-left:8px">Maior poupança</span>':"";
+   const grande=r.custoAtual
+     ?(r.compensa?'<p style="font-size:30px;font-weight:900;color:#0d9488;margin:8px 0 2px">Poupas '+money(r.poupancaMes)+' por mês</p>'
+                  :'<p style="font-size:22px;font-weight:900;color:#9a3412;margin:8px 0 2px">Não compensa face ao atual</p>')
+     :'<p style="font-size:20px;font-weight:900;color:#075c70;margin:8px 0 2px">Poupança confirmada na análise gratuita</p>';
+   const detalhe=r.custoAtual
+     ?'<small>≈ '+money(Math.abs(r.poupancaAno))+' por ano · custo atual '+money(r.custoAtual.total)+' vs '+money(r.custos.total)+' nesta oferta, em '+r.dias+' dias, valores sem IVA'+(r.custoAtual.estimado?" (custo atual estimado a partir das componentes da fatura)":"")+'.</small>'
+     :'<small>Custo nesta oferta: '+money(r.custos.total)+' em '+r.dias+' dias, valores sem IVA. Sem preços atuais na fatura, confirmamos a poupança contigo antes de qualquer mudança.</small>';
+   const desconto=r.tarifa.descontoCondicional?'<p style="font-size:12px;color:#92400e">Desconto condicional não incluído nestes valores: '+esc(r.tarifa.descontoCondicional)+'</p>':"";
+   const card='<article class="tarifa-card'+(extra?' wivolta-oferta-extra':'')+'"'+(extra?' data-grupo-extra="'+esc(g)+'" hidden':"")+'><div><strong>'+esc(r.tarifa.comercializador||"Comercializador")+' — '+esc(r.tarifa.plano||"Tarifa")+'</strong>'+selo+(etiquetas?'<p style="margin:6px 0">'+etiquetas+'</p>':"")+grande+detalhe+'<p style="font-size:13px;color:#475569">Energia: '+money(r.custos.energia)+' · Termo fixo: '+money(r.custos.termoFixo)+' · Período: '+r.dias+' dias</p>'+desconto+'<small>Preços-base do catálogo, sem descontos condicionais'+(r.tarifa.precosAtualizados?' · preços atualizados a '+esc(r.tarifa.precosAtualizados):"")+'.</small><button type="button" class="btn-primary wa-select-offer" data-offer-index="'+i+'" style="margin-top:10px">Escolher esta oferta</button></div></article>';
    const ultimoDoGrupo=contagem[g]===totais[g];
    const botao=ultimoDoGrupo&&totais[g]>TOP?'<button type="button" class="btn-secondary wivolta-ver-mais" data-ver-mais="'+esc(g)+'" aria-expanded="false" style="margin:4px 0 12px">Ver mais ofertas ('+(totais[g]-TOP)+')</button>':"";
    return cabecalho+card+botao;
   }).join("");
   const avisoSimples=(result.results||[]).length
-    ?((result.warnings||[]).find(w=>w.code==="GAS_M3_CONVERTED")?.message||(result.warnings||[]).find(w=>w.code==="CYCLE_AGGREGATED")?.message||((result.results||[]).some(r=>!r.custoAtual)?"As 3 ofertas mais baratas de cada tipo, ordenadas por custo para o teu consumo, valores sem IVA. A poupança face ao preço atual aparece quando a fatura traz os preços atuais.":""))
+    ?((result.warnings||[]).find(w=>w.code==="GAS_M3_CONVERTED")?.message||(result.warnings||[]).find(w=>w.code==="CYCLE_AGGREGATED")?.message||((result.results||[]).some(r=>!r.custoAtual)?"Ofertas por ordem de poupança para o teu consumo, valores sem IVA.":""))
     :"Não encontrámos ofertas para estes dados. Confirma o consumo e a potência em «Corrigir algum dado», ou envia a fatura por WhatsApp e tratamos nós.";
   out.innerHTML=(avisoSimples?'<p style="font-size:13px;color:#475569">'+esc(avisoSimples)+'</p>':"")+partes+
    '<p style="font-size:12px;margin-top:12px">Valores sem IVA. Se já estiveres numa boa tarifa, dizemos-te para não mudares. Sem registo, decisão sempre tua.</p>';

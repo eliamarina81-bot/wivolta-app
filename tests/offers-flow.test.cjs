@@ -257,3 +257,104 @@ test("pré-publicação: comparador manual eletricidade acessível, top3 real, s
   assert.doesNotMatch(html, /Confirme sempre|Indique o consumo|Pode completar/);
   assert.match(html, /Confirma sempre os valores/);
 });
+
+
+test("poupança grande por mês, por ordem decrescente, com selo Maior poupança", () => {
+  const d = parseInvoice(FAKE_BI);
+  assert.equal(d.termo_fixo_dia, 0.32, "extrai termo de potência €/dia");
+  const raw = { potencia: d.potencia, tarifa: d.tarifa, fora: d.fora, vazio: d.vazio,
+    periodoInicio: d.periodo_inicio, periodoFim: d.periodo_fim,
+    precoFora: String(d.preco_fora_vazio), precoVazio: String(d.preco_vazio),
+    termoEletricidade: String(d.termo_fixo_dia), custoAtualComponentes: d.custo_atual_componentes };
+  const exposed = engine.exposeConfirmedInvoiceSnapshot(raw, true);
+  exposed.snapshot.ivaIncluido = false; exposed.snapshot.tarifaAtual.ivaIncluido = false;
+  const result = engine.compareConfirmedInvoice(exposed.snapshot,
+    engine.mapCatalogOffers(catalog, 6.9, "2026-12-12"));
+  const luz = result.results.filter(r => r.grupo === "electricidade");
+  assert.ok(luz.length >= 3);
+  // custo atual: 180x0,19 + 120x0,09 + 30x0,32 = 54,60 € sem IVA
+  assert.equal(luz[0].custoAtual.total, 54.6);
+  const poupancas = luz.map(r => r.poupancaMes);
+  assert.deepEqual(poupancas, [...poupancas].sort((a, b) => b - a), "ordem decrescente de poupança");
+  assert.equal(luz[0].maiorPoupanca, luz[0].compensa);
+  assert.ok(luz.slice(1).every(r => !r.maiorPoupanca), "só a primeira tem selo");
+  for (const r of luz) {
+    assert.ok(Math.abs(r.poupancaAno - r.poupancaMes * 12) < 0.15, "anual coerente com mensal");
+    assert.equal(r.compensa, r.diferenca > 0);
+  }
+  console.log("POUPANCA_BI_TOP3", luz.slice(0, 3).map(r =>
+    `${r.tarifa.comercializador} ${r.tarifa.plano}: Poupas ${r.poupancaMes} €/mês (${r.poupancaAno} €/ano)`).join(" | "));
+});
+
+test("parser preços atuais: linhas comuns PT (Termo de Energia, Ativa Simples, gás)", () => {
+  const endesa = parseInvoice([
+    "Endesa", "Periodo: 01/11/2026 a 30/11/2026", "Potencia contratada: 6,90 kVA",
+    "LUZ Fatura: FAC 1", "Termo de Energia (Real) 459 kWh 0,170402 €",
+    "Termo de Energia (Estimado) 96 kWh 0,170402 €",
+    "Termo Fixo 30 dias x 0,4000 €/dia",
+    "GÁS Fatura: FAC 2", "Termo de Energia (Real) 771 kWh 0,059000 €",
+    "Termo Fixo (Escalão 3) 30 dias x 0,2350 €/dia"
+  ].join("\n"));
+  assert.equal(endesa.preco_simples, 0.170402);
+  assert.equal(endesa.preco_gas_kwh, 0.059);
+  assert.equal(endesa.termo_fixo_dia, 0.4);
+  assert.equal(endesa.termo_fixo_gas_dia, 0.235);
+  const ativa = parseInvoice([
+    "Periodo: 01/11/2026 a 30/11/2026", "Potencia contratada: 3,45 kVA",
+    "Ativa Simples 752,00kWh X 0,220533 €/kWh",
+    "Potência contratada 3,45 kVA 30 dias x 0,1800 €/dia"
+  ].join("\n"));
+  assert.equal(ativa.preco_simples, 0.220533);
+  assert.equal(ativa.simples, "752");
+  assert.equal(ativa.termo_fixo_dia, 0.18);
+  const vazio = parseInvoice([
+    "Periodo: 01/11/2026 a 30/11/2026", "Potencia contratada: 6,90 kVA",
+    "Consumo Eletricidade Vazio medido 45KWH 0,1728 €",
+    "Energia Simples 50 kWh 0,2023 €/kWh"
+  ].join("\n"));
+  assert.equal(vazio.preco_vazio, 0.1728);
+});
+
+test("dual fictícia: componentes estimam custo atual e poupança por grupo", () => {
+  const d = parseInvoice([
+    "Fatura dual eletricidade + gas - desconto 10%",
+    "Periodo: 01/11/2026 a 30/11/2026 (30 dias)", "Potencia contratada: 4,60 kVA",
+    "Ciclo horario: Simples",
+    "Eletricidade: 200 kWh x 0,1700 EUR/kWh = 34,00 EUR",
+    "Gas: 300 kWh x 0,0700 EUR/kWh = 21,00 EUR",
+    "Desconto energia 10%: -5,50 EUR",
+    "Termos fixos (eletricidade + gas): 30 dias = 9,90 EUR",
+    "TOTAL A PAGAR: 73,06 EUR"
+  ].join("\n"));
+  assert.ok(d.custo_atual_componentes.eletricidade.total > 0);
+  assert.ok(d.custo_atual_componentes.gas.total > 0);
+  const soma = d.custo_atual_componentes.eletricidade.total + d.custo_atual_componentes.gas.total;
+  assert.ok(Math.abs(soma - 59.4) < 0.02, "componentes somam o subtotal sem IVA: " + soma);
+  const raw = { potencia: d.potencia, tarifa: d.tarifa, simples: d.simples, gas: d.gas, gasEscalao: "2",
+    periodoInicio: d.periodo_inicio, periodoFim: d.periodo_fim,
+    precoSimples: String(d.preco_simples), precoGas: String(d.preco_gas_kwh),
+    custoAtualComponentes: d.custo_atual_componentes };
+  const exposed = engine.exposeConfirmedInvoiceSnapshot(raw, true);
+  exposed.snapshot.ivaIncluido = false; exposed.snapshot.tarifaAtual.ivaIncluido = false;
+  const result = engine.compareConfirmedInvoice(exposed.snapshot,
+    engine.mapCatalogOffers(catalog, 4.6, "2026-12-12", 2));
+  for (const g of ["electricidade", "gas"]) {
+    const rows = result.results.filter(r => r.grupo === g);
+    if (!rows.length) continue;
+    assert.ok(rows[0].custoAtual, g + " tem custo atual estimado");
+    assert.ok(rows[0].poupancaMes !== null, g + " mostra poupança mensal");
+  }
+  console.log("POUPANCA_DUAL", result.results.slice(0, 4).map(r =>
+    `${r.grupo} ${r.tarifa.comercializador} ${r.tarifa.plano}: ${r.poupancaMes} €/mês`).join(" | "));
+});
+
+test("nenhuma oferta compensa: frase de confiança, sem poupança inventada", () => {
+  const raw = { periodoInicio: "2026-11-01", periodoFim: "2026-11-30", potencia: "3.45",
+    tarifa: "Simples", simples: "180", precoSimples: "0.05", termoEletricidade: "0.05", ivaIncluido: "Não" };
+  const exposed = engine.exposeConfirmedInvoiceSnapshot(raw, true);
+  const result = engine.compareConfirmedInvoice(exposed.snapshot,
+    engine.mapCatalogOffers(catalog, 3.45, "2026-12-12"));
+  assert.ok(result.results.length);
+  assert.ok(result.results.every(r => !r.compensa && !r.maiorPoupanca));
+  assert.ok(result.warnings.some(w => /dizemos-te para não mudares/.test(w.message)));
+});
