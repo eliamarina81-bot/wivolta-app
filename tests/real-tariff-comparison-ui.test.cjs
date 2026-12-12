@@ -111,3 +111,29 @@ test("PDF com texto extraível também envia imagens anonimizadas à IA após co
  assert.match(flow,/cabeçalho\/rodapé e linhas pessoais detetadas pelo OCR são ocultados antes do envio/);
  assert.match(flow,/images\}\)\}\);/);
 });
+
+test("cartões de gás mostram poupança, não-compensa ou análise gratuita",()=>{
+ const start=html.indexOf('$("gas-compare").addEventListener("click"');
+ const end=html.indexOf("</script>",start);
+ assert.ok(start>=0&&end>start,"handler do comparador de gás encontrado");
+ const flow=html.slice(start,end);
+ // Os três estados, no mesmo formato grande dos cartões de eletricidade.
+ assert.match(flow,/Poupas '\+eur\(poupancaAno\/12\)\+' por mês/);
+ assert.match(flow,/Não compensa face ao atual/);
+ assert.match(flow,/Poupança confirmada na análise gratuita/);
+ assert.match(flow,/Maior poupança/);
+ assert.match(flow,/por ordem de poupança/);
+ // Custo atual honesto: preço+termo (manual/fatura) ou componentes da fatura.
+ assert.match(flow,/numCampo\("gas-preco-atual"\)\?\?numCampo\("ocr-preco-gas"\)/);
+ assert.match(flow,/numCampo\("gas-termo-atual"\)\?\?numCampo\("ocr-termo-gas"\)/);
+ assert.match(flow,/wivoltaCustoAtualComponentes\?\.gas/);
+ assert.match(flow,/estimado a partir das componentes da fatura/);
+ // Campos opcionais no comparador manual e pré-preenchimento da fatura.
+ assert.match(html,/id="gas-preco-atual"/);
+ assert.match(html,/id="gas-termo-atual"/);
+ assert.match(html,/precoAtualEl\.value=precoGasFatura/);
+ assert.match(html,/termoAtualEl\.value=termoGasFatura/);
+ // Botão de adesão mantém-se nos cartões de gás.
+ assert.match(flow,/data-gas-choose/);
+ assert.match(flow,/Escolher esta oferta/);
+});

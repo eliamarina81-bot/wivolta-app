@@ -528,6 +528,8 @@ footer a { color: var(--wv-violet) !important; }
 <div class="ocr-grid">
 <div class="ocr-field"><label for="gas-consumo-anual">Consumo anual (kWh)</label><input id="gas-consumo-anual" type="number" min="1" step="1" placeholder="Consumo dos últimos 12 meses"></div>
 <div class="ocr-field"><label for="gas-consumo-m3">Consumo anual de gás (m³, opcional)</label><input id="gas-consumo-m3" type="number" min="1" step="0.01" placeholder="Convertido para kWh (aproximado)"></div><div class="ocr-field"><label for="gas-escalao">Escalão de gás</label><select id="gas-escalao"><option value="">Detetar pelo consumo / todos</option><option value="1">Escalão 1</option><option value="2">Escalão 2</option><option value="3">Escalão 3</option><option value="4">Escalão 4</option></select></div>
+<div class="ocr-field"><label for="gas-preco-atual">O teu preço atual de gás (€/kWh, sem IVA, opcional)</label><input id="gas-preco-atual" type="number" min="0" step="0.000001" placeholder="Ex.: 0,09 — para vermos quanto poupas"></div>
+<div class="ocr-field"><label for="gas-termo-atual">O teu termo fixo atual (€/dia, sem IVA, opcional)</label><input id="gas-termo-atual" type="number" min="0" step="0.000001" placeholder="Ex.: 0,15"></div>
 </div>
 <p id="gas-prefill-note" hidden style="font-size:13px;color:#475569;margin-top:10px"></p>
 <button id="gas-compare" type="button" class="btn-primary" style="margin-top:12px">Comparar ofertas de gás</button><div id="gas-results" role="status" style="margin-top:14px"></div>
@@ -1691,6 +1693,10 @@ function preencherComparadorGasAPartirDaFatura(){
  m3El.value=periodoM3!==null&&annualM3?String(annualM3):"";
  const tier=String($("ocr-gas-escalao")?.value||"").trim();
  escEl.value=/^[1-4]$/.test(tier)?tier:String(estimarEscalaoGas(annual));
+ const precoAtualEl=$("gas-preco-atual"),termoAtualEl=$("gas-termo-atual");
+ const precoGasFatura=String($("ocr-preco-gas")?.value||"").trim(),termoGasFatura=String($("ocr-termo-gas")?.value||"").trim();
+ if(precoAtualEl&&precoGasFatura)precoAtualEl.value=precoGasFatura.replace(",",".");
+ if(termoAtualEl&&termoGasFatura)termoAtualEl.value=termoGasFatura.replace(",",".");
  if(note){note.hidden=false;note.textContent="Preenchido a partir da tua fatura: consumo anual estimado de "+annual.toLocaleString("pt-PT")+" kWh, escalão "+escEl.value+". Podes corrigir se souberes o consumo dos últimos 12 meses.";}
  return {annual,escalao:Number(escEl.value)};
 }
@@ -2551,10 +2557,45 @@ $("gas-compare").addEventListener("click",async()=>{
  if(window.wivoltaInvoiceFileLoaded){window.wivoltaComparisonMode="gas";if(typeof confirmarDadosUmaVez==="function")confirmarDadosUmaVez();}
  if(!Number.isFinite(annual)||annual<=0){host.textContent="Indica o consumo anual de gás em kWh ou em m³.";return;}
  host.textContent="A consultar as tarifas de gás…";
+ const eur=v=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(v);
+ const numCampo=id=>{const v=String($(id)?.value||"").trim().replace(",",".");if(!v)return null;const n=Number(v);return Number.isFinite(n)&&n>=0?n:null;};
+ // Custo anual atual do gás, só quando há base honesta: preço+termo atuais
+ // (campos do comparador, pré-preenchidos da fatura, ou campos da fatura),
+ // ou componentes energia+termo da fatura anualizadas (estimado).
+ const custoAtualAnualGas=()=>{
+  const preco=numCampo("gas-preco-atual")??numCampo("ocr-preco-gas");
+  const termo=numCampo("gas-termo-atual")??numCampo("ocr-termo-gas");
+  if(preco!==null&&termo!==null&&(preco>0||termo>0))return{total:annual*preco+365*termo,estimado:false};
+  const comp=window.wivoltaCustoAtualComponentes?.gas;
+  if(comp&&Number.isFinite(comp.total)&&comp.total>0){
+   const parseData=v=>{const t=String(v||"").trim();let m=t.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return Date.parse(t+"T00:00:00Z");m=t.match(/^(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{4})$/);return m?Date.parse(m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")+"T00:00:00Z"):NaN;};
+   const ini=parseData($("ocr-periodo-inicio")?.value),fim=parseData($("ocr-periodo-fim")?.value);
+   const dias=Number.isFinite(ini)&&Number.isFinite(fim)&&fim>=ini?Math.round((fim-ini)/86400000)+1:null;
+   if(dias&&dias>0)return{total:comp.total*365/dias,estimado:true};
+  }
+  return null;
+ };
  const renderRows=rows=>{
   if(!rows.length){host.innerHTML='<p>Não encontrámos ofertas de gás para estes dados. Confirma o consumo anual e o escalão, ou envia a fatura por <a href="https://wa.me/351913629339" target="_blank" rel="noopener">WhatsApp</a> e tratamos nós.</p>';return;}
   rows.sort((a,b)=>a.total-b.total);
-  host.innerHTML='<p style="font-size:13px;color:#475569">As 3 ofertas de gás mais baratas, ordenadas por custo anual estimado, valores sem IVA.</p>'+rows.map((o,idx)=>'<article class="tarifa-card"'+(idx>=3?' data-gas-extra hidden':"")+'><strong>'+esc(o.comercializador)+' — '+esc(o.plano)+'</strong><p>Escalão '+esc(o.escalao)+' · Termo fixo anual: '+o.term.toFixed(2)+' €</p><p>Energia anual estimada: '+o.variable.toFixed(2)+' €</p><p><b>Total anual estimado: '+o.total.toFixed(2)+' € (sem IVA)</b></p><button type="button" class="btn-primary" data-gas-choose="'+idx+'" style="margin-top:10px">Escolher esta oferta</button></article>').join("")+(rows.length>3?'<button type="button" class="btn-secondary" data-gas-ver-mais aria-expanded="false" style="margin:4px 0 12px">Ver mais ofertas ('+(rows.length-3)+')</button>':"");
+  const atual=custoAtualAnualGas();
+  const intro=atual
+   ?'As ofertas de gás por ordem de poupança para o teu consumo, valores sem IVA.'
+   :'As 3 ofertas de gás mais baratas, ordenadas por custo anual estimado, valores sem IVA. Indica o teu preço atual em cima e dizemos-te quanto poupas em cada uma.';
+  host.innerHTML='<p style="font-size:13px;color:#475569">'+intro+'</p>'+rows.map((o,idx)=>{
+   const poupancaAno=atual?atual.total-o.total:null;
+   const compensa=poupancaAno!==null&&poupancaAno>0.005;
+   const selo=idx===0&&compensa?'<span style="display:inline-block;background:#0d9488;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;margin-left:8px">Maior poupança</span>':"";
+   const grande=atual
+     ?(compensa?'<p style="font-size:30px;font-weight:900;color:#0d9488;margin:8px 0 2px">Poupas '+eur(poupancaAno/12)+' por mês</p>'
+                :'<p style="font-size:22px;font-weight:900;color:#9a3412;margin:8px 0 2px">Não compensa face ao atual</p>')
+     :'<p style="font-size:20px;font-weight:900;color:#075c70;margin:8px 0 2px">Poupança confirmada na análise gratuita</p>';
+   const detalhe=atual
+     ?'<small>≈ '+eur(Math.abs(poupancaAno))+' por ano · custo atual anual estimado '+eur(atual.total)+' vs '+eur(o.total)+' nesta oferta, valores sem IVA'+(atual.estimado?" (custo atual estimado a partir das componentes da fatura)":"")+'.</small>'
+     :'<small>Sem o teu preço atual, confirmamos a poupança contigo antes de qualquer mudança.</small>';
+   const desconto=o.tarifa?.descontoCondicional?'<p style="font-size:12px;color:#92400e">Desconto condicional não incluído nestes valores: '+esc(o.tarifa.descontoCondicional)+'</p>':"";
+   return '<article class="tarifa-card"'+(idx>=3?' data-gas-extra hidden':"")+'><strong>'+esc(o.comercializador)+' — '+esc(o.plano)+'</strong>'+selo+grande+detalhe+'<p>Escalão '+esc(o.escalao)+' · Termo fixo anual: '+o.term.toFixed(2)+' €</p><p>Energia anual estimada: '+o.variable.toFixed(2)+' €</p><p><b>Total anual estimado: '+o.total.toFixed(2)+' € (sem IVA)</b></p>'+desconto+'<button type="button" class="btn-primary" data-gas-choose="'+idx+'" style="margin-top:10px">Escolher esta oferta</button></article>';
+  }).join("")+(rows.length>3?'<button type="button" class="btn-secondary" data-gas-ver-mais aria-expanded="false" style="margin:4px 0 12px">Ver mais ofertas ('+(rows.length-3)+')</button>':"");
   host.querySelectorAll("[data-gas-choose]").forEach(btn=>btn.addEventListener("click",()=>{
    const chosen=rows[Number(btn.dataset.gasChoose)];if(!chosen||!chosen.tarifa)return;
    window.wivoltaSelectedOffer={comercializador:chosen.comercializador,plano:chosen.plano,custoAnualSemIva:chosen.total};
