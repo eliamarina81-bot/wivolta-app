@@ -40,3 +40,38 @@ test("fatura só luz bloqueia oferta de gás",()=>{
  const r=buildAdhesionRequest({invoiceConfirmed:true,confirmedSnapshot:elec,selectedOffer:gasOffer,holder:validHolder,consentRGPD:true});
  assert.equal(r.status,"blocked");
 });
+
+test("só gás: oferta do catálogo -> pedido pronto -> submissão mock", async () => {
+  const engine = require("../lib/real-tariff-comparison.cjs");
+  const catalog = require("../data/catalogo-ofertas.json");
+  const tariffs = engine.mapCatalogOffers(catalog, null, "2026-12-12", 2).filter(t => t.tipo === "gas");
+  assert.ok(tariffs.length >= 1, "catálogo tem ofertas de gás escalão 2");
+  const exposed = engine.exposeConfirmedInvoiceSnapshot(
+    { fornecedor: "Fornecedor Atual", gas: "450", gasEscalao: "2", periodoInicio: "2026-11-01", periodoFim: "2026-11-30" }, true);
+  assert.equal(exposed.status, "confirmed");
+  assert.equal(exposed.snapshot.eletricidade, null);
+  const snapshot = { ...exposed.snapshot, fornecedor: "Fornecedor Atual", cui: "PT1002000123456789AB" };
+  const r = buildAdhesionRequest({ invoiceConfirmed: true, confirmedSnapshot: snapshot, selectedOffer: tariffs[0], holder: validHolder, consentRGPD: true });
+  assert.equal(r.status, "ready_to_submit", JSON.stringify(r.errors));
+  assert.equal(r.request.contrato.tipo, "gas");
+  assert.deepEqual(r.request.contrato.energiasAMudar, ["gas"]);
+  assert.equal(r.request.ofertasDestino[0].tipo, "gas");
+  // Submissão mockada de /api/adesao-request: payload e resposta de sucesso.
+  let sent = null;
+  const mockFetch = async (url, opts) => { sent = { url, body: JSON.parse(opts.body) }; return { ok: true, json: async () => ({ saved: true, requestId: "mock-1" }) }; };
+  const resp = await mockFetch("/api/adesao-request", { method: "POST", body: JSON.stringify({ request: r.request }) });
+  const data = await resp.json();
+  assert.equal(sent.url, "/api/adesao-request");
+  assert.equal(sent.body.request.ofertasDestino[0].tipo, "gas");
+  assert.equal(sent.body.request.contrato.cui, "PT1002000123456789AB");
+  assert.equal(data.saved, true);
+});
+
+test("manual sem fatura: só gás com dados do formulário avança; sem manual nem fatura bloqueia", () => {
+  const manual = { fornecedor: "Galp", cui: "PT1002000123456789AB", gas: { escalao: 2 }, gasEscalao: 2 };
+  const ok = buildAdhesionRequest({ manualEntry: true, confirmedSnapshot: manual, selectedOffer: gasOffer, holder: validHolder, consentRGPD: true });
+  assert.equal(ok.status, "ready_to_submit", JSON.stringify(ok.errors));
+  assert.equal(ok.request.origem, "manual_sem_fatura");
+  const blocked = buildAdhesionRequest({ confirmedSnapshot: manual, selectedOffer: gasOffer, holder: validHolder, consentRGPD: true });
+  assert.equal(blocked.status, "blocked");
+});

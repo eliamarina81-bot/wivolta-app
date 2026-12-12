@@ -39,7 +39,7 @@ export default async function handler(req, res) {
     consentimento_acompanhamento: true, consentimento_rgpd: true,
     modo_servico: "acompanhamento", procuracao_estado: "nao_emitida", procuracao_versao: null, procuracao_aceite_em: null,
     criterios_autoswitch: {
-      origem: "adesao-site", requerer_validacao_humana: true,
+      origem: clean(r.origem, 40) || "adesao-site", requerer_validacao_humana: true,
       energias_a_mudar: energias, ofertas_destino: ofertas,
       contrato: { tipo_fatura: contrato.tipo || null, cpe: clean(contrato.cpe, 30) || null, cui: clean(contrato.cui, 30) || null,
         potencia_kva: num(contrato.potenciaKva), ciclo: clean(contrato.cicloHorario, 40) || null, escalao_gas: num(contrato.escalaoGas) },

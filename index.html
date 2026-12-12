@@ -543,6 +543,7 @@ footer a { color: var(--wv-violet) !important; }
    <div class="adhesion-field"><label for="wa-holder-name">Nome completo do titular</label><input id="wa-holder-name" autocomplete="name" required><small data-prefill-hint="wa-holder-name" data-missing="Não encontrámos o nome na fatura. Escreve o nome do titular do contrato." hidden style="display:block;font-size:12px;color:#475569;margin-top:4px"></small></div>
    <div class="adhesion-field"><label for="wa-contract-cpe">CPE da instalação elétrica</label><input id="wa-contract-cpe" autocomplete="off" placeholder="PT0…" ><small data-prefill-hint="wa-contract-cpe" data-missing="Não encontrámos o CPE na fatura. Está nos dados do contrato/instalação, começa por PT0 e tem 20 caracteres." hidden style="display:block;font-size:12px;color:#475569;margin-top:4px"></small></div>
    <div class="adhesion-field"><label for="wa-contract-cui">CUI da instalação de gás</label><input id="wa-contract-cui" autocomplete="off" placeholder="PT1…"><small data-prefill-hint="wa-contract-cui" data-missing="Não encontrámos o CUI na fatura. Está nos dados do contrato de gás, começa por PT1 e tem 20 caracteres." hidden style="display:block;font-size:12px;color:#475569;margin-top:4px"></small></div>
+   <div class="adhesion-field"><label for="wa-current-supplier">Comercializador atual</label><input id="wa-current-supplier" autocomplete="off" placeholder="Ex.: EDP, Galp, Endesa…"><small data-prefill-hint="wa-current-supplier" data-missing="Indica a comercializadora atual do contrato." hidden style="display:block;font-size:12px;color:#475569;margin-top:4px"></small></div>
    <div class="adhesion-field"><label for="wa-holder-nif">NIF/NIPC</label><input id="wa-holder-nif" inputmode="numeric" autocomplete="off" required><small data-prefill-hint="wa-holder-nif" data-missing="Não encontrámos o NIF na fatura. Está junto aos dados do titular." hidden style="display:block;font-size:12px;color:#475569;margin-top:4px"></small></div>
    <div class="adhesion-field"><label for="wa-holder-email">E-mail</label><input id="wa-holder-email" type="email" autocomplete="email" required><small data-prefill-hint="wa-holder-email" data-missing="" hidden style="display:block;font-size:12px;color:#475569;margin-top:4px"></small></div>
    <div class="adhesion-field"><label for="wa-holder-phone">Telemóvel</label><input id="wa-holder-phone" type="tel" autocomplete="tel" placeholder="+351 9XXXXXXXX" required><small data-prefill-hint="wa-holder-phone" data-missing="" hidden style="display:block;font-size:12px;color:#475569;margin-top:4px"></small></div>
@@ -1578,6 +1579,7 @@ function preencherAdesaoAPartirDaFatura(dados){
  const pairs=[["wa-holder-name",d.titular||fromOcr("ocr-titular")],["wa-holder-nif",d.nif||fromOcr("ocr-nif")],
   ["wa-contract-cpe",d.cpe||fromOcr("ocr-cpe")],["wa-contract-cui",d.cui||fromOcr("ocr-cui")],
   ["wa-holder-email",d.email||""],["wa-holder-phone",d.telemovel||""],
+  ["wa-current-supplier",d.fornecedor||fromOcr("ocr-fornecedor")],
   ["wa-supply-address",d.morada||fromOcr("ocr-morada")]];
  for(const [id,val] of pairs){
   const el=$(id);if(!el)continue;
@@ -2431,7 +2433,12 @@ $("gas-compare").addEventListener("click",async()=>{
  const renderRows=rows=>{
   if(!rows.length){host.innerHTML='<p>Não encontrámos ofertas de gás para estes dados. Confirma o consumo anual e o escalão, ou envia a fatura por <a href="https://wa.me/351913629339" target="_blank" rel="noopener">WhatsApp</a> e tratamos nós.</p>';return;}
   rows.sort((a,b)=>a.total-b.total);
-  host.innerHTML='<p style="font-size:13px;color:#475569">As 3 ofertas de gás mais baratas, ordenadas por custo anual estimado, valores sem IVA.</p>'+rows.map((o,idx)=>'<article class="tarifa-card"'+(idx>=3?' data-gas-extra hidden':"")+'><strong>'+esc(o.comercializador)+' — '+esc(o.plano)+'</strong><p>Escalão '+esc(o.escalao)+' · Termo fixo anual: '+o.term.toFixed(2)+' €</p><p>Energia anual estimada: '+o.variable.toFixed(2)+' €</p><p><b>Total anual estimado: '+o.total.toFixed(2)+' € (sem IVA)</b></p></article>').join("")+(rows.length>3?'<button type="button" class="btn-secondary" data-gas-ver-mais aria-expanded="false" style="margin:4px 0 12px">Ver mais ofertas ('+(rows.length-3)+')</button>':"");
+  host.innerHTML='<p style="font-size:13px;color:#475569">As 3 ofertas de gás mais baratas, ordenadas por custo anual estimado, valores sem IVA.</p>'+rows.map((o,idx)=>'<article class="tarifa-card"'+(idx>=3?' data-gas-extra hidden':"")+'><strong>'+esc(o.comercializador)+' — '+esc(o.plano)+'</strong><p>Escalão '+esc(o.escalao)+' · Termo fixo anual: '+o.term.toFixed(2)+' €</p><p>Energia anual estimada: '+o.variable.toFixed(2)+' €</p><p><b>Total anual estimado: '+o.total.toFixed(2)+' € (sem IVA)</b></p><button type="button" class="btn-primary" data-gas-choose="'+idx+'" style="margin-top:10px">Escolher esta oferta</button></article>').join("")+(rows.length>3?'<button type="button" class="btn-secondary" data-gas-ver-mais aria-expanded="false" style="margin:4px 0 12px">Ver mais ofertas ('+(rows.length-3)+')</button>':"");
+  host.querySelectorAll("[data-gas-choose]").forEach(btn=>btn.addEventListener("click",()=>{
+   const chosen=rows[Number(btn.dataset.gasChoose)];if(!chosen||!chosen.tarifa)return;
+   window.wivoltaSelectedOffer={comercializador:chosen.comercializador,plano:chosen.plano,custoAnualSemIva:chosen.total};
+   document.dispatchEvent(new CustomEvent("wivolta:select-offer",{detail:{tarifa:chosen.tarifa,escalaoGas:Number(tier)||chosen.escalao,consumoAnualGasKwh:annual,origem:window.wivoltaInvoiceFileLoaded?"fatura-gas":"manual-gas"}}));
+  }));
   const gasBtn=host.querySelector("[data-gas-ver-mais]");if(gasBtn)gasBtn.addEventListener("click",()=>{const aberto=gasBtn.getAttribute("aria-expanded")==="true";host.querySelectorAll("[data-gas-extra]").forEach(c=>{c.hidden=aberto;});gasBtn.setAttribute("aria-expanded",String(!aberto));gasBtn.textContent=aberto?"Ver mais ofertas ("+(rows.length-3)+")":"Ver menos";});
  };
  try{
@@ -2440,14 +2447,14 @@ $("gas-compare").addEventListener("click",async()=>{
   if(resp.ok&&window.WivoltaRealTariffComparison?.mapCatalogOffers){
    const tariffs=window.WivoltaRealTariffComparison.mapCatalogOffers(await resp.json(),null,null,Number(tier)||null)
     .filter(t=>t.tipo==="gas"&&t.gas&&Number.isFinite(t.gas.termoFixoDia)&&Number.isFinite(t.gas.precoKwh));
-   if(tariffs.length){renderRows(tariffs.map(t=>{const term=365*t.gas.termoFixoDia,variable=annual*t.gas.precoKwh;return{comercializador:t.comercializador,plano:t.plano,escalao:t.gas.escalao,term,variable,total:term+variable};}));return;}
+   if(tariffs.length){renderRows(tariffs.map(t=>{const term=365*t.gas.termoFixoDia,variable=annual*t.gas.precoKwh;return{comercializador:t.comercializador,plano:t.plano,escalao:t.gas.escalao,term,variable,total:term+variable,tarifa:t};}));return;}
   }
   const S=window.supabase.createClient("https://awhfvgzajfkxwtridqft.supabase.co","sb_publishable_lgP_OLkaHrXtc1NKJmMUww_KMH0UETf");
   const {data,error}=await S.from("ofertas_energia").select("id,comercializador,plano,energia,escalao_gas,preco_gas_kwh,preco_gas_kwh_com_iva,termo_fixo_dia,validade_inicio,validade_fim,estado").in("energia",["gas","dual"]).eq("estado","ativo");
   if(error)throw error;
   const today=new Date().toISOString().slice(0,10);
   const rows=(data||[]).filter(o=>o.validade_inicio&&o.validade_fim&&o.validade_inicio<=today&&o.validade_fim>=today&&(!tier||Number(o.escalao_gas)===Number(tier))&&(o.preco_gas_kwh!=null)&&o.termo_fixo_dia!=null)
-   .map(o=>{const term=365*Number(o.termo_fixo_dia),variable=annual*Number(o.preco_gas_kwh);return{comercializador:o.comercializador,plano:o.plano,escalao:o.escalao_gas,term,variable,total:term+variable};});
+   .map(o=>{const term=365*Number(o.termo_fixo_dia),variable=annual*Number(o.preco_gas_kwh);return{comercializador:o.comercializador,plano:o.plano,escalao:o.escalao_gas,term,variable,total:term+variable,tarifa:{id:o.id,real:true,tipo:o.energia==="dual"?"dual":"gas",comercializador:o.comercializador,plano:o.plano,gas:{escalao:Number(o.escalao_gas),precoKwh:Number(o.preco_gas_kwh),termoFixoDia:Number(o.termo_fixo_dia)}}};});
   renderRows(rows);
  }catch(e){host.textContent="Não foi possível consultar as tarifas agora. Tenta outra vez ou envia a fatura por WhatsApp.";}
 });
@@ -2568,51 +2575,74 @@ $("gas-compare").addEventListener("click",async()=>{
  const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
  const panel=$("wivolta-adhesion-ui"),form=$("wivolta-adhesion-form"),status=$("wa-adhesion-status");
  if(!panel||!form||!window.WivoltaAdhesionRequest)return;
- let selectedOffer=null,selectedOffers={},confirmedSnapshot=null;
+ let selectedOffer=null,selectedOffers={},confirmedSnapshot=null,manualEntry=false;
  const value=id=>String($(id)?.value||"").trim();
  const syncBilling=()=>{const same=$("wa-same-address").checked,billing=$("wa-billing-address");if(same){billing.value=value("wa-supply-address");billing.readOnly=true;}else billing.readOnly=false;};
  $("wa-same-address").addEventListener("change",syncBilling);
  $("wa-supply-address").addEventListener("input",()=>{if($("wa-same-address").checked)syncBilling();});
- document.addEventListener("click",event=>{
-  const button=event.target.closest(".wa-select-offer");if(!button)return;
-  const index=Number(button.dataset.offerIndex),result=window.wivoltaLastComparisonResult,raw=window.wivoltaConfirmationGate?.getConfirmedSnapshot();
-  if(!result||!result.results?.[index]||!raw){status.textContent="A confirmação da fatura expirou. Confirma novamente antes de escolher uma oferta.";return;}
-  const chosen=result.results[index].tarifa;
+ const selecionarOfertaAdesao=(chosen,snapshot,manual)=>{
+  if(!chosen||!snapshot)return false;
   if(chosen.tipo==="dual")selectedOffers={dual:chosen};
   else{delete selectedOffers.dual;selectedOffers[chosen.tipo]=chosen;}
-  selectedOffer=chosen;
-  const engine=window.WivoltaRealTariffComparison,exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
-  if(exposed.status!=="confirmed"){status.textContent=exposed.warning||"Retrato confirmado indisponível.";return;}
-  confirmedSnapshot={...exposed.snapshot,fornecedor:raw.fornecedor};
+  selectedOffer=chosen;confirmedSnapshot=snapshot;manualEntry=manual===true;
   const lista=Object.values(selectedOffers);
   $("wivolta-adhesion-offer").textContent="Oferta(s) selecionada(s): "+lista.map(o=>o.comercializador+" — "+o.plano+" ("+(o.tipo==="gas"?"gás":o.tipo==="dual"?"luz + gás":"eletricidade")+")").join(" · ")+(lista.length===1&&lista[0].tipo!=="dual"?" Podes também escolher uma oferta do outro tipo, ou avançar só com esta.":"");
   const renderContractSummary=()=>{
    const s=confirmedSnapshot||{},e=s.eletricidade||{},g=s.gas||{};
    const fields=[
-    ["Comercializador atual",s.fornecedor||s.comercializadorAtual||"Por confirmar"],
+    ["Comercializador atual",value("wa-current-supplier")||s.fornecedor||s.comercializadorAtual||"Por confirmar"],
     ["CPE",value("wa-contract-cpe")||s.cpe||"Por confirmar"],
     ["CUI",value("wa-contract-cui")||s.cui||"Por confirmar"],
     ["Potência contratada",e.potenciaKva??s.potenciaKva??s.potencia??"Por confirmar"],
     ["Ciclo horário",e.ciclo||s.cicloHorario||s.tarifa||"Por confirmar"],
     ["Escalão de gás",g.escalao??s.gasEscalao??s.gas_escalao??"Não aplicável / por confirmar"]
    ];
-   $("wivolta-adhesion-contract-summary").textContent="Dados herdados da fatura confirmada\\n"+fields.map(([label,val])=>label+": "+val).join("\\n");
+   $("wivolta-adhesion-contract-summary").textContent=(manualEntry?"Dados do contrato (comparação sem fatura)":"Dados herdados da fatura confirmada")+"\n"+fields.map(([label,val])=>label+": "+val).join("\n");
   };
   $("wa-contract-cpe").oninput=renderContractSummary;
   $("wa-contract-cui").oninput=renderContractSummary;
-  if(typeof preencherAdesaoAPartirDaFatura==="function")preencherAdesaoAPartirDaFatura();syncBilling();renderContractSummary();
+  if($("wa-current-supplier"))$("wa-current-supplier").oninput=renderContractSummary;
+  if(!manualEntry&&typeof preencherAdesaoAPartirDaFatura==="function")preencherAdesaoAPartirDaFatura();
+  syncBilling();renderContractSummary();
   panel.classList.add("is-visible");panel.scrollIntoView({behavior:"smooth",block:"start"});
   status.textContent="Oferta selecionada. Confirma os teus dados e envia o pedido quando estiveres pronto.";
+  return true;
+ };
+ document.addEventListener("click",event=>{
+  const button=event.target.closest(".wa-select-offer");if(!button)return;
+  const index=Number(button.dataset.offerIndex),result=window.wivoltaLastComparisonResult,raw=window.wivoltaConfirmationGate?.getConfirmedSnapshot();
+  if(!result||!result.results?.[index]||!raw){status.textContent="A confirmação da fatura expirou. Confirma novamente antes de escolher uma oferta.";return;}
+  const chosen=result.results[index].tarifa;
+  const engine=window.WivoltaRealTariffComparison,exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
+  if(exposed.status!=="confirmed"){status.textContent=exposed.warning||"Retrato confirmado indisponível.";return;}
+  selecionarOfertaAdesao(chosen,{...exposed.snapshot,fornecedor:raw.fornecedor},false);
+ });
+ // Cartões de gás (fatura só gás e comparador manual de gás): mesma adesão.
+ document.addEventListener("wivolta:select-offer",event=>{
+  const detail=event.detail||{},chosen=detail.tarifa;if(!chosen)return;
+  const raw=window.wivoltaInvoiceFileLoaded?window.wivoltaConfirmationGate?.getConfirmedSnapshot():null;
+  if(raw){
+   const engine=window.WivoltaRealTariffComparison,exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
+   if(exposed.status==="confirmed"){
+    const snapshot={...exposed.snapshot,fornecedor:raw.fornecedor};
+    if(!snapshot.gas&&detail.escalaoGas)snapshot.gas={escalao:Number(detail.escalaoGas),consumoKwh:detail.consumoAnualGasKwh||null,dias:365};
+    selecionarOfertaAdesao(chosen,snapshot,false);return;
+   }
+  }
+  // Sem fatura: seleção manual de gás. O formulário pede CUI, comercializador
+  // atual e dados do titular; nada é inventado a partir de uma fatura.
+  const escalao=Number(detail.escalaoGas)||Number(chosen.gas?.escalao)||null;
+  selecionarOfertaAdesao(chosen,{gas:escalao?{escalao,consumoKwh:detail.consumoAnualGasKwh||null,dias:365}:null,gasEscalao:escalao,fornecedor:value("wa-current-supplier")||""},true);
  });
  form.addEventListener("submit",async event=>{
   event.preventDefault();
   const lista=Object.values(selectedOffers);
-  if(!lista.length||!confirmedSnapshot){status.textContent="Seleciona uma oferta real depois de confirmares a fatura.";return;}
+  if(!lista.length||!confirmedSnapshot){status.textContent="Seleciona primeiro uma oferta na comparação.";return;}
   syncBilling();
   const holder={nome:value("wa-holder-name"),nif:value("wa-holder-nif"),email:value("wa-holder-email"),telemovel:value("wa-holder-phone"),morada:value("wa-supply-address"),iban:value("wa-holder-iban")};
-  const adhesionSnapshot={...confirmedSnapshot,cpe:value("wa-contract-cpe"),cui:value("wa-contract-cui")};
+  const adhesionSnapshot={...confirmedSnapshot,cpe:value("wa-contract-cpe"),cui:value("wa-contract-cui"),fornecedor:value("wa-current-supplier")||confirmedSnapshot.fornecedor};
   const modoGate=lista.some(o=>o.tipo==="dual")||lista.length>1?"dual":lista[0].tipo==="gas"?"gas":"electricidade";
-  const result=window.WivoltaAdhesionRequest.buildAdhesionRequest({invoiceConfirmed:window.wivoltaConfirmationGate?.isInvoiceConfirmed(modoGate)===true||window.wivoltaConfirmationGate?.isInvoiceConfirmed("dual")===true,confirmedSnapshot:adhesionSnapshot,selectedOffers:lista,holder,consentRGPD:$("wa-rgpd").checked,ibanRequired:false,now:new Date()});
+  const result=window.WivoltaAdhesionRequest.buildAdhesionRequest({manualEntry,invoiceConfirmed:window.wivoltaConfirmationGate?.isInvoiceConfirmed(modoGate)===true||window.wivoltaConfirmationGate?.isInvoiceConfirmed("dual")===true,confirmedSnapshot:adhesionSnapshot,selectedOffers:lista,holder,consentRGPD:$("wa-rgpd").checked,ibanRequired:false,now:new Date()});
   if(result.status!=="ready_to_submit"){status.textContent="Falta confirmar: "+result.errors.join(" ");return;}
   result.request.titular.moradaFornecimento=value("wa-supply-address");
   result.request.titular.moradaFaturacao=value("wa-billing-address");

@@ -51,3 +51,18 @@ test("adesão submete pedido real com referência, sem sucesso falso",()=>{
  assert.match(api,/saved: false/);
  assert.match(api,/customerEmailSent/);
 });
+
+test("cartões de gás têm botão Escolher esta oferta ligado à adesão", () => {
+  assert.match(html, /data-gas-choose="/);
+  assert.match(html, /data-gas-choose[^>]*>Escolher esta oferta<\/button>/);
+  assert.match(html, /new CustomEvent\("wivolta:select-offer"/);
+  assert.match(html, /addEventListener\("wivolta:select-offer"/);
+  assert.match(html, /tarifa:t\}/, "linhas do catálogo de gás guardam a tarifa completa");
+  assert.match(html, /manual-gas/);
+  assert.match(html, /id="wa-current-supplier"/);
+});
+
+test("caixa de dados herdados não mostra \\n literal", () => {
+  assert.doesNotMatch(html, /Dados herdados da fatura confirmada\\\\n/);
+  assert.match(html, /Dados herdados da fatura confirmada"\)\+"\\n"/);
+});
