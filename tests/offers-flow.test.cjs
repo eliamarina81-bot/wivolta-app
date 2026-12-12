@@ -233,3 +233,27 @@ test("top 3 por secção com Ver mais/Ver menos e sem título duplicado", () => 
   // título da secção existe uma vez; render já não repete <h3>As tuas ofertas</h3>
   assert.equal((html.match(/As tuas ofertas/g) || []).length, 1);
 });
+
+test("pré-publicação: comparador manual eletricidade acessível, top3 real, sem duplicados/formal", () => {
+  // simulador (com Comparar sem fatura) visível em eletricidade/dual; só gás o esconde
+  assert.match(html, /#simulador\{display:block!important\}/);
+  assert.match(html, /body\.wivolta-gas-mode #simulador\{display:none!important\}/);
+  assert.match(html, /<details id="comparar-sem-fatura"><summary[^>]*>Comparar sem fatura \(opcional\)/);
+  // manual eletricidade usa catálogo local e limita a 3 visíveis + Ver mais
+  assert.match(html, /data-of-extra hidden/);
+  assert.match(html, /data-of-ver-mais/);
+  const tariffs = engine.mapCatalogOffers(catalog, 3.45, "2026-12-12", null)
+    .filter(t => t.tipo === "electricidade" && t.eletricidade.ciclo === "simples");
+  assert.ok(tariffs.length > 3, "catálogo tem ofertas simples 3,45 kVA para top3+ver mais");
+  // hidden ganha ao display:flex dos cartões (gás manual mostrava 16)
+  assert.match(html, /\[hidden\]\{display:none!important\}/);
+  assert.match(html, /data-gas-extra hidden/);
+  // um só Limpar leitura, dentro da área de resultados (escondida até haver leitura)
+  assert.equal((html.match(/Limpar leitura/g) || []).length, 1);
+  assert.ok(html.indexOf('id="ocr-resultados"') < html.indexOf("Limpar leitura"));
+  // aviso m³ só gás/dual, tratamento informal
+  assert.match(html, /id="wivolta-m3-note" hidden/);
+  assert.match(html, /m3Note\.hidden=mode==="electricidade"/);
+  assert.doesNotMatch(html, /Confirme sempre|Indique o consumo|Pode completar/);
+  assert.match(html, /Confirma sempre os valores/);
+});
