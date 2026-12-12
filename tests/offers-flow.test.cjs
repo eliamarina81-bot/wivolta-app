@@ -126,3 +126,60 @@ test("uma só confirmação: botão Ver ofertas avança sem caixas (luz/gás/dua
   assert.equal(ctx.window.wivoltaConfirmationGate.canProceedToCompare("gas"), true);
   assert.equal(ctx.window.wivoltaConfirmationGate.canProceedToCompare("dual"), true);
 });
+
+test("dual EDP da Élia: ofertas de luz e gás do catálogo sem preços atuais", () => {
+  const raw = { periodoInicio: "2021-10-16", periodoFim: "2021-11-15", potencia: "6.9",
+    tarifa: "Tri-horário", simples: "144", ponta: "44", cheias: "62", vazio: "42",
+    gas: "986", gasEscalao: "3", anualSimples: "889" };
+  const exposed = engine.exposeConfirmedInvoiceSnapshot(raw, true);
+  assert.equal(exposed.snapshot.eletricidade.ciclo, "tri-horario");
+  assert.equal(exposed.snapshot.gas.consumoKwh, 986);
+  exposed.snapshot.ivaIncluido = false;
+  exposed.snapshot.tarifaAtual.ivaIncluido = false;
+  const tariffs = engine.mapCatalogOffers(catalog, 6.9, "2026-12-12", exposed.snapshot.gas.escalao);
+  const result = engine.compareConfirmedInvoice(exposed.snapshot, tariffs);
+  assert.equal(result.status, "compared");
+  const luz = result.results.filter(r => r.grupo === "electricidade");
+  const gas = result.results.filter(r => r.grupo === "gas");
+  assert.ok(luz.length >= 10, "ofertas de eletricidade mesmo sem preços atuais");
+  assert.ok(gas.length >= 5, "ofertas de gás separadas");
+  assert.ok(luz.every(r => r.dias === 31 && r.custoAtual === null && r.diferenca === null));
+  assert.ok(luz[0].custos.total <= luz[luz.length - 1].custos.total, "ordenadas por custo");
+  assert.ok(gas[0].custos.total <= gas[gas.length - 1].custos.total);
+  assert.ok(result.results.some(r => (r.tarifa.etiquetas || []).length), "etiquetas simples do catálogo");
+  assert.ok(result.results.every(r => r.tarifa.precosAtualizados === catalog.lastReviewed));
+});
+
+test("gás só em m³ converte para kWh aproximado e compara", () => {
+  const raw = { periodoInicio: "2026-11-01", periodoFim: "2026-11-30", gasM3: "85", ivaIncluido: "Não" };
+  const exposed = engine.exposeConfirmedInvoiceSnapshot(raw, true);
+  assert.equal(exposed.snapshot.gas.consumoKwh, 988.55); // 85 x 11,63
+  assert.equal(exposed.snapshot.gas.convertidoM3, true);
+  assert.equal(exposed.snapshot.gas.conversaoAproximada, true);
+  assert.ok(exposed.snapshot.gas.escalao >= 1 && exposed.snapshot.gas.escalao <= 4);
+  const tariffs = engine.mapCatalogOffers(catalog, null, "2026-12-12", exposed.snapshot.gas.escalao);
+  const result = engine.compareConfirmedInvoice(exposed.snapshot, tariffs);
+  assert.equal(result.status, "compared");
+  assert.ok(result.results.length >= 5 && result.results.every(r => r.grupo === "gas"));
+  // PCS da fatura tem prioridade sobre o fator padrão
+  assert.equal(engine.converterGasM3ParaKwh(18, 11.11).kwh, 199.98);
+});
+
+test("ideias espanholas: WhatsApp, frase de confiança e valores sem IVA", () => {
+  assert.match(html, /id="wivolta-whatsapp-fatura" href="https:\/\/wa\.me\/351913629339\?text=/);
+  assert.match(html, /Enviar fatura por WhatsApp/);
+  assert.match(html, /Se já estiveres numa boa tarifa, dizemos-te para não mudares\. Sem registo, decisão sempre tua\./);
+  assert.match(html, /valores sem IVA/);
+  assert.doesNotMatch(html, /Não convertemos m³|não converte m³ automaticamente/);
+});
+
+test("assistente Wivolta guiado, sem custos nem dados para fora", () => {
+  assert.match(html, /id="wivolta-assistente-botao"[^>]*>Precisas de ajuda\?</);
+  assert.match(html, /Assistente Wivolta/);
+  assert.match(html, /Falar com uma pessoa no WhatsApp/);
+  assert.match(html, /wa\.me\/351913629339\?text=Ol%C3%A1%2C%20preciso%20de%20ajuda/);
+  for (const q of ["É grátis?", "Obriga-me a mudar?", "Quanto tempo demora?", "Que fatura envio?", "Painéis solares?"])
+    assert.ok(html.includes(q), q);
+  assert.match(html, /aria-expanded/);
+  assert.match(html, /Escape/);
+});

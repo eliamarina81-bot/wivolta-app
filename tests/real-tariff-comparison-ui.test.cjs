@@ -26,8 +26,9 @@ test("Passo 2B carrega motor browser e consulta apenas ofertas ativas residencia
  assert.match(html,/\.eq\("segmento","residencial"\)\.eq\("estado","ativo"\)/);
  assert.match(html,/validade_inicio<=today&&o\.validade_fim>=today/);
 });
-test("Passo 2B mostra custo, energia, termo fixo, diferença e avisos",()=>{
- for(const term of ["Custo no período","Energia:","Termo fixo:","Diferença:","Avisos da comparação","Não existe uma tarifa real compatível"])assert.ok(html.includes(term),term);
+test("Passo 2B mostra custo, energia, termo fixo e diferença, sem avisos técnicos",()=>{
+ for(const term of ["Custo no período","Energia:","Termo fixo:","Diferença:","Ofertas de eletricidade","Ofertas de gás","Não encontrámos ofertas para estes dados"])assert.ok(html.includes(term),term);
+ assert.doesNotMatch(html,/Avisos da comparação/);
 });
 test("Passo 2B não executa escrita no catálogo",()=>{
  assert.doesNotMatch(html,/\.from\("ofertas_energia"\)\.(insert|upsert|update|delete)\(/);
@@ -54,14 +55,14 @@ test("Passo 2B não altera campos OCR anualizados depois da confirmação",()=>{
  assert.match(flow,/comparisonBasis="billing_period"/);
  assert.match(flow,/annualSimple=parseLocaleNumber\(get\("ocr-anual-simples"\)\)/);
 });
-test("Passo 2B isola gás incompleto e apresenta aviso sem conversão automática",()=>{
+test("Passo 2B isola gás incompleto sem bloquear eletricidade; m³ converte",()=>{
  assert.match(html,/const gasIncomplete=gasMentioned&&!exposed\.snapshot\.gas/);
  assert.match(html,/complete\.filter\(o=>o\.energia==="eletricidade"\)/);
- assert.match(html,/Gás não comparado: consumo em kWh não identificado/);
+ assert.match(html,/convertido de m³ para kWh \(valor aproximado\)/);
 });
 test("Ofertas sem preços atuais confirmados não mostram poupança fictícia",()=>{
  assert.match(html,/r\.custoAtual\?'<p>Custo atual calculado/);
- assert.match(html,/Poupança não calculada:/);
+ assert.match(html,/A poupança face ao preço atual aparece quando a fatura traz os preços atuais/);
 });
 
 test("comparador autónomo de gás consulta apenas o termo fixo diário comum",()=>{

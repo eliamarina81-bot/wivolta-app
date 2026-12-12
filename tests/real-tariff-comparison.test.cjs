@@ -30,7 +30,7 @@ test("Endesa dual com gás não identificado: compara apenas eletricidade sem in
  assert.equal(result.results.length,1);
  assert.equal(result.results[0].custoAtual,null);
  assert.equal(result.results[0].diferenca,null);
- assert.ok(result.warnings.some(w=>/preços atuais confirmados/.test(w.message)));
+ assert.ok(result.warnings.some(w=>/poupança face ao preço atual/.test(w.message)));
 });
 
 
@@ -40,7 +40,7 @@ test("consumo anual confirmado permite comparar sem datas do período",()=>{
  assert.equal(exposed.status,"confirmed");
  assert.equal(exposed.snapshot.periodo.dias,365);
  assert.equal(exposed.snapshot.eletricidade.simplesKwh,3000);
- assert.equal(exposed.snapshot.gas,null,"gás sem kWh explícito não bloqueia eletricidade");
+ assert.equal(exposed.snapshot.gas.consumoKwh,199.98,"gás em m³ convertido com PCS da fatura (18 x 11,11)");assert.equal(exposed.snapshot.gas.convertidoM3,true);
  const offer={tipo:"electricidade",plano:"Oferta anual",ivaIncluido:false,eletricidade:{ciclo:"simples",potenciaKva:6.9,precoSimples:0.1,termoFixoDia:0.25}};
  const result=engine.compareConfirmedInvoice(exposed.snapshot,[offer]);
  assert.equal(result.status,"compared");
