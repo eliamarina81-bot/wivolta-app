@@ -223,3 +223,13 @@ test("assistente não tapa campos: pequeno, safe-area e esconde ao escrever", ()
   assert.match(html, /focusin[\s\S]{0,200}botao\.style\.visibility="hidden"/);
   assert.match(html, /body\{padding-bottom:64px\}/);
 });
+
+test("top 3 por secção com Ver mais/Ver menos e sem título duplicado", () => {
+  assert.match(html, /const TOP=3/);
+  assert.match(html, /data-grupo-extra/);
+  assert.match(html, /Ver mais ofertas \(/);
+  assert.match(html, /"Ver menos"/);
+  assert.match(html, /data-gas-extra/);
+  // título da secção existe uma vez; render já não repete <h3>As tuas ofertas</h3>
+  assert.equal((html.match(/As tuas ofertas/g) || []).length, 1);
+});

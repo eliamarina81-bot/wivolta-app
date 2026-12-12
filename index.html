@@ -2410,7 +2410,8 @@ $("gas-compare").addEventListener("click",async()=>{
  const renderRows=rows=>{
   if(!rows.length){host.innerHTML='<p>Não encontrámos ofertas de gás para estes dados. Confirma o consumo anual e o escalão, ou envia a fatura por <a href="https://wa.me/351913629339" target="_blank" rel="noopener">WhatsApp</a> e tratamos nós.</p>';return;}
   rows.sort((a,b)=>a.total-b.total);
-  host.innerHTML='<p style="font-size:13px;color:#475569">Ofertas de gás ordenadas por custo anual estimado, valores sem IVA.</p>'+rows.map(o=>'<article class="tarifa-card"><strong>'+esc(o.comercializador)+' — '+esc(o.plano)+'</strong><p>Escalão '+esc(o.escalao)+' · Termo fixo anual: '+o.term.toFixed(2)+' €</p><p>Energia anual estimada: '+o.variable.toFixed(2)+' €</p><p><b>Total anual estimado: '+o.total.toFixed(2)+' € (sem IVA)</b></p></article>').join("");
+  host.innerHTML='<p style="font-size:13px;color:#475569">As 3 ofertas de gás mais baratas, ordenadas por custo anual estimado, valores sem IVA.</p>'+rows.map((o,idx)=>'<article class="tarifa-card"'+(idx>=3?' data-gas-extra hidden':"")+'><strong>'+esc(o.comercializador)+' — '+esc(o.plano)+'</strong><p>Escalão '+esc(o.escalao)+' · Termo fixo anual: '+o.term.toFixed(2)+' €</p><p>Energia anual estimada: '+o.variable.toFixed(2)+' €</p><p><b>Total anual estimado: '+o.total.toFixed(2)+' € (sem IVA)</b></p></article>').join("")+(rows.length>3?'<button type="button" class="btn-secondary" data-gas-ver-mais aria-expanded="false" style="margin:4px 0 12px">Ver mais ofertas ('+(rows.length-3)+')</button>':"");
+  const gasBtn=host.querySelector("[data-gas-ver-mais]");if(gasBtn)gasBtn.addEventListener("click",()=>{const aberto=gasBtn.getAttribute("aria-expanded")==="true";host.querySelectorAll("[data-gas-extra]").forEach(c=>{c.hidden=aberto;});gasBtn.setAttribute("aria-expanded",String(!aberto));gasBtn.textContent=aberto?"Ver mais ofertas ("+(rows.length-3)+")":"Ver menos";});
  };
  try{
   // Fonte principal: catálogo local, como no fluxo da fatura.
@@ -2460,18 +2461,31 @@ $("gas-compare").addEventListener("click",async()=>{
  }
  function render(result,counts){
   const rotuloGrupo={electricidade:"Ofertas de eletricidade",gas:"Ofertas de gás",dual:"Ofertas de luz + gás"};
+  const TOP=3, contagem={}, totais={};
+  (result.results||[]).forEach(r=>{const g=r.grupo||"dual";totais[g]=(totais[g]||0)+1;});
   let grupoAtual="";
-  const cards=(result.results||[]).map((r,i)=>{
-   const cabecalho=r.grupo&&r.grupo!==grupoAtual?'<h4 style="margin:16px 0 8px">'+esc(rotuloGrupo[r.grupo]||"Ofertas")+'</h4>':"";
-   grupoAtual=r.grupo||grupoAtual;
+  const partes=(result.results||[]).map((r,i)=>{
+   const g=r.grupo||"dual"; contagem[g]=(contagem[g]||0)+1;
+   const extra=contagem[g]>TOP;
+   const cabecalho=g!==grupoAtual?'<h4 style="margin:16px 0 8px">'+esc(rotuloGrupo[g]||"Ofertas")+'</h4>':"";
+   grupoAtual=g;
    const etiquetas=(r.tarifa.etiquetas||[]).map(e=>'<span style="display:inline-block;background:#eef6f8;color:#075c70;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin:2px 4px 2px 0">'+esc(e)+'</span>').join("");
-   return cabecalho+'<article class="tarifa-card"><div><strong>'+esc(r.tarifa.comercializador||"Comercializador")+' — '+esc(r.tarifa.plano||"Tarifa")+'</strong>'+(etiquetas?'<p style="margin:6px 0">'+etiquetas+'</p>':"")+'<p>Período: '+r.dias+' dias · valores sem IVA</p><p>Energia: '+money(r.custos.energia)+'</p><p>Termo fixo: '+money(r.custos.termoFixo)+'</p><p><b>Custo no período: '+money(r.custos.total)+' (sem IVA)</b></p>'+(r.custoAtual?'<p>Custo atual calculado com os preços confirmados da fatura: '+money(r.custoAtual.total)+'</p><p><b>Diferença: '+money(r.diferenca)+(r.diferenca>0?" de poupança potencial":r.diferenca<0?" mais caro":" — sem diferença")+'</b></p>':'')+'<small>Preços-base do catálogo, sem descontos condicionais'+(r.tarifa.precosAtualizados?' · preços atualizados a '+esc(r.tarifa.precosAtualizados):"")+'.</small><button type="button" class="btn-primary wa-select-offer" data-offer-index="'+i+'" style="margin-top:10px">Escolher esta oferta</button></div></article>';
+   const card='<article class="tarifa-card'+(extra?' wivolta-oferta-extra':'')+'"'+(extra?' data-grupo-extra="'+esc(g)+'" hidden':"")+'><div><strong>'+esc(r.tarifa.comercializador||"Comercializador")+' — '+esc(r.tarifa.plano||"Tarifa")+'</strong>'+(etiquetas?'<p style="margin:6px 0">'+etiquetas+'</p>':"")+'<p>Período: '+r.dias+' dias · valores sem IVA</p><p>Energia: '+money(r.custos.energia)+'</p><p>Termo fixo: '+money(r.custos.termoFixo)+'</p><p><b>Custo no período: '+money(r.custos.total)+' (sem IVA)</b></p>'+(r.custoAtual?'<p>Custo atual calculado com os preços confirmados da fatura: '+money(r.custoAtual.total)+'</p><p><b>Diferença: '+money(r.diferenca)+(r.diferenca>0?" de poupança potencial":r.diferenca<0?" mais caro":" — sem diferença")+'</b></p>':"")+'<small>Preços-base do catálogo, sem descontos condicionais'+(r.tarifa.precosAtualizados?' · preços atualizados a '+esc(r.tarifa.precosAtualizados):"")+'.</small><button type="button" class="btn-primary wa-select-offer" data-offer-index="'+i+'" style="margin-top:10px">Escolher esta oferta</button></div></article>';
+   const ultimoDoGrupo=contagem[g]===totais[g];
+   const botao=ultimoDoGrupo&&totais[g]>TOP?'<button type="button" class="btn-secondary wivolta-ver-mais" data-ver-mais="'+esc(g)+'" aria-expanded="false" style="margin:4px 0 12px">Ver mais ofertas ('+(totais[g]-TOP)+')</button>':"";
+   return cabecalho+card+botao;
   }).join("");
   const avisoSimples=(result.results||[]).length
-    ?((result.warnings||[]).find(w=>w.code==="GAS_M3_CONVERTED")?.message||(result.warnings||[]).find(w=>w.code==="CYCLE_AGGREGATED")?.message||((result.results||[]).some(r=>!r.custoAtual)?"Ofertas ordenadas por custo para o teu consumo, valores sem IVA. A poupança face ao preço atual aparece quando a fatura traz os preços atuais.":""))
+    ?((result.warnings||[]).find(w=>w.code==="GAS_M3_CONVERTED")?.message||(result.warnings||[]).find(w=>w.code==="CYCLE_AGGREGATED")?.message||((result.results||[]).some(r=>!r.custoAtual)?"As 3 ofertas mais baratas de cada tipo, ordenadas por custo para o teu consumo, valores sem IVA. A poupança face ao preço atual aparece quando a fatura traz os preços atuais.":""))
     :"Não encontrámos ofertas para estes dados. Confirma o consumo e a potência em «Corrigir algum dado», ou envia a fatura por WhatsApp e tratamos nós.";
-  out.innerHTML='<h3>As tuas ofertas</h3>'+(avisoSimples?'<p style="font-size:13px;color:#475569">'+esc(avisoSimples)+'</p>':"")+cards+
+  out.innerHTML=(avisoSimples?'<p style="font-size:13px;color:#475569">'+esc(avisoSimples)+'</p>':"")+partes+
    '<p style="font-size:12px;margin-top:12px">Valores sem IVA. Se já estiveres numa boa tarifa, dizemos-te para não mudares. Sem registo, decisão sempre tua.</p>';
+  out.querySelectorAll("[data-ver-mais]").forEach(btn=>btn.addEventListener("click",()=>{
+   const g=btn.dataset.verMais, aberto=btn.getAttribute("aria-expanded")==="true";
+   out.querySelectorAll('[data-grupo-extra="'+g+'"]').forEach(c=>{c.hidden=aberto;});
+   btn.setAttribute("aria-expanded",String(!aberto));
+   btn.textContent=aberto?"Ver mais ofertas ("+(totais[g]-TOP)+")":"Ver menos";
+  }));
  }
  button.addEventListener("click",async event=>{
   if(window.wivoltaInvoiceComparisonRequested!==true)return;
