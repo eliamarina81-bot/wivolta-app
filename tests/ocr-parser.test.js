@@ -347,3 +347,23 @@ assert.equal(packDual.preco_simples, 0.17);
 assert.equal(packDual.preco_gas_kwh, 0.07);
 
 console.log("OCR parser tests: PASS (including independent Endesa electricity/gas cases)");
+
+// Regressões das faturas de exemplo reais (formação Iberdrola, 2026-05-20)
+const edpGasOnly = parse([
+  "EDP Comercial",
+  "Período de Faturação: 2023-03-05 a 2023-04-04 Tarifa: ESCALÃO 4 DE BP<",
+  "Consumo 1487 kWh x 0,05250000 /kWh 1487,00 0,052500 78,07 (c)"
+].join("\n"));
+assert.equal(edpGasOnly.periodo_inicio, "2023-03-05", "EDP gás: período ISO");
+assert.equal(edpGasOnly.periodo_fim, "2023-04-04", "EDP gás: fim ISO");
+assert.equal(edpGasOnly.gas, "1487", "EDP gás: consumo faturado é gás");
+assert.equal(edpGasOnly.simples, "", "EDP gás: não duplica gás como eletricidade");
+
+const implausible = parse([
+  "Simples Energia",
+  "Período de faturação: 01/10/2021 a 11/10/2021",
+  "Potência contratada 6,90 kVA",
+  "Consumo total 60834 kWh",
+  "TOTAL A PAGAR: 19,04 €"
+].join("\n"));
+assert.equal(implausible.simples, "", "leitura do contador não é consumo do período");
