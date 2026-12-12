@@ -1065,7 +1065,7 @@ function findInvoicePeriod(text){
  const s=String(text||"").replace(/\u00a0/g," ");
  const contextual=globalThis.WivoltaInvoiceReconciliation?.parseInvoicePeriod(s);if(contextual)return {inicio:contextual.inicio,fim:contextual.fim};
  const date=String.raw`(\d{1,2}(?:[\/. -]\d{1,2}[\/. -]|\s+[a-zç]+\.?\s+)\d{4})`;
- const prefix=String.raw`(?:per[ií]odo\s+(?:de\s+)?(?:fatura[cç][aã]o|consumo)|per[ií]odo\s+considerado|de\s+)`;
+ const prefix=String.raw`(?:per[ií]odo\s+(?:de\s+)?(?:fatura[cç][aã]o|consumo)|per[ií]odo\s+considerado|per[ií]odo\s*[:\-]|de\s+)`;
  const re=new RegExp(prefix+String.raw`[^\n]{0,50}?`+date+String.raw`\s*(?:a|at[eé]|[-–])\s*`+date,"i");
  const m=s.match(re);if(!m)return {inicio:"",fim:""};
  const toIso=v=>{const d=parseInvoiceDate(v);return d&&!Number.isNaN(d.getTime())?d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"):"";};
@@ -2122,11 +2122,12 @@ function selecionarEnergiaWivolta(mode){
  const continueButton=$("wivolta-continue-comparison");
  if(continueButton)continueButton.textContent=mode==="gas"?"Ver ofertas de gás":mode==="dual"?"Ver ofertas de luz + gás":"Ver ofertas de eletricidade";
 }
+function mostrarHintComparacao(texto){const hint=$("wivolta-comparison-hint");if(hint){hint.textContent=texto;hint.hidden=false;}}
 function continuarParaComparacaoGasWivolta(){
  window.wivoltaComparisonMode="gas";
  const hint=$("wivolta-comparison-hint");
  if(window.wivoltaInvoiceFileLoaded&&(!window.wivoltaConfirmationGate||!window.wivoltaConfirmationGate.canProceedToCompare("gas"))){
-  if(hint)hint.textContent="Confirma os dados do gás antes de comparar. Os dados de eletricidade não bloqueiam esta comparação.";
+  mostrarHintComparacao("Confirma os dados do gás antes de comparar. Os dados de eletricidade não bloqueiam esta comparação.");
   $("ocr-validacao")?.scrollIntoView({behavior:"smooth",block:"center"});return false;
  }
  const annual=parseLocaleNumber($("ocr-anual-gas")?.value||"");
@@ -2152,7 +2153,7 @@ function continuarParaComparacaoWivolta(){
  window.wivoltaAnnualizedEstimate=null;
  window.wivoltaComparisonMode="electricidade";
  if(!wivoltaConfirmationGate||!wivoltaConfirmationGate.canProceedToCompare("electricidade")){
-  if(hint)hint.textContent="Confirma os dados de eletricidade apresentados. Os dados de gás em falta serão tratados separadamente.";
+  mostrarHintComparacao("Confirma os dados de eletricidade apresentados. Os dados de gás em falta serão tratados separadamente.");
   $("ocr-validacao")?.scrollIntoView({behavior:"smooth",block:"center"});return;
  }
  const get=id=>String($(id)?.value||"").trim();
@@ -2177,7 +2178,7 @@ function continuarParaComparacaoWivolta(){
   else if(periodFull!==null&&periodPeak!==null&&periodEmpty!==null&&periodFull+periodPeak+periodEmpty>0){cycle="tri-horario";total=periodFull+periodPeak+periodEmpty;}
   if(cycle){
    comparisonBasis="billing_period";
-   if(hint)hint.textContent="Comparação calculada para o período faturado ("+days+" dias). Não anualizámos os "+total.toLocaleString("pt-PT")+" kWh nem os apresentamos como histórico dos últimos 12 meses.";
+   mostrarHintComparacao("Comparação calculada para o período faturado ("+days+" dias). Não anualizámos os "+total.toLocaleString("pt-PT")+" kWh nem os apresentamos como histórico dos últimos 12 meses.");
   }
  }
  if(!cycle){
@@ -2186,17 +2187,17 @@ function continuarParaComparacaoWivolta(){
   else if(annualFull!==null&&annualPeak!==null&&annualEmpty!==null&&annualFull+annualPeak+annualEmpty>0){cycle="tri-horario";total=annualFull+annualPeak+annualEmpty;}
  }
  if(!cycle){
-  if(hint)hint.textContent="Falta um consumo dos últimos 12 meses confirmado ou um consumo do período com datas válidas. Não vamos transformar uma fatura curta num histórico anual.";
+  mostrarHintComparacao("Falta um consumo dos últimos 12 meses confirmado ou um consumo do período com datas válidas. Não vamos transformar uma fatura curta num histórico anual.");
   $("ocr-resultados")?.scrollIntoView({behavior:"smooth",block:"start"});return;
  }
  const power=parseLocaleNumber(get("ocr-potencia"));
- if(power===null||power<=0){if(hint)hint.textContent="Falta confirmar a potência contratada (kVA) na fatura.";return;}
+ if(power===null||power<=0){mostrarHintComparacao("Falta confirmar a potência contratada (kVA) na fatura.");return;}
  if(get("of-segmento")==="empresarial"){$("of-resultados").textContent="As empresas são encaminhadas para análise manual.";$("simulador")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
  $("of-ciclo").value=cycle;$("of-ciclo").dispatchEvent(new Event("change"));
  $("of-consumo").value=String(total);$("of-potencia").value=String(power);
  if(cycle==="bi-horario")$("of-vazio").value=String((comparisonBasis==="annual"?annualEmpty:periodEmpty)??"");
  if(cycle==="tri-horario"){$("of-ponta").value=String((comparisonBasis==="annual"?annualPeak:periodPeak)??"");$("of-cheias").value=String((comparisonBasis==="annual"?annualFull:periodFull)??"");$("of-tri-vazio").value=String((comparisonBasis==="annual"?annualEmpty:periodEmpty)??"");}
- if(hint&&comparisonBasis==="annual")hint.textContent="Histórico dos últimos 12 meses e potência transferidos. A consultar as ofertas aprovadas…";
+ if(comparisonBasis==="annual")mostrarHintComparacao("Histórico dos últimos 12 meses e potência transferidos. A consultar as ofertas aprovadas…");
  $("simulador").classList.add("wivolta-comparison-active");
  $("simulador").hidden=false;
  $("simulador").scrollIntoView({behavior:"smooth",block:"start"});
@@ -2401,7 +2402,24 @@ $("gas-compare").addEventListener("click",async()=>{
   const exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
   if(exposed.status!=="confirmed"){out.textContent=exposed.warning||"Retrato da fatura não confirmado.";return;}
   out.textContent="A consultar apenas tarifas ativas, válidas e documentadas…";
+  // Preços unitários das faturas e do catálogo são sem IVA; sem confirmação
+  // explícita em contrário, comparamos nessa base e dizemo-lo nos avisos.
+  const ivaAssumidoSemIva=exposed.snapshot.ivaIncluido===null;
+  if(ivaAssumidoSemIva){exposed.snapshot.ivaIncluido=false;if(exposed.snapshot.tarifaAtual)exposed.snapshot.tarifaAtual.ivaIncluido=false;}
   try{
+   // Fonte principal: catálogo local versionado (data/catalogo-ofertas.json).
+   let catalogTariffs=[];
+   try{
+    const resp=await fetch("/data/catalogo-ofertas.json",{cache:"no-cache"});
+    if(resp.ok&&engine.mapCatalogOffers)catalogTariffs=engine.mapCatalogOffers(await resp.json(),exposed.snapshot.eletricidade?.potenciaKva);
+   }catch(catalogError){catalogTariffs=[];}
+   if(catalogTariffs.length&&exposed.snapshot.eletricidade&&!exposed.snapshot.gas){
+    const result=engine.compareConfirmedInvoice(exposed.snapshot,catalogTariffs);
+    if(ivaAssumidoSemIva)result.warnings.unshift({code:"VAT_BASIS_ASSUMED",message:"Comparação em preços sem IVA (base habitual dos preços unitários da fatura e do catálogo). Impostos e outros encargos acrescem."});
+    window.wivoltaLastComparisonResult=result;
+    render(result,{active:catalogTariffs.length,complete:catalogTariffs.length});
+    return;
+   }
    const client=window.supabase.createClient("https://awhfvgzajfkxwtridqft.supabase.co","sb_publishable_lgP_OLkaHrXtc1NKJmMUww_KMH0UETf");
    const fields="id,comercializador,plano,ciclo,potencia_min_kva,potencia_max_kva,preco_simples,preco_fora_vazio,preco_vazio,preco_cheias,preco_ponta,termo_fixo_dia,energia,escalao_gas,preco_gas_kwh,preco_gas_kwh_com_iva,iva_incluido,validade_inicio,validade_fim,fonte_documental,estado,segmento";
    const {data,error}=await client.from("ofertas_energia").select(fields).in("energia",["eletricidade","gas","dual"]).eq("segmento","residencial").eq("estado","ativo");
