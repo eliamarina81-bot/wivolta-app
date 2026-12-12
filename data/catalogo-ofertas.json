@@ -1888,14 +1888,15 @@
       "discountConditions": [
         "Luz: 1 dia grátis/semana ou 2 dias a 50%/semana (dia(s) escolhidos na contratação, alterável trimestralmente), sobre potência+energia incl. IVA. Exige contador inteligente a comunicar diariamente, sem autoconsumo/mobilidade elétrica exclusiva, fatura digital obrigatória; incumprimento passa a Quero+ com pré-aviso.",
         "Gás só em dual com eletricidade.",
-        "CONTRADIÇÃO NA FICHA: tabela/p.2 indicam 20% para sempre no gás; cláusula 16 da p.1 indica 14% em dual. Confirmar antes de propor."
+        "Gás em dual: 20% para sempre sobre termo fixo e energia (confirmado a 2026-12-12 no PDF oficial tarifa-happy.pdf e na página dual; a cláusula de 14% da ficha parceiro está desatualizada)."
       ],
       "validFrom": null,
       "validUntil": "2026-12-31",
       "fidelity": false,
       "calculationStatus": "partial_conversion_and_discount_validation",
       "sourceFiles": [
-        "F26.0428_FICHA_PLUS_ENDESA_HAPPY.pdf"
+        "F26.0428_FICHA_PLUS_ENDESA_HAPPY.pdf",
+        "https://www.endesa.pt/content/dam/endesa-pt/precos/tarifa-happy.pdf"
       ],
       "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Escalões em m3/ano; validar conversão antes de calcular. "
     },
@@ -2144,6 +2145,275 @@
         "F26.0435_FICHA_PLUS_ENDESA_STORES.pdf"
       ],
       "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Escalões em m3/ano; validar conversão antes de calcular. "
+    },
+    {
+      "id": "endesa-digital-eletricidade-2026",
+      "supplier": "Endesa",
+      "offer": "Digital",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "1.15": 0.2122,
+          "2.3": 0.3212,
+          "3.45": 0.4077,
+          "4.6": 0.573,
+          "5.75": 0.6985,
+          "6.9": 0.9315,
+          "10.35": 1.1637,
+          "13.8": 1.5548,
+          "17.25": 1.9704,
+          "20.7": 2.5683
+        },
+        "biHourly": {
+          "1.15": 0.2369,
+          "2.3": 0.319,
+          "3.45": 0.4086,
+          "4.6": 0.5095,
+          "5.75": 0.5986,
+          "6.9": 0.6885,
+          "10.35": 1.0133,
+          "13.8": 1.3913,
+          "17.25": 1.7356,
+          "20.7": 2.1683
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.17488
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.217721
+          },
+          "offPeak": {
+            "base": 0.14889
+          }
+        }
+      },
+      "discountConditions": [
+        "20% para sempre na luz e no gás sobre preços antes de impostos, sujeito a contratação/gestão online, débito direto e fatura digital mantidos."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "https://www.endesa.pt/content/dam/endesa-pt/precos/tarifa-digital.pdf"
+      ],
+      "notes": "Ficha contratual padronizada oficial endesa.pt editada a 2026-11-25, promocional até 2026-12-31, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Verificado a 2026-12-12 contra o PDF oficial de preços. Exclusiva online; 100% renovável (garantias de origem)."
+    },
+    {
+      "id": "endesa-digital-gas-2026",
+      "supplier": "Endesa",
+      "offer": "Digital",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.1803,
+          "energyEurKwh": 0.123532
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.2987,
+          "energyEurKwh": 0.123295
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.4666,
+          "energyEurKwh": 0.11994
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.8625,
+          "energyEurKwh": 0.118928
+        }
+      ],
+      "discountConditions": [
+        "20% para sempre na luz e no gás sobre preços antes de impostos, sujeito a contratação/gestão online, débito direto e fatura digital mantidos."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "https://www.endesa.pt/content/dam/endesa-pt/precos/tarifa-digital.pdf"
+      ],
+      "notes": "Ficha contratual padronizada oficial endesa.pt editada a 2026-11-25, promocional até 2026-12-31, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Verificado a 2026-12-12 contra o PDF oficial de preços. Escalões em m3/ano; validar conversão antes de calcular."
+    },
+    {
+      "id": "endesa-simples-eletricidade-2026",
+      "supplier": "Endesa",
+      "offer": "Simples",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple"
+      ],
+      "powerKva": [
+        3.45,
+        4.6,
+        5.75,
+        6.9
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "3.45": 0.4003,
+          "4.6": 0.5619,
+          "5.75": 0.6851,
+          "6.9": 0.9116
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.176144
+        }
+      },
+      "discountConditions": [
+        "20% no 1.º ano sobre preços antes de impostos, sujeito a débito direto e fatura digital mantidos. Exclusiva online, potências 3,45–6,9 kVA simples; site indica limite de 1.000 adesões/ano."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "https://www.endesa.pt/content/dam/endesa-pt/precos/tarifa-simples.pdf"
+      ],
+      "notes": "Ficha contratual padronizada oficial endesa.pt editada a 2026-11-25, promocional até 2026-12-31, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Verificado a 2026-12-12 contra o PDF oficial de preços."
+    },
+    {
+      "id": "endesa-simples-gas-2026",
+      "supplier": "Endesa",
+      "offer": "Simples",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.161,
+          "energyEurKwh": 0.125413
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.2987,
+          "energyEurKwh": 0.120786
+        }
+      ],
+      "discountConditions": [
+        "20% no 1.º ano sobre preços antes de impostos, sujeito a débito direto e fatura digital mantidos. Só escalões 1–2."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "https://www.endesa.pt/content/dam/endesa-pt/precos/tarifa-simples.pdf"
+      ],
+      "notes": "Ficha contratual padronizada oficial endesa.pt editada a 2026-11-25, promocional até 2026-12-31, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Verificado a 2026-12-12 contra o PDF oficial de preços. Escalões em m3/ano; validar conversão antes de calcular."
+    },
+    {
+      "id": "endesa-tranquilidade-eletricidade-2026",
+      "supplier": "Endesa",
+      "offer": "Tranquilidade",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "1.15": 0.1694,
+          "2.3": 0.2562,
+          "3.45": 0.325,
+          "4.6": 0.4566,
+          "5.75": 0.5567,
+          "6.9": 0.742,
+          "10.35": 0.9276,
+          "13.8": 1.2393,
+          "17.25": 1.5692,
+          "20.7": 2.0445
+        },
+        "biHourly": {
+          "1.15": 0.1895,
+          "4.6": 0.4076,
+          "5.75": 0.4789,
+          "6.9": 0.5508,
+          "10.35": 0.8101,
+          "13.8": 1.1123,
+          "17.25": 1.387,
+          "20.7": 1.7325
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.22544
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.260191
+          },
+          "offPeak": {
+            "base": 0.203109
+          }
+        }
+      },
+      "discountConditions": [
+        "Sem desconto percentual anunciado; preços da ficha são os preços finais antes de impostos."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "https://www.endesa.pt/content/dam/endesa-pt/precos/tarifa-tranquilidade.pdf"
+      ],
+      "notes": "Ficha contratual padronizada oficial endesa.pt editada a 2026-11-25, promocional até 2026-12-31, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Verificado a 2026-12-12 contra o PDF oficial de preços. Termo de potência bi-horário para 2,3 e 3,45 kVA não legível na extração do PDF oficial — não estimar."
     },
     {
       "id": "iberdrola-mais-casa-eletricidade-2026",
