@@ -10,13 +10,13 @@ test("Passo 3B: interface de adesão está ligada à validação do Passo 3A",()
  assert.match(html,/WivoltaAdhesionRequest\.buildAdhesionRequest/);
  assert.match(html,/getConfirmedSnapshot\(\)/);
  assert.match(html,/data-offer-index/);
- assert.match(html,/selectedOffer=result\.results\[index\]\.tarifa/);
+ assert.match(html,/selectedOffers\[chosen\.tipo\]=chosen/);
  assert.match(browser,/function buildAdhesionRequest/);
- assert.match(browser,/estado:"Rascunho"/);
+ assert.match(browser,/estado:"Pedido registado"/);
 });
 test("Passo 3B: apresenta os dados herdados do retrato confirmado e da oferta real",()=>{
  assert.ok(html.includes('id="wivolta-adhesion-contract-summary"'));
- assert.match(html,/selectedOffer=result\.results\[index\]\.tarifa/);
+ assert.match(html,/selectedOffers\[chosen\.tipo\]=chosen/);
  assert.match(html,/fornecedor:raw\.fornecedor/);
  assert.match(html,/Potência contratada/);
  assert.match(html,/Ciclo horário/);
@@ -31,13 +31,23 @@ test("Passo 3B: moradas separadas e opção de reutilizar morada",()=>{
  assert.match(html,/moradaFornecimento/);
  assert.match(html,/moradaFaturacao/);
 });
-test("Passo 3B: RGPD desmarcado por defeito e rascunho sem submissão ou persistência",()=>{
+test("RGPD desmarcado por defeito; submissão só com consentimento",()=>{
  assert.match(html,/<input id="wa-rgpd" type="checkbox">/);
- assert.match(html,/Estado: Rascunho/);
- assert.match(html,/Não foi submetido, gravado nem enviado ao comercializador/);
- assert.doesNotMatch(html,/from\(["']pedidos_adesao["']\)/);
+ assert.match(html,/consentRGPD:\$\("wa-rgpd"\)\.checked/);
 });
 test("Passo 3B: paleta clara e teal de alto contraste",()=>{
  for(const value of ["#F6F8F7","#FFFFFF","#E2E8E5","#0F766E"])assert.ok(html.includes(value));
  assert.match(html,/<style id="wivolta-pass3b-theme">/);
+});
+
+test("adesão submete pedido real com referência, sem sucesso falso",()=>{
+ assert.match(html,/\/api\/adesao-request/);
+ assert.match(html,/Pedido recebido! Referência:/);
+ assert.doesNotMatch(html,/ficam apenas nesta sessão/);
+ assert.match(html,/Enviar pedido de adesão/);
+ const api=fs.readFileSync(path.join(__dirname,"..","api","adesao-request.js"),"utf8");
+ assert.match(api,/wivolta_pedidos_autoswitch/);
+ assert.match(api,/sendWivoltaEmail/);
+ assert.match(api,/saved: false/);
+ assert.match(api,/customerEmailSent/);
 });
