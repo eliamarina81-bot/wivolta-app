@@ -21,7 +21,7 @@ function env(overrides) {
 }
 
 test("Brevo sender reports missing configuration without making a network request", async () => {
-  const restore = env({ WIVOLTA_FROM_EMAIL: "wivolta.parceiros@gmail.com" });
+  const restore = env({ WIVOLTA_FROM_EMAIL: "wivolta.energias@gmail.com" });
   const oldFetch = global.fetch; let calls = 0;
   global.fetch = async () => { calls++; throw new Error("must not call"); };
   try {
@@ -33,7 +33,7 @@ test("Brevo sender reports missing configuration without making a network reques
 });
 
 test("Brevo sender posts only to the internal mailbox and returns the provider message ID", async () => {
-  const restore = env({ BREVO_API_KEY: "mock-key", WIVOLTA_FROM_EMAIL: "wivolta.parceiros@gmail.com", WIVOLTA_FROM_NAME: "Wivolta" });
+  const restore = env({ BREVO_API_KEY: "mock-key", WIVOLTA_FROM_EMAIL: "wivolta.energias@gmail.com", WIVOLTA_FROM_NAME: "Wivolta" });
   const oldFetch = global.fetch; let request;
   global.fetch = async (url, options) => {
     request = { url: String(url), options, body: JSON.parse(options.body) };
@@ -45,14 +45,14 @@ test("Brevo sender posts only to the internal mailbox and returns the provider m
     assert.equal(result.ok, true);
     assert.equal(result.messageId, "mock-message-id");
     assert.equal(request.url, "https://api.brevo.com/v3/smtp/email");
-    assert.deepEqual(request.body.to, [{ email: "wivolta.parceiros@gmail.com" }]);
-    assert.equal(request.body.sender.email, "wivolta.parceiros@gmail.com");
+    assert.deepEqual(request.body.to, [{ email: "wivolta.energias@gmail.com" }]);
+    assert.equal(request.body.sender.email, "wivolta.energias@gmail.com");
     assert.equal(request.options.headers["api-key"], "mock-key");
   } finally { global.fetch = oldFetch; restore(); }
 });
 
 test("Brevo sender surfaces provider rejection without claiming delivery", async () => {
-  const restore = env({ BREVO_API_KEY: "mock-key", WIVOLTA_FROM_EMAIL: "wivolta.parceiros@gmail.com" });
+  const restore = env({ BREVO_API_KEY: "mock-key", WIVOLTA_FROM_EMAIL: "wivolta.energias@gmail.com" });
   const oldFetch = global.fetch;
   global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ message: "unauthorized" }) });
   try {
@@ -63,7 +63,7 @@ test("Brevo sender surfaces provider rejection without claiming delivery", async
 });
 
 test("Brevo sender distinguishes network failure", async () => {
-  const restore = env({ BREVO_API_KEY: "mock-key", WIVOLTA_FROM_EMAIL: "wivolta.parceiros@gmail.com" });
+  const restore = env({ BREVO_API_KEY: "mock-key", WIVOLTA_FROM_EMAIL: "wivolta.energias@gmail.com" });
   const oldFetch = global.fetch;
   global.fetch = async () => { throw new Error("network down"); };
   try {

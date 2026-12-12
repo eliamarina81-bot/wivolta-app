@@ -296,4 +296,54 @@ assert.equal(String(elements.get("ocr-simples").value), "332", "normalizes mock 
 assert.equal(lightOnly.reconciliacao.validacao.permitir_comparacao_luz, true);
 assert.equal(lightOnly.reconciliacao.validacao.permitir_comparacao_gas, false);
 
+
+// Pack de teste wivolta (faturas fictícias): linhas faturadas diretas
+// "Rótulo: X kWh x preço EUR/kWh = total", sem depender da análise com IA.
+const packSimples = parse([
+  "Fatura de eletricidade - ciclo simples",
+  "Potencia contratada: 3,45 kVA",
+  "Consumo: 180 kWh x 0,1650 EUR/kWh = 29,70 EUR",
+  "TOTAL A PAGAR: 43,17 EUR"
+].join("\n"));
+assert.equal(packSimples.simples, "180", "pack: extrai consumo simples de linha faturada direta");
+assert.equal(packSimples.preco_simples, 0.165, "pack: extrai preço simples");
+assert.equal(packSimples.total_fatura, "43.17");
+
+const packBi = parse([
+  "Fatura de eletricidade - bi-horario",
+  "Potencia contratada: 6,90 kVA",
+  "Vazio: 120 kWh x 0,0900 EUR/kWh = 10,80 EUR",
+  "Fora de vazio: 180 kWh x 0,1900 EUR/kWh = 34,20 EUR",
+  "TOTAL A PAGAR: 67,16 EUR"
+].join("\n"));
+assert.equal(packBi.tarifa, "bi-horário", "pack: ciclo bi-horário a partir das linhas diretas");
+assert.equal(packBi.vazio, "120", "pack: extrai vazio");
+assert.equal(packBi.fora, "180", "pack: extrai fora de vazio");
+assert.equal(packBi.preco_vazio, 0.09);
+assert.equal(packBi.preco_fora_vazio, 0.19);
+assert.equal(packBi.warnings.some(w => /faltam períodos/.test(w)), false, "pack: sem aviso obsoleto quando os períodos estão completos");
+
+const packGas = parse([
+  "Fatura de gas natural - escalao 2",
+  "Escalao de consumo: 2",
+  "Consumo: 450 kWh x 0,0650 EUR/kWh = 29,25 EUR",
+  "TOTAL A PAGAR: 40,41 EUR"
+].join("\n"));
+assert.equal(packGas.gas, "450", "pack: consumo de fatura só de gás é gás");
+assert.equal(packGas.simples, "", "pack: não duplica consumo de gás como eletricidade simples");
+assert.equal(packGas.gas_escalao, 2);
+assert.equal(packGas.preco_gas_kwh, 0.065);
+
+const packDual = parse([
+  "Fatura dual eletricidade + gas - desconto 10%",
+  "Potencia contratada: 4,60 kVA",
+  "Eletricidade: 200 kWh x 0,1700 EUR/kWh = 34,00 EUR",
+  "Gas: 300 kWh x 0,0700 EUR/kWh = 21,00 EUR",
+  "TOTAL A PAGAR: 73,06 EUR"
+].join("\n"));
+assert.equal(packDual.simples, "200", "pack: extrai eletricidade da fatura dual");
+assert.equal(packDual.gas, "300", "pack: extrai gás da fatura dual");
+assert.equal(packDual.preco_simples, 0.17);
+assert.equal(packDual.preco_gas_kwh, 0.07);
+
 console.log("OCR parser tests: PASS (including independent Endesa electricity/gas cases)");

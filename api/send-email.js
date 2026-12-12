@@ -1,4 +1,4 @@
-const DESTINATION = "wivolta.parceiros@gmail.com";
+const DESTINATION = "wivolta.energias@gmail.com";
 
 export async function sendWivoltaEmail({ subject, text, html, attachments = [], to = DESTINATION }) {
   const apiKey = process.env.BREVO_API_KEY;
