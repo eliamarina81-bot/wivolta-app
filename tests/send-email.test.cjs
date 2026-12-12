@@ -11,7 +11,7 @@ async function loadSender() {
   return sendWivoltaEmail;
 }
 function env(overrides) {
-  const keys = ["BREVO_API_KEY", "WIVOLTA_FROM_EMAIL", "WIVOLTA_FROM_NAME"];
+  const keys = ["BREVO_API_KEY", "WIVOLTA_FROM_EMAIL", "WIVOLTA_FROM_NAME", "RESEND_API_KEY", "RESEND_FROM_EMAIL"];
   const old = Object.fromEntries(keys.map(k => [k, process.env[k]]));
   for (const k of keys) {
     if (Object.hasOwn(overrides, k)) process.env[k] = overrides[k];
@@ -58,7 +58,7 @@ test("Brevo sender surfaces provider rejection without claiming delivery", async
   try {
     const send = await loadSender();
     const result = await send({ subject: "Wivolta internal test", text: "Internal test" });
-    assert.deepEqual(result, { ok: false, configured: true, status: 401, reason: "provider_rejected" });
+    assert.equal(result.ok, false); assert.equal(result.status, 401); assert.equal(result.reason, "provider_rejected"); assert.equal(result.brevo.status, 401);
   } finally { global.fetch = oldFetch; restore(); }
 });
 
@@ -70,6 +70,40 @@ test("Brevo sender distinguishes network failure", async () => {
     const send = await loadSender();
     const result = await send({ subject: "Wivolta internal test", text: "Internal test" });
     assert.equal(result.ok, false);
-    assert.equal(result.reason, "network_error");
+    assert.equal(result.brevo.reason, "network_error");
+  } finally { global.fetch = oldFetch; restore(); }
+});
+
+test("falls back to Resend when Brevo rejects (401 unrecognised IP)", async () => {
+  const restore = env({ BREVO_API_KEY: "mock-key", RESEND_API_KEY: "mock-resend", WIVOLTA_FROM_EMAIL: "wivolta.energias@gmail.com" });
+  const oldFetch = global.fetch; const urls = [];
+  global.fetch = async (url) => {
+    urls.push(String(url));
+    if (String(url).includes("brevo")) return { ok: false, status: 401, json: async () => ({ code: "unauthorized", message: "unrecognised IP address" }) };
+    return { ok: true, status: 200, json: async () => ({ id: "resend-id" }) };
+  };
+  try {
+    const send = await loadSender();
+    const result = await send({ subject: "Wivolta internal test", text: "Internal test" });
+    assert.equal(result.ok, true);
+    assert.equal(result.provider, "resend");
+    assert.equal(result.messageId, "resend-id");
+    assert.equal(result.brevoStatus, 401);
+    assert.deepEqual(urls, ["https://api.brevo.com/v3/smtp/email", "https://api.resend.com/emails"]);
+  } finally { global.fetch = oldFetch; restore(); }
+});
+
+test("reports both providers when Brevo and Resend reject", async () => {
+  const restore = env({ BREVO_API_KEY: "mock-key", RESEND_API_KEY: "mock-resend", WIVOLTA_FROM_EMAIL: "wivolta.energias@gmail.com" });
+  const oldFetch = global.fetch;
+  global.fetch = async (url) => String(url).includes("brevo")
+    ? { ok: false, status: 401, json: async () => ({ code: "unauthorized", message: "unrecognised IP" }) }
+    : { ok: false, status: 403, json: async () => ({ name: "validation_error", message: "domain not verified" }) };
+  try {
+    const send = await loadSender();
+    const result = await send({ subject: "Wivolta internal test", text: "Internal test" });
+    assert.equal(result.ok, false);
+    assert.equal(result.brevo.status, 401);
+    assert.equal(result.resend.status, 403);
   } finally { global.fetch = oldFetch; restore(); }
 });

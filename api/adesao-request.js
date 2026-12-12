@@ -83,7 +83,12 @@ export default async function handler(req, res) {
     return json(res, 200, {
       ok: true, saved: true, requestId,
       internalEmailSent: notice.ok, customerEmailSent,
-      notification: notice.ok ? "accepted" : (notice.configured ? "failed" : "not_configured")
+      notification: notice.ok ? "accepted" : (notice.configured ? "failed" : "not_configured"),
+      // Diagnóstico interno sem segredos (provider/status/código).
+      notificationDetail: notice.ok
+        ? { provider: notice.provider || null }
+        : { provider: notice.provider || null, status: notice.status || null, code: notice.code || null,
+            brevo: notice.brevo || null, resend: notice.resend || null }
     });
   } catch (error) {
     console.error("Wivolta adhesion endpoint error", clean(error?.message, 160));
