@@ -66,3 +66,17 @@ test("caixa de dados herdados não mostra \\n literal", () => {
   assert.doesNotMatch(html, /Dados herdados da fatura confirmada\\\\n/);
   assert.match(html, /Dados herdados da fatura confirmada"\)\+"\\n"/);
 });
+
+test("painel de adesão fora do #simulador (escondido em modo gás)", () => {
+  const simStart = html.indexOf('id="simulador"');
+  const panelStart = html.indexOf('id="wivolta-adhesion-ui"');
+  assert.ok(simStart >= 0 && panelStart > simStart);
+  const between = html.slice(simStart, panelStart);
+  // O #simulador fecha antes do painel: em modo gás ele é display:none,
+  // logo o formulário não pode ser filho dele.
+  assert.match(between, /Confirma sempre a proposta contratual\.<\/p><\/section>/);
+  assert.match(html, /body\.wivolta-gas-mode #simulador\{display:none!important\}/);
+  assert.match(html, /body\.wivolta-gas-mode #wivolta-adhesion-ui\.is-visible\{display:block!important\}/);
+  assert.match(html, /panel\.closest\("#simulador"\)/);
+  assert.match(html, /gasSection\.after\(panel\)/);
+});

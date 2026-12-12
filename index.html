@@ -227,6 +227,7 @@ a{ text-underline-offset:3px}
 #wivolta-energy-choice .wivolta-energy-option.is-selected{border:2px solid #087f9b;background:#edf6f8;color:#075c70}
 body.wivolta-gas-mode #comparador-gas,body.wivolta-dual-mode #comparador-gas{display:block!important}
 body.wivolta-gas-mode #simulador{display:none!important}
+body.wivolta-gas-mode #wivolta-adhesion-ui.is-visible{display:block!important}
 
 #fatura-card{scroll-margin-top:88px}
 #portal{padding:clamp(22px,4vw,36px)!important}
@@ -532,6 +533,7 @@ footer a { color: var(--wv-violet) !important; }
 <button id="gas-compare" type="button" class="btn-primary" style="margin-top:12px">Comparar ofertas de gás</button><div id="gas-results" role="status" style="margin-top:14px"></div>
 </details></section>
 <section id="simulador" class="card wivolta-offers-section"><h2>As tuas ofertas</h2><p class="subtitle">Comparamos o teu consumo com ofertas residenciais aprovadas e dentro da validade. A escolha é sempre tua.</p><details id="comparar-sem-fatura"><summary style="font-weight:700;cursor:pointer;margin:8px 0">Comparar sem fatura (opcional)</summary><div class="ocr-grid"><div class="ocr-field"><label for="of-segmento">Tipo de cliente</label><select id="of-segmento"><option value="residencial">Particular</option><option value="empresarial">Empresa</option></select></div><div class="ocr-field"><label for="of-consumo">Consumo anual (kWh)</label><input id="of-consumo" type="number" min="0" placeholder="Indica o consumo dos últimos 12 meses"></div><div class="ocr-field"><label for="of-potencia">Potência contratada (kVA)</label><select id="of-potencia"><option value="1.15">1,15</option><option value="2.3">2,30</option><option value="3.45">3,45</option><option value="4.6">4,60</option><option value="5.75">5,75</option><option value="6.9" selected>6,90</option><option value="10.35">10,35</option><option value="13.8">13,80</option><option value="17.25">17,25</option><option value="20.7">20,70</option></select></div><div class="ocr-field"><label for="of-ciclo">Ciclo horário</label><select id="of-ciclo"><option value="simples">Simples</option><option value="bi-horario">Bi-horário</option><option value="tri-horario">Tri-horário</option></select></div><div class="ocr-field" id="of-vazio-wrap" style="display:none"><label for="of-vazio">Consumo em vazio (kWh/ano)</label><input id="of-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div><div class="ocr-field" id="of-tri-wrap" style="display:none"><label for="of-ponta">Consumo em ponta (kWh/ano)</label><input id="of-ponta" type="number" min="0" step="0.01" placeholder="kWh anuais em ponta"></div><div class="ocr-field" id="of-cheias-wrap" style="display:none"><label for="of-cheias">Consumo em cheias (kWh/ano)</label><input id="of-cheias" type="number" min="0" step="0.01" placeholder="kWh anuais em cheias"></div><div class="ocr-field" id="of-tri-vazio-wrap" style="display:none"><label for="of-tri-vazio">Consumo em vazio (kWh/ano)</label><input id="of-tri-vazio" type="number" min="0" step="0.01" placeholder="kWh anuais em vazio"></div></div><button id="of-comparar" type="button" class="btn-primary" style="margin-top:12px;background:#0d9488">Ver ofertas para o meu consumo</button></details><div id="of-resultados" style="margin-top:16px" aria-live="polite"></div>
+<p style="font-size:12px;color:#64748b;margin-top:12px">Valores sem IVA. Os descontos dependem das condições indicadas em cada campanha. O custo de serviços opcionais não está incluído. Estimativa de energia + termo fixo; não inclui impostos, taxas ou outros encargos. Confirma sempre a proposta contratual.</p></section>
 <section id="wivolta-adhesion-ui" class="card" aria-labelledby="wivolta-adhesion-title">
  <h2 id="wivolta-adhesion-title">Preparar adesão</h2>
  <p class="subtitle">Os dados lidos da tua fatura já vêm preenchidos — só tens de confirmar. Pedimos apenas o que a fatura não trouxer.</p>
@@ -557,7 +559,7 @@ footer a { color: var(--wv-violet) !important; }
  </form>
  <div id="wa-adhesion-status" class="adhesion-status" role="status" aria-live="polite">Escolhe a oferta (ou ofertas, luz + gás) e confirma os teus dados.</div>
  <p class="adhesion-muted" style="margin-top:8px">Ao enviares, o pedido fica guardado e a equipa Wivolta é avisada por e-mail. Recebes uma referência e, se o e-mail estiver certo, uma confirmação. Nada muda de comercializador sem a tua aprovação expressa.</p>
-</section><p style="font-size:12px;color:#64748b;margin-top:12px">Valores sem IVA. Os descontos dependem das condições indicadas em cada campanha. O custo de serviços opcionais não está incluído. Estimativa de energia + termo fixo; não inclui impostos, taxas ou outros encargos. Confirma sempre a proposta contratual.</p></section>
+</section>
 <section class="card" id="analise-gas" hidden>
 <h2>🔥 Também analisamos o teu contrato de gás natural</h2>
 <p class="subtitle">A Wivolta acompanha eletricidade e gás. Já temos tarifários de gás Repsol registados no catálogo. Estamos a concluir a correspondência dos escalões e a validação do cálculo antes de apresentar comparações e poupanças. Até essa validação, a equipa pode analisar manualmente a tua fatura, sem inventar preços nem poupanças.</p>
@@ -2732,7 +2734,13 @@ $("gas-compare").addEventListener("click",async()=>{
   if($("wa-current-supplier"))$("wa-current-supplier").oninput=renderContractSummary;
   if(!manualEntry&&typeof preencherAdesaoAPartirDaFatura==="function")preencherAdesaoAPartirDaFatura();
   syncBilling();renderContractSummary();
-  panel.classList.add("is-visible");panel.scrollIntoView({behavior:"smooth",block:"start"});
+  // O painel nunca pode ficar dentro de uma secção escondida pelo modo
+  // (em modo gás, #simulador está display:none): garante pai visível.
+  const gasSection=$("comparador-gas"),simSection=$("simulador");
+  if(document.body.classList.contains("wivolta-gas-mode")&&gasSection&&panel.parentElement!==gasSection.parentElement)gasSection.after(panel);
+  else if(simSection&&panel.closest("#simulador"))simSection.after(panel);
+  panel.hidden=false;panel.classList.add("is-visible");
+  requestAnimationFrame(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}));
   status.textContent="Oferta selecionada. Confirma os teus dados e envia o pedido quando estiveres pronto.";
   return true;
  };
