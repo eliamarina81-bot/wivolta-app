@@ -77,9 +77,7 @@ assert.equal(bi.fora, "200", "extracts off-peak consumption");
 assert.equal(bi.vazio, "100", "does not duplicate off-peak value into vazio");
 assert.equal(bi.gas, "150", "extracts gas kWh");
 context.mostrarCampos(bi, "synthetic invoice text");
-assert.match(elements.get("ocr-validacao").textContent, /checksum OK/);
-assert.match(elements.get("ocr-validacao").textContent, /CPE: estrutura OK/);
-assert.match(elements.get("ocr-validacao").textContent, /CUI: estrutura OK/);
+assert.doesNotMatch(elements.get("ocr-validacao").textContent, /checksum|estrutura OK|dígitos de controlo|Avisos de leitura/, "sem jargão técnico para o utilizador");
 assert.equal(elements.get("ocr-nif").value, "123456789");
 
 
@@ -367,3 +365,29 @@ const implausible = parse([
   "TOTAL A PAGAR: 19,04 €"
 ].join("\n"));
 assert.equal(implausible.simples, "", "leitura do contador não é consumo do período");
+
+
+// Regressão (2026-12-12): fatura EDP dual gerava bloco enorme de avisos
+// técnicos repetidos ("checksum OK (CPE/CUI sem validação...) Avisos de
+// leitura: Linha com vários valores kWh sem associação inequívoca: ...
+// Confirma ou corrige... Leitura antiga ignorada..."). Para o utilizador
+// devem ficar no máximo 3 frases simples, sem repetições nem jargão.
+const avisos = context.avisosSimplesParaUtilizador([
+  "Linha com vários valores kWh sem associação inequívoca: em cheias a 14 de outubro. Assim, o seu consumo real entre estas datas foi 42 kWh (8433 - 8391) em vazio, 44 kWh em ponta e 62 kWh em cheias.",
+  "Linha com vários valores kWh sem associação inequívoca: outra linha qualquer",
+  "Confirma ou corrige o consumo apresentado antes de comparar.",
+  "Leitura antiga (334 kWh) ignorada por existir ambiguidade/aviso na estrutura; confirme o consumo manualmente.",
+  "Consumos de gás repetidos ou sem períodos identificáveis; valor não agregado. Confirme manualmente."
+], { nif: "123456789", validacao: { nif: true } });
+assert.ok(avisos.length >= 1 && avisos.length <= 3, "no máximo 3 avisos simples");
+assert.equal(new Set(avisos).size, avisos.length, "sem avisos repetidos");
+assert.doesNotMatch(avisos.join(" "), /checksum|CPE|CUI|inequívoca|ambiguidade|Leitura antiga|confirme o consumo manualmente/i, "sem jargão técnico");
+assert.equal((avisos.join(" ").match(/Confirma se está certo/g) || []).length, avisos.length, "um pedido de confirmação por aviso, sem repetir a mesma frase técnica");
+const dualComAvisos = { ...bi, warnings: [
+  "Linha com vários valores kWh sem associação inequívoca: em cheias a 14 de outubro",
+  "Leitura antiga (334 kWh) ignorada por existir ambiguidade/aviso na estrutura; confirme o consumo manualmente."
+] };
+context.mostrarCampos(dualComAvisos, "EDP dual");
+const textoAvisos = elements.get("ocr-validacao").textContent;
+assert.doesNotMatch(textoAvisos, /checksum|dígitos de controlo|Avisos de leitura|inequívoca|Leitura antiga/);
+assert.ok(textoAvisos.length < 160, "bloco de avisos curto: " + textoAvisos);

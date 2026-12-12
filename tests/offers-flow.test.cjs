@@ -84,3 +84,45 @@ test("aviso do botão de ofertas nunca fica escondido e catálogo local é a fon
   assert.match(html, /fetch\("\/data\/catalogo-ofertas\.json"/);
   assert.match(html, /engine\.mapCatalogOffers\(await resp\.json\(\)/);
 });
+
+test("uma só confirmação: botão Ver ofertas avança sem caixas (luz/gás/dual)", () => {
+  // A caixa de confirmação está escondida; o botão é a única confirmação.
+  assert.match(html, /<label hidden><input id="ocr-confirmar" type="checkbox">/);
+  assert.match(html, /Ao carregares no botão, confirmas que os dados acima estão certos/);
+  assert.doesNotMatch(html, /Confirma os dados de eletricidade apresentados|Confirma os dados do gás antes de comparar|precisam de confirmação antes de comparar/);
+  // Simula o gate com bloqueios estruturais luz+gás e caixa por assinalar:
+  // um clique em confirmarDadosUmaVez tem de desbloquear dual de uma vez.
+  const inline = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
+    .map(m => m[1]).find(s => s.includes("function parseFaturaText("));
+  const els = new Map();
+  const ctx = {
+    window: { wivoltaInvoiceFileLoaded: true },
+    document: {
+      addEventListener() {}, querySelectorAll: () => [...els.values()],
+      getElementById: id => {
+        if (!els.has(id)) els.set(id, { id, value: "", textContent: "", checked: false, style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, setAttribute() {}, scrollIntoView() {}, click() { this.clicked = true; }, dispatchEvent() {} });
+        return els.get(id);
+      }
+    },
+    Intl, Number, Math, console, Event: class {}
+  };
+  ctx.window.document = ctx.document;
+  ctx.$ = id => ctx.document.getElementById(id);
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync("lib/invoice-reconciliation.js", "utf8"), ctx);
+  ctx.window.WivoltaInvoiceReconciliation = ctx.WivoltaInvoiceReconciliation;
+  vm.runInContext(inline, ctx);
+  ["ocr-confirmar","of-comparar","ocr-validacao","ocr-usar-autoswitch"].forEach(id=>ctx.document.getElementById(id));
+  ctx.setupWivoltaConfirmationGate();
+  ctx.window.wivoltaInvoiceStructuralBlockers = [
+    { campo: "consumo_luz", scope: "electricidade", status: "pending" },
+    { campo: "consumo_gas", scope: "gas", status: "pending" }
+  ];
+  ctx.window.wivoltaConfirmationGate.setHardBlockers(ctx.window.wivoltaInvoiceStructuralBlockers);
+  assert.equal(ctx.window.wivoltaConfirmationGate.canProceedToCompare("dual"), false, "antes do clique está bloqueado");
+  assert.equal(els.get("ocr-confirmar").checked, false, "caixa não assinalada pelo utilizador");
+  assert.equal(ctx.confirmarDadosUmaVez(), true, "um clique confirma tudo");
+  assert.equal(ctx.window.wivoltaConfirmationGate.canProceedToCompare("electricidade"), true);
+  assert.equal(ctx.window.wivoltaConfirmationGate.canProceedToCompare("gas"), true);
+  assert.equal(ctx.window.wivoltaConfirmationGate.canProceedToCompare("dual"), true);
+});
