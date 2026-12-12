@@ -21,8 +21,8 @@ test("Passo 3B: apresenta os dados herdados do retrato confirmado e da oferta re
  assert.match(html,/Potência contratada/);
  assert.match(html,/Ciclo horário/);
  assert.match(html,/Escalão de gás/);
- assert.match(html,/value\("ocr-cpe"\)/);
- assert.match(html,/value\("ocr-cui"\)/);
+ assert.match(html,/preencherAdesaoAPartirDaFatura/);assert.match(html,/fromOcr\("ocr-cpe"\)/);
+ assert.match(html,/fromOcr\("ocr-cui"\)/);
  assert.match(html,/renderContractSummary\(\)/);
 });
 test("Passo 3B: moradas separadas e opção de reutilizar morada",()=>{

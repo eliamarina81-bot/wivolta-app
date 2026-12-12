@@ -183,3 +183,43 @@ test("assistente Wivolta guiado, sem custos nem dados para fora", () => {
   assert.match(html, /aria-expanded/);
   assert.match(html, /Escape/);
 });
+
+test("EDP dual: CPE/CUI/NIF/titular extraídos mesmo sem etiqueta colada ao código", () => {
+  const d = parseInvoice([
+    "EDP Comercial", "Titular: Maria Exemplo Silva", "NIF: 503504564",
+    "Dados da instalação PT0002000012345678AB e PT1002000012345678CD",
+    "Contacto: maria.exemplo@email.pt Telemóvel 912345678",
+    "Periodo: 16/10/2021 a 15/11/2021", "Potencia contratada: 6,90 kVA",
+    "Eletricidade 144 kWh", "Gás natural 986 kWh", "TOTAL A PAGAR: 115,29 EUR"
+  ].join("\n"));
+  assert.equal(d.cpe, "PT0002000012345678AB");
+  assert.equal(d.cui, "PT1002000012345678CD");
+  assert.equal(d.nif, "503504564");
+  assert.match(d.titular, /Maria Exemplo Silva/);
+  assert.equal(d.email, "maria.exemplo@email.pt");
+  assert.equal(d.telemovel, "912345678");
+  assert.equal(String(d.gas_kwh), "986");
+});
+
+test("gás pré-preenchido da fatura, comparadores colapsados, sem lista de zeros", () => {
+  assert.match(html, /<details id="comparar-sem-fatura">/);
+  assert.match(html, /<details id="comparador-gas-details">/);
+  assert.doesNotMatch(html, /Tarifas pendentes\/inativas/);
+  assert.match(html, /preencherComparadorGasAPartirDaFatura\(\);preencherAdesaoAPartirDaFatura\(d\)/);
+  assert.match(html, /m3El\.value=periodoM3!==null/);
+  assert.match(html, /data-prefill-hint="wa-contract-cpe"[^>]*data-missing="Não encontrámos o CPE/);
+  assert.match(html, /Os dados lidos da tua fatura já vêm preenchidos/);
+  // estimativa: 986 kWh/31 dias -> anualizado e escalão estimado
+  const annual = Math.round(986 * 365 / 31);
+  assert.equal(annual, 11609);
+  const m3 = annual / 11.63;
+  assert.equal(m3 <= 220 ? 1 : m3 <= 500 ? 2 : m3 <= 1000 ? 3 : 4, 3);
+  const tariffs = engine.mapCatalogOffers(catalog, 6.9, "2026-12-12", 3).filter(t => t.tipo === "gas");
+  assert.ok(tariffs.length >= 10, "ofertas de gás do catálogo para escalão estimado");
+});
+
+test("assistente não tapa campos: pequeno, safe-area e esconde ao escrever", () => {
+  assert.match(html, /#wivolta-assistente-botao\{[^}]*env\(safe-area-inset-bottom/);
+  assert.match(html, /focusin[\s\S]{0,200}botao\.style\.visibility="hidden"/);
+  assert.match(html, /body\{padding-bottom:64px\}/);
+});
