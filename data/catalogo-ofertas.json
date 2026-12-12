@@ -61,8 +61,8 @@
         }
       },
       "discountConditions": [
-        "Desconto máximo de 15% no termo de energia sujeito a faturação eletrónica, débito direto e serviços adicionais.",
-        "Os descontos condicionados estão limitados ao primeiro ano de vigência contratual."
+        "Desconto até 15% só no termo de energia, durante o 1.º ano: 2% fatura eletrónica + 8% débito direto + 5% serviços adicionais (domésticos). Perde-se a parcela se o serviço for cancelado.",
+        "Preços validados na fonte original VIVA_Geral_E_20261203 (versão V12): simples base 0,195, bi fora 0,228362/vazio 0,127911; com 15%: 0,165750 / 0,194108 / 0,108724. A 2027-01-01 os preços finais mantêm-se iguais aos da tabela (ajuste TAR compensado), segundo o documento."
       ],
       "validUntil": null,
       "fidelity": false,
@@ -161,7 +161,7 @@
       "fidelity": null,
       "calculationStatus": "ready_electricity_base_prices",
       "sourceFiles": [
-        "AF_galp-plano-casa-estrada-tabela-precos-descontos-.pdf"
+        "AF_galp-plano-casa-estrada-tabela-precos-descontos-(1).pdf"
       ],
       "notes": "Preços base de energia e termo fixo extraídos da tabela Galp em vigor desde 01-10-2026. Descontos de 4%-12% dependem de 1 ou 2 energias, débito direto e serviços opcionais; o motor só deve aplicar o desconto após confirmação da elegibilidade e custo do serviço.",
       "dailyPowerEur": {
@@ -189,28 +189,28 @@
           "min": 0,
           "max": 220,
           "fixedEurDay": 0.0917,
-          "energyEurKwh": 0.1185
+          "energyEurKwh": 0.1048
         },
         {
           "band": 2,
           "min": 221,
           "max": 500,
           "fixedEurDay": 0.1629,
-          "energyEurKwh": 0.1183
+          "energyEurKwh": 0.1037
         },
         {
           "band": 3,
           "min": 501,
           "max": 1000,
           "fixedEurDay": 0.2338,
-          "energyEurKwh": 0.1168
+          "energyEurKwh": 0.1032
         },
         {
           "band": 4,
           "min": 1001,
           "max": 10000,
           "fixedEurDay": 0.375,
-          "energyEurKwh": 0.1149
+          "energyEurKwh": 0.1029
         }
       ],
       "discountConditions": [
@@ -221,9 +221,9 @@
       "validUntil": "2026-12-31",
       "calculationStatus": "partial_conversion_and_discount_validation",
       "sourceFiles": [
-        "AF_galp-plano-casa-estrada-tabela-precos-descontos-.pdf"
+        "AF_galp-plano-casa-estrada-tabela-precos-descontos-(1).pdf"
       ],
-      "notes": "A tabela de gás apresenta escalões em m3/ano. A aplicação ainda precisa de validar conversão/escala de consumo e elegibilidade antes de calcular."
+      "notes": "Preços base de gás corrigidos em 2026-12-12 a partir da tabela Casa & Estrada (escalão 2: 0,1629 €/dia + 0,1037 €/kWh); a versão anterior usava os preços de energia do plano Negócios. Escalões em m3/ano; validar conversão/escala de consumo e elegibilidade de desconto antes de calcular."
     },
     {
       "id": "galp-negocios-eletricidade-20261001",
@@ -320,76 +320,6 @@
       ]
     },
     {
-      "id": "iberdrola-mais-casa-2026",
-      "supplier": "Iberdrola",
-      "offer": "Plano Mais Casa",
-      "segment": "residencial",
-      "energy": "electricity",
-      "tariffs": [
-        "simple",
-        "bi-hourly"
-      ],
-      "validUntil": "2026-12-31",
-      "fidelity": false,
-      "priceIndexation": false,
-      "discountConditions": [
-        "16% base indicado como válido durante toda a vigência do contrato.",
-        "Mais 1% por fatura eletrónica e 1% por débito direto.",
-        "Mais 2% com Proteção Elétrica Lar/Lar Plus; perde-se o desconto associado se o serviço for cancelado.",
-        "Benefício de campanha de 40 €, atribuído como 4 € por fatura."
-      ],
-      "calculationStatus": "blocked_price_table_not_extracted",
-      "sourceFiles": [
-        "MCASA264.pdf"
-      ],
-      "notes": "O documento confirma condições, validade e ausência de fidelização, mas a extração de texto não devolveu os preços unitários. Não inventar preços nem calcular ainda."
-    },
-    {
-      "id": "iberdrola-mais-negocios-2026",
-      "supplier": "Iberdrola",
-      "offer": "Plano Mais Negócios",
-      "segment": "business",
-      "energy": "electricity",
-      "tariffs": [
-        "simple",
-        "bi-hourly"
-      ],
-      "validUntil": "2026-12-31",
-      "fidelity": true,
-      "fidelityMonths": 12,
-      "priceIndexation": false,
-      "discountConditions": [
-        "20% base indicado como válido durante toda a vigência do contrato.",
-        "Mais 1% por fatura eletrónica e 1% por débito direto.",
-        "Denúncia antecipada nos primeiros 12 meses implica compensação calculada pela potência contratada e dias remanescentes."
-      ],
-      "calculationStatus": "blocked_price_table_not_extracted",
-      "sourceFiles": [
-        "MNEG264.pdf"
-      ],
-      "notes": "Não recomendar sem apresentar claramente a fidelização de 12 meses e a fórmula de compensação."
-    },
-    {
-      "id": "endesa-novembro-2026",
-      "supplier": "Endesa",
-      "offer": "Campanhas residenciais e empresariais",
-      "segment": "residential_and_business",
-      "energy": "electricity",
-      "calculationStatus": "blocked_base_prices_and_conditions_need_structuring",
-      "sourceFiles": [
-        "F26.0393_FICHA PLUS ENDESA_QUERO+.pdf",
-        "F26.0396_FICHA PLUS ENDESA ANIVERSARIO.pdf",
-        "F26.0397_FICHA PLUS ENDESA A SUA EMPRESA_8.pdf",
-        "F26.0398_FICHA PLUS ENDESA A SUA EMPRESA_10.pdf",
-        "F26.0399_FICHA PLUS ENDESA A SUA EMPRESA_12.pdf",
-        "F26.0400_FICHA PLUS ENDESA A SUA EMPRESA_14.pdf",
-        "F26.0401_FICHA PLUS ENDESA A SUA EMPRESA_TRIHORÁRIA_8_v3.pdf",
-        "F26.0402_FICHA PLUS ENDESA A SUA EMPRESA_TRIHORÁRIA_10_v3.pdf",
-        "F26.0403_FICHA PLUS ENDESA A SUA EMPRESA_TRIHORÁRIA_12.pdf"
-      ],
-      "notes": "As fichas incluem descontos sujeitos a condições como fornecimento conjunto de luz e gás, débito direto, fatura digital e serviços de assistência. Não comparar apenas pela percentagem promocional."
-    },
-    {
       "id": "meo-tarifario-documento-2025",
       "supplier": "MEO Energia",
       "offer": "Documento de alteração de preços",
@@ -400,96 +330,6 @@
         "347_20241231_MEO_Energia_ Alteracao_Precos_01_janeiro_2025_site.pdf"
       ],
       "notes": "Documento refere alteração de preços em 1 de janeiro de 2025; não é usado como preço atual."
-    },
-    {
-      "id": "repsol-leve-pro-eletricidade-empresas-20260923",
-      "supplier": "Repsol",
-      "offer": "Tarifa Leve Pro",
-      "segment": "business",
-      "energy": "electricity",
-      "tariffs": [
-        "simple",
-        "bi-hourly",
-        "tri-hourly"
-      ],
-      "validFrom": "2026-09-23",
-      "validUntil": null,
-      "powerKva": [
-        4.6,
-        17.25,
-        34.5
-      ],
-      "dailyPowerEur": {
-        "4.6": 0.3991,
-        "17.25": 1.2591,
-        "34.5": 2.206
-      },
-      "energyEurKwh": {
-        "simple": {
-          "4.6": {
-            "base": 0.2087501,
-            "discount15": 0.1774381
-          },
-          "17.25": {
-            "base": 0.2137501,
-            "discount15": 0.1816881
-          }
-        },
-        "biHourly": {
-          "outsidePeak": {
-            "4.6": {
-              "base": 0.2505001,
-              "discount15": 0.2129251
-            },
-            "17.25": {
-              "base": 0.2565001,
-              "discount15": 0.2180251
-            }
-          },
-          "offPeak": {
-            "4.6": {
-              "base": 0.1461251,
-              "discount15": 0.1242061
-            },
-            "17.25": {
-              "base": 0.1496251,
-              "discount15": 0.1271811
-            }
-          }
-        },
-        "triHourly": {
-          "peak": {
-            "34.5": {
-              "base": 0.4573751,
-              "discount15": 0.3887691
-            }
-          },
-          "shoulder": {
-            "34.5": {
-              "base": 0.2187501,
-              "discount15": 0.1859381
-            }
-          },
-          "offPeak": {
-            "34.5": {
-              "base": 0.1948751,
-              "discount15": 0.1656441
-            }
-          }
-        }
-      },
-      "discountConditions": [
-        "Descontos até 15% no termo de energia: 5% Bem-vindo à Repsol (primeiro ano), 5% faturação eletrónica e 5% débito direto; os dois últimos dependem da manutenção das condições.",
-        "Preço parcialmente indexado à regularização mensal dos Serviços Complementares (SSCC); o acerto pode ser positivo ou negativo.",
-        "Preços não incluem DGEG, contribuição audiovisual, imposto especial de consumo, financiamento da tarifa social e IVA."
-      ],
-      "fidelity": null,
-      "priceIndexation": "partial_sscc_monthly_adjustment",
-      "calculationStatus": "partial_limited_power_price_points_and_index_adjustment",
-      "sourceFiles": [
-        "17_REPSOL_TARIFA_ELETRICIDADE_LEVE_PRO_20260923.pdf"
-      ],
-      "notes": "Tarifa para BTN empresarial. A tabela apresenta preços de energia para potências específicas (4,60 e 17,25 kVA em simples/bi-horária; 34,50 kVA em tri-horária). Não extrapolar para outras potências nem calcular valor final sem regularização SSCC."
     },
     {
       "id": "edp-descontos-para-sempre-10-residencial-2026",
@@ -590,7 +430,7 @@
         "Tarifário Residencial Descontos para Sempre 10_ (1)(1).pdf",
         "Wivolta_Precarios_e_Comissoes (compilação interna 11/12/2026)"
       ],
-      "notes": "Preços de referência em vigor desde 1 de janeiro (ano por confirmar no documento original). Termo fixo difere entre ciclo simples e bi-horário; bi-horário sem valores para 1,15/2,3 kVA na tabela. Confirmar vigência, condições do desconto e impostos/taxas acrescidos antes de qualquer proposta ao cliente."
+      "notes": "Preços de referência em vigor desde 1 de janeiro (ano por confirmar no documento original). Termo fixo difere entre ciclo simples e bi-horário; bi-horário sem valores para 1,15/2,3 kVA na tabela. Confirmar vigência, condições do desconto e impostos/taxas acrescidos antes de qualquer proposta ao cliente. Fonte original confirmada em 2026-12-12: valores conferem; documento também traz tri-horário (10%: ponta 0,257/cheias 0,1255/vazio 0,1007 até 10,35 kVA; 27,6–41,4 kVA ponta 0,2729/cheias 0,1569/vazio 0,1147) e gás 5%/3% (entradas próprias)."
     },
     {
       "id": "edp-descontos-para-sempre-5-residencial-2026",
@@ -691,7 +531,7 @@
         "Tarifário Residencial Descontos para Sempre 10_ (1)(1).pdf",
         "Wivolta_Precarios_e_Comissoes (compilação interna 11/12/2026)"
       ],
-      "notes": "Preços de referência em vigor desde 1 de janeiro (ano por confirmar no documento original). Termo fixo difere entre ciclo simples e bi-horário; bi-horário sem valores para 1,15/2,3 kVA na tabela. Confirmar vigência, condições do desconto e impostos/taxas acrescidos antes de qualquer proposta ao cliente."
+      "notes": "Preços de referência em vigor desde 1 de janeiro (ano por confirmar no documento original). Termo fixo difere entre ciclo simples e bi-horário; bi-horário sem valores para 1,15/2,3 kVA na tabela. Confirmar vigência, condições do desconto e impostos/taxas acrescidos antes de qualquer proposta ao cliente. Fonte original confirmada em 2026-12-12: valores conferem; documento também traz tri-horário (10%: ponta 0,257/cheias 0,1255/vazio 0,1007 até 10,35 kVA; 27,6–41,4 kVA ponta 0,2729/cheias 0,1569/vazio 0,1147) e gás 5%/3% (entradas próprias)."
     },
     {
       "id": "meo-eletricidade-residencial-base-nao-meo-20261116",
@@ -701,7 +541,8 @@
       "energy": "electricity",
       "tariffs": [
         "simple",
-        "bi-hourly"
+        "bi-hourly",
+        "tri-hourly"
       ],
       "powerKva": [
         1.15,
@@ -741,7 +582,8 @@
         }
       },
       "discountConditions": [
-        "Sem descontos percentuais no tarifário base. Ajustes por forma de pagamento referidos na folha (DDFE 0; DDFP 0,01; MBFP 0,02, unidade não indicada) e descontos para clientes MEO (M5/M4 -0,02; M3/M2 -0,01) NÃO estão incluídos — por validar."
+        "Ajustes ao preço de energia (todos os períodos): cliente MEO M5/M4 −0,02 €/kWh, M3/M2 −0,01, outros 0; forma de pagamento DDFE 0, DDFP +0,01, MBFP +0,02 €/kWh (códigos não expandidos no Excel — confirmar significado).",
+        "Excel sem gás, sem validade/fidelização BTN indicadas. Folhas ocultas BTE (0,155 €/kWh) e MT (0,14 €/kWh) com fidelização 12 meses, DD+FE, acrescem TAR/mFRR — não estruturadas por falta de termo de potência."
       ],
       "validFrom": "2026-11-16",
       "validUntil": null,
@@ -749,10 +591,2644 @@
       "priceIndexation": false,
       "calculationStatus": "ready_electricity_base_prices",
       "sourceFiles": [
-        "Excel MEO 16/11/2026, folha 'Tarifa 2026 11 16'",
-        "Wivolta_Precarios_e_Comissoes (compilação interna 11/12/2026)"
+        "Simulador_de_MEO_Energia_20261116.xlsx"
       ],
-      "notes": "Tarifário base de 16/11/2026 para cliente não MEO. Bi-horário sem valores para 1,15/2,3 kVA na tabela. Unidade/aplicação dos ajustes por forma de pagamento e validade das propostas BTN por validar; confirmar vigência antes de propor."
+      "notes": "Tarifário base de 16/11/2026 para cliente não MEO. Bi-horário sem valores para 1,15/2,3 kVA na tabela. Unidade/aplicação dos ajustes por forma de pagamento e validade das propostas BTN por validar; confirmar vigência antes de propor.",
+      "dailyPowerEurTriHourly": {
+        "27.6": 1.6,
+        "34.5": 2.0,
+        "41.4": 2.6
+      },
+      "energyEurKwhTriHourly": {
+        "peak": 0.3599,
+        "full": 0.1799,
+        "offPeak": 0.1299
+      }
+    },
+    {
+      "id": "galp-combina-eletricidade-20261001",
+      "supplier": "Galp",
+      "offer": "Combina",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.1968,
+        "2.3": 0.2495,
+        "3.45": 0.3167,
+        "4.6": 0.373,
+        "5.75": 0.4547,
+        "6.9": 0.5969,
+        "10.35": 0.7993,
+        "13.8": 1.009,
+        "17.25": 1.2628,
+        "20.7": 1.5695
+      },
+      "powerBandsKva": [
+        [
+          1.15,
+          2.3
+        ],
+        [
+          3.45,
+          5.75
+        ],
+        [
+          6.9,
+          10.35
+        ],
+        [
+          13.8,
+          20.7
+        ]
+      ],
+      "energyEurKwhByBand": [
+        {
+          "powerBandKva": [
+            1.15,
+            2.3
+          ],
+          "simple": 0.1913,
+          "outsidePeak": 0.2142,
+          "offPeak": 0.1428
+        },
+        {
+          "powerBandKva": [
+            3.45,
+            5.75
+          ],
+          "simple": 0.1561,
+          "outsidePeak": 0.19,
+          "offPeak": 0.13
+        },
+        {
+          "powerBandKva": [
+            6.9,
+            10.35
+          ],
+          "simple": 0.164,
+          "outsidePeak": 0.1847,
+          "offPeak": 0.1194
+        },
+        {
+          "powerBandKva": [
+            13.8,
+            20.7
+          ],
+          "simple": 0.1863,
+          "outsidePeak": 0.2021,
+          "offPeak": 0.1351
+        }
+      ],
+      "discountConditions": [
+        "Sem desconto percentual na fatura de energia na tabela; benefícios em combustível Galp (20/25/30 cênt/L conforme 1/2/3 serviços combinados) e saldo Continente (2%/5%/10%, máx. 450 €/mês em compras e 250 l/mês em combustível), com Cartão Continente associado na App Mundo Galp.",
+        "Serviços opcionais 360 Casa 4,90 €/mês, 360 Casa Plus 6,90 €/mês, 360 Saúde 6,90 €/mês (IVA incluído)."
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "fidelity": null,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "AF_galp-plano-combina-tabela-precos-descontos-08_26(1).pdf"
+      ],
+      "notes": "Preços base iguais aos do Casa & Estrada (ex. 3,45 kVA: 0,3167 €/dia, simples 0,1561 €/kWh); o valor do Combina está nos benefícios combustível/Continente, que não entram no cálculo da fatura de energia. Campanha de adesão até 2026-12-31, particulares até 20,7 kVA. Preços podem ser revistos trimestralmente (jan/abr/jul/out)."
+    },
+    {
+      "id": "galp-combina-gas-20261001",
+      "supplier": "Galp",
+      "offer": "Combina",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.0917,
+          "energyEurKwh": 0.1048
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.1629,
+          "energyEurKwh": 0.1037
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.2338,
+          "energyEurKwh": 0.1032
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.375,
+          "energyEurKwh": 0.1029
+        }
+      ],
+      "discountConditions": [
+        "Benefícios Combina em combustível/Continente conforme serviços combinados; sem desconto percentual de gás indicado na tabela."
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "AF_galp-plano-combina-tabela-precos-descontos-08_26(1).pdf"
+      ],
+      "notes": "Preços base de gás iguais aos residenciais Galp (escalão 2: 0,1629 €/dia + 0,1037 €/kWh). Escalões em m3/ano; validar conversão antes de calcular."
+    },
+    {
+      "id": "galp-segunda-casa-eletricidade-20261001",
+      "supplier": "Galp",
+      "offer": "2ª Casa",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.1968,
+        "2.3": 0.2495,
+        "3.45": 0.3167,
+        "4.6": 0.373,
+        "5.75": 0.4547,
+        "6.9": 0.5969,
+        "10.35": 0.7993,
+        "13.8": 1.009,
+        "17.25": 1.2628,
+        "20.7": 1.5695
+      },
+      "powerBandsKva": [
+        [
+          1.15,
+          2.3
+        ],
+        [
+          3.45,
+          5.75
+        ],
+        [
+          6.9,
+          10.35
+        ],
+        [
+          13.8,
+          20.7
+        ]
+      ],
+      "energyEurKwhByBand": [
+        {
+          "powerBandKva": [
+            1.15,
+            2.3
+          ],
+          "simple": 0.1913,
+          "outsidePeak": 0.2142,
+          "offPeak": 0.1428
+        },
+        {
+          "powerBandKva": [
+            3.45,
+            5.75
+          ],
+          "simple": 0.1561,
+          "outsidePeak": 0.19,
+          "offPeak": 0.13
+        },
+        {
+          "powerBandKva": [
+            6.9,
+            10.35
+          ],
+          "simple": 0.164,
+          "outsidePeak": 0.1847,
+          "offPeak": 0.1194
+        },
+        {
+          "powerBandKva": [
+            13.8,
+            20.7
+          ],
+          "simple": 0.1863,
+          "outsidePeak": 0.2021,
+          "offPeak": 0.1351
+        }
+      ],
+      "discountConditions": [
+        "Oferta de 10 meses da potência contratada devolvida (exceto julho e agosto), BTN até 20,7 kVA; para potências desde 10,35 kVA o bónus é o valor da potência 6,9 kVA.",
+        "Com 2 energias, desconto no gás de 6% sem débito direto ou 8% com débito direto; +2% no gás com serviço opcional (360 Casa/Plus/Saúde). Descontos válidos 12 meses após ativação."
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "fidelity": null,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "AF_galp-plano-segunda-casa-tabela-precos-descontos-.pdf"
+      ],
+      "notes": "Preços base iguais aos do Casa & Estrada; a vantagem é a devolução de 10 meses de termo de potência, que o motor deve modelar como bónus e não como preço unitário. Campanha até 2026-12-31."
+    },
+    {
+      "id": "galp-segunda-casa-gas-20261001",
+      "supplier": "Galp",
+      "offer": "2ª Casa",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.0917,
+          "energyEurKwh": 0.1048
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.1629,
+          "energyEurKwh": 0.1037
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.2338,
+          "energyEurKwh": 0.1032
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.375,
+          "energyEurKwh": 0.1029
+        }
+      ],
+      "discountConditions": [
+        "Com eletricidade+gás: 6% sem débito direto, 8% com débito direto, +2% com serviço opcional; válidos 12 meses após ativação."
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "AF_galp-plano-segunda-casa-tabela-precos-descontos-.pdf"
+      ],
+      "notes": "Preços base de gás residenciais Galp. Escalões em m3/ano; validar conversão e elegibilidade antes de calcular."
+    },
+    {
+      "id": "galp-tri-horaria-residencial-20261001",
+      "supplier": "Galp",
+      "offer": "Tri-Horária",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "tri-hourly"
+      ],
+      "powerKva": [
+        27.6,
+        34.5,
+        41.4
+      ],
+      "dailyPowerEur": {
+        "27.6": 1.7075,
+        "34.5": 1.9847,
+        "41.4": 2.2716
+      },
+      "energyEurKwh": {
+        "triHourly": {
+          "peak": 0.3812,
+          "full": 0.1638,
+          "offPeak": 0.1341
+        }
+      },
+      "discountConditions": [
+        "1 energia: 1% sem débito direto, 3% com débito direto. 2 energias: 2% sem DD, 4% com DD. Desconto no total da fatura, válido 12 meses após ativação; exclui taxa DGEG, contribuição audiovisual e IEC."
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "fidelity": null,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "AF_galp-plano-casa-estrada-tri-horario-tabela-preco(1).pdf"
+      ],
+      "notes": "Preços base tri-horários (27,60–41,40 kVA), incluem acesso às redes; acresce IVA. Descontos no total da fatura dependem de 1/2 energias e débito direto, válidos 12 meses após ativação; não aplicar sem confirmar elegibilidade."
+    },
+    {
+      "id": "galp-tri-horaria-gas-20261001",
+      "supplier": "Galp",
+      "offer": "Tri-Horária",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.0917,
+          "energyEurKwh": 0.1048
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.1629,
+          "energyEurKwh": 0.1037
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.2338,
+          "energyEurKwh": 0.1032
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.375,
+          "energyEurKwh": 0.1029
+        }
+      ],
+      "discountConditions": [
+        "Descontos do plano tri-horário: 2% (2 energias sem DD) a 4% (2 energias com DD), 12 meses após ativação."
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "AF_galp-plano-casa-estrada-tri-horario-tabela-preco(1).pdf"
+      ],
+      "notes": "Preços base de gás residenciais Galp associados ao plano tri-horário. Escalões em m3/ano."
+    },
+    {
+      "id": "galp-negocios-gas-20261001",
+      "supplier": "Galp",
+      "offer": "Negócios",
+      "segment": "business",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.0917,
+          "energyEurKwh": 0.1185
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.1629,
+          "energyEurKwh": 0.1183
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.2338,
+          "energyEurKwh": 0.1168
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.375,
+          "energyEurKwh": 0.1149
+        }
+      ],
+      "discountConditions": [
+        "1 energia: 4% sem DD, 6% com DD. 2 energias: 6% sem DD, 8% com DD. +1% após 12 meses de contrato; +2% com serviço 360 Assist (5,90 €/mês) ou Assist+ (8,90 €/mês). Descontos válidos 12 meses após ativação."
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "AF_galp-plano-negocios-tabela-precos-descontos-08_2.pdf"
+      ],
+      "notes": "Preços base de gás empresas (escalão 2: 0,1629 €/dia + 0,1183 €/kWh), mais caros que os residenciais. Clientes com atividade económica, gás até 10.000 m3/ano. Escalões em m3/ano; validar conversão."
+    },
+    {
+      "id": "galp-negocios-tri-horaria-20261001",
+      "supplier": "Galp",
+      "offer": "Negócios Tri-Horária",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "tri-hourly"
+      ],
+      "powerKva": [
+        27.6,
+        34.5,
+        41.4
+      ],
+      "dailyPowerEur": {
+        "27.6": 1.7041,
+        "34.5": 1.9818,
+        "41.4": 2.2691
+      },
+      "energyEurKwh": {
+        "triHourly": {
+          "peak": 0.3843,
+          "full": 0.1663,
+          "offPeak": 0.1394
+        }
+      },
+      "discountConditions": [
+        "1 energia: 1% sem DD, 3% com DD. 2 energias: 2% sem DD, 4% com DD. +1% após 12 meses de contrato. Desconto no total da fatura, válido 12 meses após ativação."
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "fidelity": null,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "AF_galp-plano-negocios-tri-horario-tabela-precos-de.pdf"
+      ],
+      "notes": "Preços base tri-horários (27,60–41,40 kVA), incluem acesso às redes; acresce IVA. Descontos no total da fatura dependem de 1/2 energias e débito direto, válidos 12 meses após ativação; não aplicar sem confirmar elegibilidade."
+    },
+    {
+      "id": "galp-negocios-tri-horaria-gas-20261001",
+      "supplier": "Galp",
+      "offer": "Negócios Tri-Horária",
+      "segment": "business",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.0917,
+          "energyEurKwh": 0.1185
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.1629,
+          "energyEurKwh": 0.1183
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.2338,
+          "energyEurKwh": 0.1168
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.375,
+          "energyEurKwh": 0.1149
+        }
+      ],
+      "discountConditions": [
+        "Descontos tri-horário empresas: 2%–4% conforme energias/DD, +1% após 12 meses."
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "AF_galp-plano-negocios-tri-horario-tabela-precos-de.pdf"
+      ],
+      "notes": "Preços base de gás empresas Galp associados ao plano Negócios tri-horário. Escalões em m3/ano."
+    },
+    {
+      "id": "endesa-a-sua-empresa-8-2026",
+      "supplier": "Endesa",
+      "offer": "A Sua Empresa 8%",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "1.15": 0.1641,
+          "2.3": 0.2457,
+          "3.45": 0.3084,
+          "4.6": 0.4317,
+          "5.75": 0.5268,
+          "6.9": 0.6975,
+          "10.35": 0.8811,
+          "13.8": 1.1763,
+          "17.25": 1.4879,
+          "20.7": 1.9271
+        },
+        "biHourly": {
+          "1.15": 0.1867,
+          "2.3": 0.2496,
+          "3.45": 0.3172,
+          "4.6": 0.3957,
+          "5.75": 0.4651,
+          "6.9": 0.5348,
+          "10.35": 0.7868,
+          "13.8": 1.0772,
+          "17.25": 1.3418,
+          "20.7": 1.6697
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.196429,
+          "discount8": 0.180715
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.232963,
+            "discount8": 0.214326
+          },
+          "offPeak": {
+            "base": 0.169568,
+            "discount8": 0.156003
+          }
+        }
+      },
+      "discountConditions": [
+        "8% de desconto para sempre, aplicado na tabela apenas ao termo de energia (termo de potência sem desconto), durante toda a vigência do contrato.",
+        "Sem fidelização; duração 12 meses com renovação automática; oferta promocional até 2026-12-31. Não requer serviços adicionais."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity",
+      "sourceFiles": [
+        "F26.0420_FICHA_PLUS_ENDESA_A_SUA_EMPRESA_8.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25. BTN simples 1,15–20,7 kVA; bi-horária indicada 3,45–20,7 kVA (tabela inclui 1,15/2,3). Preços incluem tarifas de acesso às redes; acrescem contribuição audiovisual, taxa DGEG, IEC e impostos. Atualização IPC a 1 de janeiro/variações reguladas. Confirmar qual escalão de desconto (8/10/12%) é aplicável ao cliente antes de propor — as fichas não indicam critério de elegibilidade."
+    },
+    {
+      "id": "endesa-a-sua-empresa-10-2026",
+      "supplier": "Endesa",
+      "offer": "A Sua Empresa 10%",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "1.15": 0.1641,
+          "2.3": 0.2457,
+          "3.45": 0.3084,
+          "4.6": 0.4317,
+          "5.75": 0.5268,
+          "6.9": 0.6975,
+          "10.35": 0.8811,
+          "13.8": 1.1763,
+          "17.25": 1.4879,
+          "20.7": 1.9271
+        },
+        "biHourly": {
+          "1.15": 0.1867,
+          "2.3": 0.2496,
+          "3.45": 0.3172,
+          "4.6": 0.3957,
+          "5.75": 0.4651,
+          "6.9": 0.5348,
+          "10.35": 0.7868,
+          "13.8": 1.0772,
+          "17.25": 1.3418,
+          "20.7": 1.6697
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.196429,
+          "discount10": 0.176786
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.232963,
+            "discount10": 0.209667
+          },
+          "offPeak": {
+            "base": 0.169568,
+            "discount10": 0.152611
+          }
+        }
+      },
+      "discountConditions": [
+        "10% de desconto para sempre, aplicado na tabela apenas ao termo de energia (termo de potência sem desconto), durante toda a vigência do contrato.",
+        "Sem fidelização; duração 12 meses com renovação automática; oferta promocional até 2026-12-31. Não requer serviços adicionais."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity",
+      "sourceFiles": [
+        "F26.0421_FICHA_PLUS_ENDESA_A_SUA_EMPRESA_10.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25. BTN simples 1,15–20,7 kVA; bi-horária indicada 3,45–20,7 kVA (tabela inclui 1,15/2,3). Preços incluem tarifas de acesso às redes; acrescem contribuição audiovisual, taxa DGEG, IEC e impostos. Atualização IPC a 1 de janeiro/variações reguladas. Confirmar qual escalão de desconto (8/10/12%) é aplicável ao cliente antes de propor — as fichas não indicam critério de elegibilidade."
+    },
+    {
+      "id": "endesa-a-sua-empresa-12-2026",
+      "supplier": "Endesa",
+      "offer": "A Sua Empresa 12%",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "1.15": 0.1641,
+          "2.3": 0.2457,
+          "3.45": 0.3084,
+          "4.6": 0.4317,
+          "5.75": 0.5268,
+          "6.9": 0.6975,
+          "10.35": 0.8811,
+          "13.8": 1.1763,
+          "17.25": 1.4879,
+          "20.7": 1.9271
+        },
+        "biHourly": {
+          "1.15": 0.1867,
+          "2.3": 0.2496,
+          "3.45": 0.3172,
+          "4.6": 0.3957,
+          "5.75": 0.4651,
+          "6.9": 0.5348,
+          "10.35": 0.7868,
+          "13.8": 1.0772,
+          "17.25": 1.3418,
+          "20.7": 1.6697
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.196429,
+          "discount12": 0.172858
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.232963,
+            "discount12": 0.205007
+          },
+          "offPeak": {
+            "base": 0.169568,
+            "discount12": 0.14922
+          }
+        }
+      },
+      "discountConditions": [
+        "12% de desconto para sempre, aplicado na tabela apenas ao termo de energia (termo de potência sem desconto), durante toda a vigência do contrato.",
+        "Sem fidelização; duração 12 meses com renovação automática; oferta promocional até 2026-12-31. Não requer serviços adicionais."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity",
+      "sourceFiles": [
+        "F26.0422_FICHA_PLUS_ENDESA_A_SUA_EMPRESA_12.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25. BTN simples 1,15–20,7 kVA; bi-horária indicada 3,45–20,7 kVA (tabela inclui 1,15/2,3). Preços incluem tarifas de acesso às redes; acrescem contribuição audiovisual, taxa DGEG, IEC e impostos. Atualização IPC a 1 de janeiro/variações reguladas. Confirmar qual escalão de desconto (8/10/12%) é aplicável ao cliente antes de propor — as fichas não indicam critério de elegibilidade."
+    },
+    {
+      "id": "endesa-a-sua-empresa-tri-horaria-8-2026",
+      "supplier": "Endesa",
+      "offer": "A Sua Empresa Tri-Horária 8%",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "tri-hourly"
+      ],
+      "powerKva": [
+        27.6,
+        34.5,
+        41.4
+      ],
+      "dailyPowerEur": {
+        "27.6": 2.1987,
+        "34.5": 2.7371,
+        "41.4": 3.3493
+      },
+      "energyEurKwh": {
+        "triHourly": {
+          "peak": {
+            "base": 0.431946,
+            "discount8": 0.39739
+          },
+          "full": {
+            "base": 0.192693,
+            "discount8": 0.177278
+          },
+          "offPeak": {
+            "base": 0.176508,
+            "discount8": 0.162387
+          }
+        }
+      },
+      "discountConditions": [
+        "8% de desconto para sempre apenas no termo de energia (ponta/cheias/vazio).",
+        "Sem fidelização; 12 meses renovação automática; promocional até 2026-12-31; gestor especializado anunciado."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity",
+      "sourceFiles": [
+        "F26.0424_FICHA_PLUS_ENDESA_A_SUA_EMPRESA_TRI-HORARIA_8_v3.pdf"
+      ],
+      "notes": "Ficha editada a 2026-11-25, BTN tri-horária 27,6–41,4 kVA. Preços incluem acesso às redes; acrescem taxas/impostos. Confirmar escalão de desconto aplicável antes de propor."
+    },
+    {
+      "id": "endesa-a-sua-empresa-tri-horaria-10-2026",
+      "supplier": "Endesa",
+      "offer": "A Sua Empresa Tri-Horária 10%",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "tri-hourly"
+      ],
+      "powerKva": [
+        27.6,
+        34.5,
+        41.4
+      ],
+      "dailyPowerEur": {
+        "27.6": 2.1987,
+        "34.5": 2.7371,
+        "41.4": 3.3493
+      },
+      "energyEurKwh": {
+        "triHourly": {
+          "peak": {
+            "base": 0.431946,
+            "discount10": 0.388751
+          },
+          "full": {
+            "base": 0.192693,
+            "discount10": 0.173424
+          },
+          "offPeak": {
+            "base": 0.176508,
+            "discount10": 0.158857
+          }
+        }
+      },
+      "discountConditions": [
+        "10% de desconto para sempre apenas no termo de energia (ponta/cheias/vazio).",
+        "Sem fidelização; 12 meses renovação automática; promocional até 2026-12-31; gestor especializado anunciado."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity",
+      "sourceFiles": [
+        "F26.0425_FICHA_PLUS_ENDESA_A_SUA_EMPRESA_TRI-HORARIA_10_v3.pdf"
+      ],
+      "notes": "Ficha editada a 2026-11-25, BTN tri-horária 27,6–41,4 kVA. Preços incluem acesso às redes; acrescem taxas/impostos. Confirmar escalão de desconto aplicável antes de propor."
+    },
+    {
+      "id": "endesa-a-sua-empresa-tri-horaria-12-2026",
+      "supplier": "Endesa",
+      "offer": "A Sua Empresa Tri-Horária 12%",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "tri-hourly"
+      ],
+      "powerKva": [
+        27.6,
+        34.5,
+        41.4
+      ],
+      "dailyPowerEur": {
+        "27.6": 2.1987,
+        "34.5": 2.7371,
+        "41.4": 3.3493
+      },
+      "energyEurKwh": {
+        "triHourly": {
+          "peak": {
+            "base": 0.431946,
+            "discount12": 0.380112
+          },
+          "full": {
+            "base": 0.192693,
+            "discount12": 0.16957
+          },
+          "offPeak": {
+            "base": 0.176508,
+            "discount12": 0.155327
+          }
+        }
+      },
+      "discountConditions": [
+        "12% de desconto para sempre apenas no termo de energia (ponta/cheias/vazio).",
+        "Sem fidelização; 12 meses renovação automática; promocional até 2026-12-31; gestor especializado anunciado."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity",
+      "sourceFiles": [
+        "F26.0426_FICHA_PLUS_ENDESA_A_SUA_EMPRESA_TRI-HORARIA_12.pdf"
+      ],
+      "notes": "Ficha editada a 2026-11-25, BTN tri-horária 27,6–41,4 kVA. Preços incluem acesso às redes; acrescem taxas/impostos. Confirmar escalão de desconto aplicável antes de propor."
+    },
+    {
+      "id": "repsol-viva-gas-20261203",
+      "supplier": "Repsol",
+      "offer": "Viva Gás Natural",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.1752,
+          "energyEurKwh": 0.115,
+          "energyEurKwhDiscount15": 0.09775
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.235,
+          "energyEurKwh": 0.115,
+          "energyEurKwhDiscount15": 0.09775
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.355,
+          "energyEurKwh": 0.11,
+          "energyEurKwhDiscount15": 0.0935
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.65,
+          "energyEurKwh": 0.11,
+          "energyEurKwhDiscount15": 0.0935
+        }
+      ],
+      "discountConditions": [
+        "Desconto até 15% só no termo de energia, 1.º ano: fatura eletrónica + débito direto + serviços adicionais (percentagens por parcela na parte gráfica do documento; na eletricidade são 2%+8%+5% — confirmar no gás antes de aplicar parcelas). Serviços adicionais exigem contrato de eletricidade Repsol."
+      ],
+      "validFrom": null,
+      "validUntil": null,
+      "fidelity": null,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "VIVA_Geral_G_20261203_HQ.pdf"
+      ],
+      "notes": "Versão V10 20261203. Escalões 1–4 Portugal Continental; preços compostos com tarifas de acesso; acrescem taxa de ocupação de subsolo, IEC gás, financiamento tarifa social e IVA. Limites m3/ano dos escalões assumidos do padrão Galp/ERSE — confirmar no documento/contrato. Validar conversão m3/kWh antes de calcular."
+    },
+    {
+      "id": "endesa-quero-mais-eletricidade-2026",
+      "supplier": "Endesa",
+      "offer": "Quero+",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "1.15": 0.332,
+          "2.3": 0.4353,
+          "3.45": 0.5171,
+          "4.6": 0.6738,
+          "5.75": 0.7928,
+          "6.9": 1.0133,
+          "10.35": 1.2342,
+          "13.8": 1.605,
+          "17.25": 1.9982,
+          "20.7": 2.5638
+        },
+        "biHourly": {
+          "1.15": 0.3561,
+          "2.3": 0.4343,
+          "3.45": 0.5196,
+          "4.6": 0.6157,
+          "5.75": 0.7006,
+          "6.9": 0.7862,
+          "10.35": 1.0952,
+          "13.8": 1.4551,
+          "17.25": 1.7824,
+          "20.7": 2.1942
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.221264
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.262194
+          },
+          "offPeak": {
+            "base": 0.195355
+          }
+        }
+      },
+      "discountConditions": [
+        "14% para sempre (luz ou gás) sobre termo de potência/fixo e energia; +2% luz+gás conjuntos; +1% débito direto; +1% fatura digital; +2% serviço OK só no 1.º ano. Máximo 20% no 1.º ano, 18% depois. Parcelas perdem-se se o serviço for cancelado.",
+        "Serviços OK: Eletrodomésticos 4,91 €/mês (2,45 € nos 3 primeiros), Completo 6,90 €/mês (3,44 € nos 3 primeiros), IVA incluído."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "F26.0416_FICHA_PLUS_ENDESA_QUERO+.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. "
+    },
+    {
+      "id": "endesa-quero-mais-gas-2026",
+      "supplier": "Endesa",
+      "offer": "Quero+",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.2143,
+          "energyEurKwh": 0.151693
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.3042,
+          "energyEurKwh": 0.147286
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.4934,
+          "energyEurKwh": 0.138119
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.8015,
+          "energyEurKwh": 0.137156
+        }
+      ],
+      "discountConditions": [
+        "14% para sempre (luz ou gás) sobre termo de potência/fixo e energia; +2% luz+gás conjuntos; +1% débito direto; +1% fatura digital; +2% serviço OK só no 1.º ano. Máximo 20% no 1.º ano, 18% depois. Parcelas perdem-se se o serviço for cancelado.",
+        "Serviços OK: Eletrodomésticos 4,91 €/mês (2,45 € nos 3 primeiros), Completo 6,90 €/mês (3,44 € nos 3 primeiros), IVA incluído."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "F26.0416_FICHA_PLUS_ENDESA_QUERO+.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Escalões em m3/ano; validar conversão antes de calcular. "
+    },
+    {
+      "id": "endesa-aniversario-eletricidade-2026",
+      "supplier": "Endesa",
+      "offer": "Aniversário",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "1.15": 0.1913,
+          "2.3": 0.2926,
+          "3.45": 0.3752,
+          "4.6": 0.5292,
+          "5.75": 0.6446,
+          "6.9": 0.865
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.1499
+        }
+      },
+      "discountConditions": [
+        "Sem desconto percentual: 1 fatura grátis por ano (12.ª fatura, por energia contratada, anula potência/fixo+energia+acesso+impostos indicados; não devolve serviços). Repete nas renovações; perde-se com dívida ou cancelamento antes de 365 dias.",
+        "Só simples 1,15–6,9 kVA; fora destas condições a Endesa atribui Quero+ com pré-aviso (30 dias para resolver sem encargos)."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "F26.0419_FICHA_PLUS_ENDESA_ANIVERSARIO.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Preço total indicativo não reflete a 12.ª fatura grátis; modelar como bónus anual."
+    },
+    {
+      "id": "endesa-aniversario-gas-2026",
+      "supplier": "Endesa",
+      "offer": "Aniversário",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.1646,
+          "energyEurKwh": 0.112845
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.2812,
+          "energyEurKwh": 0.11209
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.4632,
+          "energyEurKwh": 0.108616
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.9147,
+          "energyEurKwh": 0.107185
+        }
+      ],
+      "discountConditions": [
+        "Sem desconto percentual: 1 fatura grátis por ano (12.ª fatura, por energia contratada, anula potência/fixo+energia+acesso+impostos indicados; não devolve serviços). Repete nas renovações; perde-se com dívida ou cancelamento antes de 365 dias.",
+        "Só simples 1,15–6,9 kVA; fora destas condições a Endesa atribui Quero+ com pré-aviso (30 dias para resolver sem encargos)."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "F26.0419_FICHA_PLUS_ENDESA_ANIVERSARIO.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Escalões em m3/ano; validar conversão antes de calcular. "
+    },
+    {
+      "id": "endesa-happy-eletricidade-2026",
+      "supplier": "Endesa",
+      "offer": "Happy",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "1.15": 0.2061,
+          "2.3": 0.3162,
+          "3.45": 0.4069,
+          "4.6": 0.5745,
+          "5.75": 0.6995,
+          "6.9": 0.9405,
+          "10.35": 1.1598,
+          "13.8": 1.5509,
+          "17.25": 1.9691,
+          "20.7": 2.5855
+        },
+        "biHourly": {
+          "1.15": 0.2204,
+          "2.3": 0.2967,
+          "3.45": 0.3801,
+          "4.6": 0.474,
+          "5.75": 0.5569,
+          "6.9": 0.6404,
+          "10.35": 0.9425,
+          "13.8": 1.2941,
+          "17.25": 1.6142,
+          "20.7": 2.0166
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.182033
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.229219
+          },
+          "offPeak": {
+            "base": 0.162422
+          }
+        }
+      },
+      "discountConditions": [
+        "Luz: 1 dia grátis/semana ou 2 dias a 50%/semana (dia(s) escolhidos na contratação, alterável trimestralmente), sobre potência+energia incl. IVA. Exige contador inteligente a comunicar diariamente, sem autoconsumo/mobilidade elétrica exclusiva, fatura digital obrigatória; incumprimento passa a Quero+ com pré-aviso.",
+        "Gás só em dual com eletricidade."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "F26.0428_FICHA_PLUS_ENDESA_HAPPY.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Benefício de dias grátis depende do perfil diário de consumo; não modelar como desconto percentual fixo sem dados horários."
+    },
+    {
+      "id": "endesa-happy-gas-2026",
+      "supplier": "Endesa",
+      "offer": "Happy",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.1637,
+          "energyEurKwh": 0.140339
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.2753,
+          "energyEurKwh": 0.138847
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.4666,
+          "energyEurKwh": 0.132984
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.8625,
+          "energyEurKwh": 0.131973
+        }
+      ],
+      "discountConditions": [
+        "Luz: 1 dia grátis/semana ou 2 dias a 50%/semana (dia(s) escolhidos na contratação, alterável trimestralmente), sobre potência+energia incl. IVA. Exige contador inteligente a comunicar diariamente, sem autoconsumo/mobilidade elétrica exclusiva, fatura digital obrigatória; incumprimento passa a Quero+ com pré-aviso.",
+        "Gás só em dual com eletricidade.",
+        "CONTRADIÇÃO NA FICHA: tabela/p.2 indicam 20% para sempre no gás; cláusula 16 da p.1 indica 14% em dual. Confirmar antes de propor."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "F26.0428_FICHA_PLUS_ENDESA_HAPPY.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Escalões em m3/ano; validar conversão antes de calcular. "
+    },
+    {
+      "id": "endesa-mais-energia-eletricidade-2026",
+      "supplier": "Endesa",
+      "offer": "+Energia",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "1.15": 0.3562,
+          "2.3": 0.4837,
+          "3.45": 0.5938,
+          "4.6": 0.7888,
+          "5.75": 0.9308,
+          "6.9": 1.2187,
+          "10.35": 1.4489,
+          "13.8": 1.8955,
+          "17.25": 2.3775,
+          "20.7": 3.1108
+        },
+        "biHourly": {
+          "1.15": 0.3561,
+          "2.3": 0.4343,
+          "3.45": 0.5196,
+          "4.6": 0.6157,
+          "5.75": 0.7006,
+          "6.9": 0.7862,
+          "10.35": 1.0953,
+          "13.8": 1.4553,
+          "17.25": 1.7829,
+          "20.7": 2.1948
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.182243
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.238344
+          },
+          "offPeak": {
+            "base": 0.172064
+          }
+        }
+      },
+      "discountConditions": [
+        "14% para sempre (luz ou gás) sobre termo de potência/fixo e energia; +2% luz+gás conjuntos; +1% débito direto; +1% fatura digital; +2% serviço OK só no 1.º ano. Máximo 20% no 1.º ano, 18% depois. Parcelas perdem-se se o serviço for cancelado.",
+        "Serviços OK: Eletrodomésticos 4,91 €/mês (2,45 € nos 3 primeiros), Completo 6,90 €/mês (3,44 € nos 3 primeiros), IVA incluído."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "F26.0432_FICHA_PLUS_ENDESA_+ENERGIA.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Estrutura de desconto igual à Quero+. AMBIGUIDADE: cláusula refere clientes 'com direito a tarifa social' mas o segmento não restringe; confirmar elegibilidade."
+    },
+    {
+      "id": "endesa-mais-energia-gas-2026",
+      "supplier": "Endesa",
+      "offer": "+Energia",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.2143,
+          "energyEurKwh": 0.143571
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.3042,
+          "energyEurKwh": 0.139164
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.4934,
+          "energyEurKwh": 0.129996
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.8015,
+          "energyEurKwh": 0.129033
+        }
+      ],
+      "discountConditions": [
+        "14% para sempre (luz ou gás) sobre termo de potência/fixo e energia; +2% luz+gás conjuntos; +1% débito direto; +1% fatura digital; +2% serviço OK só no 1.º ano. Máximo 20% no 1.º ano, 18% depois. Parcelas perdem-se se o serviço for cancelado.",
+        "Serviços OK: Eletrodomésticos 4,91 €/mês (2,45 € nos 3 primeiros), Completo 6,90 €/mês (3,44 € nos 3 primeiros), IVA incluído."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "F26.0432_FICHA_PLUS_ENDESA_+ENERGIA.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Escalões em m3/ano; validar conversão antes de calcular. "
+    },
+    {
+      "id": "endesa-stores-eletricidade-2026",
+      "supplier": "Endesa",
+      "offer": "Stores",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "1.15": 0.2176,
+          "2.3": 0.3319,
+          "3.45": 0.4248,
+          "4.6": 0.5986,
+          "5.75": 0.7292,
+          "6.9": 0.9772,
+          "10.35": 1.2115,
+          "13.8": 1.6194,
+          "17.25": 2.0546,
+          "20.7": 2.6899
+        },
+        "biHourly": {
+          "1.15": 0.2369,
+          "2.3": 0.319,
+          "3.45": 0.4086,
+          "4.6": 0.5095,
+          "5.75": 0.5986,
+          "6.9": 0.6885,
+          "10.35": 1.0133,
+          "13.8": 1.3913,
+          "17.25": 1.7355,
+          "20.7": 2.1682
+        }
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.17488
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.221169
+          },
+          "offPeak": {
+            "base": 0.152258
+          }
+        }
+      },
+      "discountConditions": [
+        "20% para sempre na luz e no gás sobre preços antes de impostos, sujeito a débito direto contratado e mantido (exclusivo aderentes com débito direto)."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "F26.0435_FICHA_PLUS_ENDESA_STORES.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. "
+    },
+    {
+      "id": "endesa-stores-gas-2026",
+      "supplier": "Endesa",
+      "offer": "Stores",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.1803,
+          "energyEurKwh": 0.127295
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.2987,
+          "energyEurKwh": 0.127057
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.4666,
+          "energyEurKwh": 0.123703
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.8625,
+          "energyEurKwh": 0.122691
+        }
+      ],
+      "discountConditions": [
+        "20% para sempre na luz e no gás sobre preços antes de impostos, sujeito a débito direto contratado e mantido (exclusivo aderentes com débito direto)."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "F26.0435_FICHA_PLUS_ENDESA_STORES.pdf"
+      ],
+      "notes": "Ficha contratual padronizada editada a 2026-11-25, promocional até 2026-12-31, 12 meses renovação automática, sem fidelização. Preços base incluem tarifas de acesso às redes; acrescem taxas/impostos. Atualização IPC a 1 de janeiro/variações reguladas. Escalões em m3/ano; validar conversão antes de calcular. "
+    },
+    {
+      "id": "iberdrola-mais-casa-eletricidade-2026",
+      "supplier": "Iberdrola",
+      "offer": "Plano Mais Casa",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.2321,
+        "2.3": 0.3473,
+        "3.45": 0.4519,
+        "4.6": 0.5993,
+        "5.75": 0.6848,
+        "6.9": 0.7576,
+        "10.35": 0.9897,
+        "13.8": 1.2838,
+        "17.25": 1.5926,
+        "20.7": 1.8975
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.1999
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.2399
+          },
+          "offPeak": {
+            "base": 0.1299
+          }
+        }
+      },
+      "discountConditions": [
+        "16% para sempre +1% fatura eletrónica +1% débito direto +2% Proteção Elétrica Lar/Lar Plus (5,95/6,95 €/mês s/IVA, 2 meses grátis) = até 20%.",
+        "Benefício campanha 40 € Energia Verde (4 €/fatura); variante 'corte comissional' indica 100 € (5 €/fatura) — confirmar qual se aplica."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "MCASA264.pdf"
+      ],
+      "notes": "Preços base sem impostos/taxas (acrescem os legalmente exigidos); sem indexação; oferta até 2026-12-31, 12 meses renovável. Descontos sobre potência/fixo e energia; cancelar serviço perde a parcela. Bi-horário tabelado desde 3,45 kVA. "
+    },
+    {
+      "id": "iberdrola-mais-casa-gas-2026",
+      "supplier": "Iberdrola",
+      "offer": "Plano Mais Casa Gás",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.1616,
+          "energyEurKwh": 0.1122
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.2915,
+          "energyEurKwh": 0.116
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.445,
+          "energyEurKwh": 0.1155
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.625,
+          "energyEurKwh": 0.115
+        }
+      ],
+      "discountConditions": [
+        "16% para sempre +1% FE +1% DD +2% Manutenção Gás Iberdrola (6,95 €/mês s/IVA) = até 20%."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "MCASAGAS267.pdf"
+      ],
+      "notes": "Preços base sem impostos/taxas (acrescem os legalmente exigidos); sem indexação; oferta até 2026-12-31, 12 meses renovável. Descontos sobre potência/fixo e energia; cancelar serviço perde a parcela. Baixa pressão <10.000 m3, exclui redes UAG. Escalões em m3/ano; validar conversão."
+    },
+    {
+      "id": "iberdrola-mais-energia-2026",
+      "supplier": "Iberdrola",
+      "offer": "Plano Mais Energia",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.1747,
+        "2.3": 0.255,
+        "3.45": 0.381,
+        "4.6": 0.5264,
+        "5.75": 0.6201,
+        "6.9": 0.7387,
+        "10.35": 0.9862,
+        "13.8": 1.288,
+        "17.25": 1.5782,
+        "20.7": 1.8975
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.159
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.1999
+          },
+          "offPeak": {
+            "base": 0.0999
+          }
+        }
+      },
+      "discountConditions": [
+        "Sem desconto base; +1% FE +1% DD +2% PEL/PEL+ = até 4%."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "MENERGIA263.pdf"
+      ],
+      "notes": "Preços base sem impostos/taxas (acrescem os legalmente exigidos); sem indexação; oferta até 2026-12-31, 12 meses renovável. Descontos sobre potência/fixo e energia; cancelar serviço perde a parcela. Bi-horário tabelado desde 3,45 kVA. "
+    },
+    {
+      "id": "iberdrola-mais-potencia-2026",
+      "supplier": "Iberdrola",
+      "offer": "Plano Mais Potência",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.1274,
+        "2.3": 0.1932,
+        "3.45": 0.2808,
+        "4.6": 0.3614,
+        "5.75": 0.4243,
+        "6.9": 0.5071,
+        "10.35": 0.6858,
+        "13.8": 0.8244,
+        "17.25": 1.1129,
+        "20.7": 1.3016
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.1745
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.219
+          },
+          "offPeak": {
+            "base": 0.1195
+          }
+        }
+      },
+      "discountConditions": [
+        "Sem desconto base; +1% FE +1% DD +2% PEL/PEL+ = até 4%. Termo de potência baixo, energia mais alta."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "MPOTENCIA263.pdf"
+      ],
+      "notes": "Preços base sem impostos/taxas (acrescem os legalmente exigidos); sem indexação; oferta até 2026-12-31, 12 meses renovável. Descontos sobre potência/fixo e energia; cancelar serviço perde a parcela. Bi-horário tabelado desde 3,45 kVA. "
+    },
+    {
+      "id": "iberdrola-poupa-inteligente-2026",
+      "supplier": "Iberdrola",
+      "offer": "Plano Poupança Inteligente",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.1853,
+        "2.3": 0.289,
+        "3.45": 0.3941,
+        "4.6": 0.4967,
+        "5.75": 0.5706,
+        "6.9": 0.6452,
+        "10.35": 0.8552,
+        "13.8": 1.228,
+        "17.25": 1.5882,
+        "20.7": 1.8675
+      },
+      "energyEurKwh": {
+        "exclusive8h": {
+          "base": 0.1309
+        },
+        "baseRemainingHours": {
+          "base": 0.1999
+        }
+      },
+      "discountConditions": [
+        "+1% FE +1% DD = até 2% (sem desconto PEL).",
+        "8 horas diárias de maior consumo a preço exclusivo até 70% do consumo do período; restante/excedente a preço base. Exige contador inteligente com diagramas de carga do ORD."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": false,
+      "calculationStatus": "partial_hourly_profile_required",
+      "sourceFiles": [
+        "POUPAINT263.pdf"
+      ],
+      "notes": "Preços base sem impostos/taxas (acrescem os legalmente exigidos); sem indexação; oferta até 2026-12-31, 12 meses renovável. Descontos sobre potência/fixo e energia; cancelar serviço perde a parcela. Requer perfil horário real para estimar; não comparar com médias simples."
+    },
+    {
+      "id": "iberdrola-mais-negocios-gas-2026",
+      "supplier": "Iberdrola",
+      "offer": "Plano Mais Negócios Gás",
+      "segment": "business",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.172,
+          "energyEurKwh": 0.1095
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.292,
+          "energyEurKwh": 0.111
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.4355,
+          "energyEurKwh": 0.1135
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.8089,
+          "energyEurKwh": 0.113
+        }
+      ],
+      "discountConditions": [
+        "16% para sempre +1% FE +1% DD +2% MGI = até 20%. Sem fidelização."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "MNEGGAS264.pdf"
+      ],
+      "notes": "Preços base sem impostos/taxas (acrescem os legalmente exigidos); sem indexação; oferta até 2026-12-31, 12 meses renovável. Descontos sobre potência/fixo e energia; cancelar serviço perde a parcela. Baixa pressão <10.000 m3, exclui redes UAG. Escalões em m3/ano; validar conversão."
+    },
+    {
+      "id": "iberdrola-mais-negocios-potencia-2026",
+      "supplier": "Iberdrola",
+      "offer": "Plano Mais Negócios Potência",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.1765,
+        "2.3": 0.2643,
+        "3.45": 0.3168,
+        "4.6": 0.4382,
+        "5.75": 0.545,
+        "6.9": 0.5841,
+        "10.35": 0.86,
+        "13.8": 1.1202,
+        "17.25": 1.3669,
+        "20.7": 1.7048
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.1688
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.2099
+          },
+          "offPeak": {
+            "base": 0.1147
+          }
+        }
+      },
+      "discountConditions": [
+        "Sem desconto base; +1% FE +1% DD = até 2%. Fidelização 12 meses."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": true,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "MNEGPOT262.pdf"
+      ],
+      "notes": "Preços base sem impostos/taxas (acrescem os legalmente exigidos); sem indexação; oferta até 2026-12-31, 12 meses renovável. Descontos sobre potência/fixo e energia; cancelar serviço perde a parcela. Bi-horário tabelado desde 3,45 kVA. "
+    },
+    {
+      "id": "iberdrola-condominios-24m-2026",
+      "supplier": "Iberdrola",
+      "offer": "Plano Condomínios 24 meses",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.1826,
+        "2.3": 0.2666,
+        "3.45": 0.3519,
+        "4.6": 0.4371,
+        "5.75": 0.5049,
+        "6.9": 0.5712,
+        "10.35": 0.7558,
+        "13.8": 0.9976,
+        "17.25": 1.2515,
+        "20.7": 1.6116
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.1595
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.1999
+          },
+          "offPeak": {
+            "base": 0.1093
+          }
+        }
+      },
+      "discountConditions": [
+        "+1% FE +1% DD = até 2%. Garantia preço fixo 2 anos; fidelização 24 meses (compensação potência mensal × dias remanescentes)."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": true,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "COND264.pdf"
+      ],
+      "notes": "Preços base sem impostos/taxas (acrescem os legalmente exigidos); sem indexação; oferta até 2026-12-31, 12 meses renovável. Descontos sobre potência/fixo e energia; cancelar serviço perde a parcela. Bi-horário tabelado desde 3,45 kVA. "
+    },
+    {
+      "id": "iberdrola-condominios-12m-2026",
+      "supplier": "Iberdrola",
+      "offer": "Plano Condomínios 12 meses",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.2265,
+        "2.3": 0.3306,
+        "3.45": 0.4949,
+        "4.6": 0.5383,
+        "5.75": 0.6221,
+        "6.9": 0.7032,
+        "10.35": 0.9307,
+        "13.8": 1.2287,
+        "17.25": 1.5411,
+        "20.7": 1.9852
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.1595
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.1999
+          },
+          "offPeak": {
+            "base": 0.1093
+          }
+        }
+      },
+      "discountConditions": [
+        "+1% FE +1% DD = até 2%. Garantia preço fixo 1 ano; fidelização 12 meses."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": true,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "COND12M264.pdf"
+      ],
+      "notes": "Preços base sem impostos/taxas (acrescem os legalmente exigidos); sem indexação; oferta até 2026-12-31, 12 meses renovável. Descontos sobre potência/fixo e energia; cancelar serviço perde a parcela. Bi-horário tabelado desde 3,45 kVA. "
+    },
+    {
+      "id": "repsol-leve-pro-20261201",
+      "supplier": "Repsol",
+      "offer": "Tarifa Leve Pro",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly",
+        "tri-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7,
+        27.6,
+        34.5,
+        41.4
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.3373,
+        "2.3": 0.3995,
+        "3.45": 0.4718,
+        "4.6": 0.5491,
+        "5.75": 0.6264,
+        "6.9": 0.7136,
+        "10.35": 0.9499,
+        "13.8": 1.1497,
+        "17.25": 1.4091,
+        "20.7": 1.7109,
+        "27.6": 1.9248,
+        "34.5": 2.356,
+        "41.4": 2.7872
+      },
+      "energyEurKwhByBand": [
+        {
+          "powerBandKva": [
+            1.15,
+            6.9
+          ],
+          "simple": {
+            "base": 0.21875,
+            "discount15": 0.185938
+          },
+          "outsidePeak": {
+            "base": 0.2625,
+            "discount15": 0.223125
+          },
+          "offPeak": {
+            "base": 0.153125,
+            "discount15": 0.130156
+          }
+        },
+        {
+          "powerBandKva": [
+            10.35,
+            20.7
+          ],
+          "simple": {
+            "base": 0.22375,
+            "discount15": 0.190188
+          },
+          "outsidePeak": {
+            "base": 0.2685,
+            "discount15": 0.228225
+          },
+          "offPeak": {
+            "base": 0.156625,
+            "discount15": 0.133131
+          }
+        }
+      ],
+      "energyEurKwhTriHourly": {
+        "peak": {
+          "base": 0.467375,
+          "discount15": 0.397269
+        },
+        "full": {
+          "base": 0.22875,
+          "discount15": 0.194438
+        },
+        "offPeak": {
+          "base": 0.204875,
+          "discount15": 0.174144
+        }
+      },
+      "discountConditions": [
+        "Até 15% energia no 1.º ano: 5% bem-vindo +2% fatura eletrónica +8% débito direto. Sem fidelização."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "priceIndexation": true,
+      "calculationStatus": "ready_electricity_base_prices_sscc_indexation",
+      "sourceFiles": [
+        "REPSOL_LEVE_PRO_20261201.pdf"
+      ],
+      "notes": "Cliente não doméstico BTN até 41,4 kVA, versão 20261201. Indexação parcial SSCC: preço inclui referência 0,016 €/kWh, regularização mensal pela diferença face aos SSCC reais REN — custo final varia. Desconto só no termo de energia, 1.º ano. Acrescem taxas/impostos e IVA."
+    },
+    {
+      "id": "repsol-leve-pro-trust-20261201",
+      "supplier": "Repsol",
+      "offer": "Tarifa Leve Pro Trust",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly",
+        "tri-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7,
+        27.6,
+        34.5,
+        41.4
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.3373,
+        "2.3": 0.3995,
+        "3.45": 0.4718,
+        "4.6": 0.5491,
+        "5.75": 0.6264,
+        "6.9": 0.7136,
+        "10.35": 0.9499,
+        "13.8": 1.1497,
+        "17.25": 1.4091,
+        "20.7": 1.7109,
+        "27.6": 1.9248,
+        "34.5": 2.356,
+        "41.4": 2.7872
+      },
+      "energyEurKwhByBand": [
+        {
+          "powerBandKva": [
+            1.15,
+            6.9
+          ],
+          "simple": {
+            "base": 0.21875,
+            "discount20": 0.175
+          },
+          "outsidePeak": {
+            "base": 0.2625,
+            "discount20": 0.21
+          },
+          "offPeak": {
+            "base": 0.153125,
+            "discount20": 0.1225
+          }
+        },
+        {
+          "powerBandKva": [
+            10.35,
+            20.7
+          ],
+          "simple": {
+            "base": 0.22375,
+            "discount20": 0.179
+          },
+          "outsidePeak": {
+            "base": 0.2685,
+            "discount20": 0.2148
+          },
+          "offPeak": {
+            "base": 0.156625,
+            "discount20": 0.1253
+          }
+        }
+      ],
+      "energyEurKwhTriHourly": {
+        "peak": {
+          "base": 0.467375,
+          "discount20": 0.3739
+        },
+        "full": {
+          "base": 0.22875,
+          "discount20": 0.183
+        },
+        "offPeak": {
+          "base": 0.204875,
+          "discount20": 0.1639
+        }
+      },
+      "discountConditions": [
+        "Até 20% energia no 1.º ano: 5% bem-vindo +2% FE +8% DD +5% fidelização 12 meses (indemnização = tarifa €/dia × dias remanescentes + IVA)."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": true,
+      "priceIndexation": true,
+      "calculationStatus": "ready_electricity_base_prices_sscc_indexation",
+      "sourceFiles": [
+        "REPSOL_LEVE_PRO_TRUST_20261201.pdf"
+      ],
+      "notes": "Cliente não doméstico BTN até 41,4 kVA, versão 20261201. Indexação parcial SSCC: preço inclui referência 0,016 €/kWh, regularização mensal pela diferença face aos SSCC reais REN — custo final varia. Desconto só no termo de energia, 1.º ano. Acrescem taxas/impostos e IVA."
+    },
+    {
+      "id": "repsol-viva-exclusiva-eletricidade-20261203",
+      "supplier": "Repsol",
+      "offer": "Viva Exclusiva Eletricidade",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.1923,
+        "2.3": 0.2645,
+        "3.45": 0.3318,
+        "4.6": 0.4621,
+        "5.75": 0.5364,
+        "6.9": 0.6236,
+        "10.35": 0.8854,
+        "13.8": 1.1772,
+        "17.25": 1.4891,
+        "20.7": 1.8409
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.185,
+          "discount15": 0.15725
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.217362,
+            "discount15": 0.184758
+          },
+          "offPeak": {
+            "base": 0.119911,
+            "discount15": 0.101924
+          }
+        }
+      },
+      "discountConditions": [
+        "Até 15% só no termo de energia, 1.º ano: 2% fatura eletrónica +8% débito direto +5% serviços adicionais (domésticos). Sem fidelização, 12 meses.",
+        "Serviços Apoio: Total 10,99 €/mês, Dual 8,99, Luz+ 6,99 (IVA incluído)."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "ready_electricity",
+      "sourceFiles": [
+        "VIVA_Exclusiva_E_20261203_HQ.pdf"
+      ],
+      "notes": "Versão V10 20261203. Energia base mais baixa que a Viva Geral (0,185 vs 0,195 simples), mesmo termo de potência. Preços com TAR; acrescem taxas/impostos/IVA."
+    },
+    {
+      "id": "repsol-viva-exclusiva-gas-20261203",
+      "supplier": "Repsol",
+      "offer": "Viva Exclusiva Gás Natural",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.1752,
+          "energyEurKwh": 0.115,
+          "energyEurKwhDiscount15": 0.09775
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.235,
+          "energyEurKwh": 0.115,
+          "energyEurKwhDiscount15": 0.09775
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.355,
+          "energyEurKwh": 0.11,
+          "energyEurKwhDiscount15": 0.0935
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.65,
+          "energyEurKwh": 0.11,
+          "energyEurKwhDiscount15": 0.0935
+        }
+      ],
+      "discountConditions": [
+        "Até 15% só no termo de energia, 1.º ano: 2% fatura eletrónica +8% débito direto +5% serviços adicionais (domésticos). Sem fidelização, 12 meses.",
+        "Serviços Apoio: Total 10,99 €/mês, Dual 8,99, Luz+ 6,99 (IVA incluído).",
+        "Serviços adicionais exigem contrato de eletricidade Repsol."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": false,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "VIVA_Exclusiva_G_20261203_HQ.pdf"
+      ],
+      "notes": "Preços de gás iguais aos da Viva Geral Gás. Escalões em m3/ano; validar conversão."
+    },
+    {
+      "id": "edp-eletricidade-verde-15-2026",
+      "supplier": "EDP",
+      "offer": "Eletricidade Verde 15%",
+      "segment": "residencial",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEurByTariff": {
+        "simple": {
+          "3.45": 0.2891,
+          "4.6": 0.4347,
+          "5.75": 0.5203,
+          "6.9": 0.578,
+          "10.35": 0.8485,
+          "13.8": 1.0943,
+          "17.25": 1.3777,
+          "20.7": 1.7068
+        },
+        "biHourly": {
+          "3.45": 0.4253,
+          "4.6": 0.5717,
+          "5.75": 0.6725,
+          "6.9": 0.7722,
+          "10.35": 1.0308,
+          "13.8": 1.2756,
+          "17.25": 1.6466,
+          "20.7": 1.9141
+        }
+      },
+      "energyEurKwhByBand": [
+        {
+          "powerBandKva": [
+            3.45,
+            10.35
+          ],
+          "simple": 0.142
+        },
+        {
+          "powerBandKva": [
+            13.8,
+            20.7
+          ],
+          "simple": 0.1424
+        }
+      ],
+      "energyEurKwhBiHourlyByBand": [
+        {
+          "powerBandKva": [
+            3.45,
+            10.35
+          ],
+          "outsidePeak": 0.1645,
+          "offPeak": 0.0951
+        },
+        {
+          "powerBandKva": [
+            13.8,
+            20.7
+          ],
+          "outsidePeak": 0.1681,
+          "offPeak": 0.0988
+        }
+      ],
+      "discountConditions": [
+        "Preços da tabela já com 15% de desconto no consumo (energia), primeiros 12 meses, obriga débito direto + fatura eletrónica. Termo de potência sem desconto."
+      ],
+      "validFrom": null,
+      "validUntil": null,
+      "fidelity": null,
+      "calculationStatus": "ready_electricity_discount_conditions_to_confirm",
+      "sourceFiles": [
+        "Tarifario_Eletricidade_Residencial_15_Desconto_2026.pdf"
+      ],
+      "notes": "Documento de 1 página só-imagem, sem validade/fidelização/IVA indicados (metadados 2026-01-06); sem 1,15/2,3 kVA. Confirmar vigência e preço após 12 meses antes de propor."
+    },
+    {
+      "id": "edp-descontos-para-sempre-gas-5-2026",
+      "supplier": "EDP",
+      "offer": "Descontos para Sempre Gás 5%",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.0714,
+          "energyEurKwh": 0.093
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.1058,
+          "energyEurKwh": 0.0905
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.1453,
+          "energyEurKwh": 0.0889
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.2093,
+          "energyEurKwh": 0.0888
+        }
+      ],
+      "discountConditions": [
+        "Tabela do escalão 5% 'para sempre'; preços parecem já líquidos do desconto (verificação aritmética entre tabelas), condições não indicadas no documento."
+      ],
+      "validFrom": null,
+      "validUntil": null,
+      "fidelity": null,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "Tarifario_Residencial_Descontos_para_Sempre_10.pdf"
+      ],
+      "notes": "Preços de referência 'desde 1 de janeiro' (ano não indicado). Escalões em m3/ano; validar conversão e condições."
+    },
+    {
+      "id": "edp-descontos-para-sempre-gas-3-2026",
+      "supplier": "EDP",
+      "offer": "Descontos para Sempre Gás 3%",
+      "segment": "residencial",
+      "energy": "gas",
+      "gasConsumptionBandsM3Year": [
+        {
+          "band": 1,
+          "min": 0,
+          "max": 220,
+          "fixedEurDay": 0.0729,
+          "energyEurKwh": 0.095
+        },
+        {
+          "band": 2,
+          "min": 221,
+          "max": 500,
+          "fixedEurDay": 0.1081,
+          "energyEurKwh": 0.0924
+        },
+        {
+          "band": 3,
+          "min": 501,
+          "max": 1000,
+          "fixedEurDay": 0.1483,
+          "energyEurKwh": 0.0908
+        },
+        {
+          "band": 4,
+          "min": 1001,
+          "max": 10000,
+          "fixedEurDay": 0.2137,
+          "energyEurKwh": 0.0907
+        }
+      ],
+      "discountConditions": [
+        "Tabela do escalão 3% 'para sempre'; preços parecem já líquidos do desconto (verificação aritmética entre tabelas), condições não indicadas no documento."
+      ],
+      "validFrom": null,
+      "validUntil": null,
+      "fidelity": null,
+      "calculationStatus": "partial_conversion_and_discount_validation",
+      "sourceFiles": [
+        "Tarifario_Residencial_Descontos_para_Sempre_10.pdf"
+      ],
+      "notes": "Preços de referência 'desde 1 de janeiro' (ano não indicado). Escalões em m3/ano; validar conversão e condições."
+    },
+    {
+      "id": "iberdrola-mais-negocios-eletricidade-2026",
+      "supplier": "Iberdrola",
+      "offer": "Plano Mais Negócios",
+      "segment": "business",
+      "energy": "electricity",
+      "tariffs": [
+        "simple",
+        "bi-hourly"
+      ],
+      "powerKva": [
+        1.15,
+        2.3,
+        3.45,
+        4.6,
+        5.75,
+        6.9,
+        10.35,
+        13.8,
+        17.25,
+        20.7
+      ],
+      "dailyPowerEur": {
+        "1.15": 0.2263,
+        "2.3": 0.3389,
+        "3.45": 0.4062,
+        "4.6": 0.5618,
+        "5.75": 0.6987,
+        "6.9": 0.7489,
+        "10.35": 1.1026,
+        "13.8": 1.4362,
+        "17.25": 1.7524,
+        "20.7": 2.1857
+      },
+      "energyEurKwh": {
+        "simple": {
+          "base": 0.2009
+        },
+        "biHourly": {
+          "outsidePeak": {
+            "base": 0.2499
+          },
+          "offPeak": {
+            "base": 0.1366
+          }
+        }
+      },
+      "discountConditions": [
+        "20% durante a vigência +1% FE +1% DD = até 22%. Fidelização 12 meses (compensação = potência mensal × dias remanescentes)."
+      ],
+      "validFrom": null,
+      "validUntil": "2026-12-31",
+      "fidelity": true,
+      "priceIndexation": false,
+      "calculationStatus": "ready_electricity_base_prices",
+      "sourceFiles": [
+        "MNEG264.pdf"
+      ],
+      "notes": "Preços base sem impostos/taxas; sem indexação; 12 meses renovável. Bi-horário tabelado desde 3,45 kVA."
     }
   ]
 }
