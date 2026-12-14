@@ -90,6 +90,9 @@ test("documentos explicados cedo e sem esconder o exigido", () => {
   assert.match(html, /enviar as fotos por WhatsApp/);
   assert.match(html, /Sem isto a adesão não avança/);
   assert.match(html, /IBAN para débito direto/);
+  assert.match(html, /O IBAN sozinho não permite tirar dinheiro da conta/);
+  assert.match(html, /Só depois de assinares a autorização SEPA/);
+  assert.match(html, /podes cancelar essa autorização no banco quando quiseres/);
   assert.match(html, /Passo seguinte: vamos pedir-te só/);
   assert.match(html, /Que documentos preciso\?/);
   // Pré-preenchimento a partir da fatura mantém-se.
