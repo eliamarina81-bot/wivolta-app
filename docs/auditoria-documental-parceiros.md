@@ -42,3 +42,14 @@ Referências técnicas públicas:
 - OLMC eletricidade: https://olmc.adene.pt/atividade/gpmc-eletricidade/
 - OLMC gás: https://olmc.adene.pt/atividade/gpmc-gas/
 - OLMCA/ADENE: https://olmc.adene.pt/
+
+## Atualização 2026-12-14 — resposta da Discrete Waves (Cristina Madalena)
+- Endesa: ficha assinada e devolvida + chamada de validação.
+- MEO: responder SIM por SMS.
+- Iberdrola até 20,7 kVA: link de consentimento + chamada de validação, ou contrato assinado/rubricado em papel sem chamada; tri-horários BTE/MT: link sem chamada.
+- Galp: só chamada de validação; cliente diz que fez contrato com um representante da Galp.
+- EDP Empresas e Repsol: contrato assinado por link via email + chamada de validação.
+- Documentos: fatura <3 meses (NIF e CPE/CUI), email da empresa se diferente, nome/email/contacto do responsável, IBAN/SEPA, ID frente/verso de quem assina com poder na CRC, CRC.
+- Primeira venda: processo completo para solucoes@discretewaves.pt com CC geral.energy@discretewaves.pt; depois é criado acesso de submissão/gestão. Sem código de agente.
+- Por confirmar: tempo de ativação e ofertas de canal parceiro (+Energia/A Sua Empresa).
+- Implementado em data/canais-comerciais-dw.json (admin) e FAQ pública simples em index.html.

@@ -1,0 +1,20 @@
+{
+  "fonte": "Resposta de Cristina Madalena (Discrete Waves) em 2026-12-14",
+  "primeiraVenda": "Enviar processo completo para solucoes@discretewaves.pt com CC geral.energy@discretewaves.pt. Depois da primeira submissão é criado acesso para submissão e gestão das vendas. Sem código de agente.",
+  "documentos": [
+    "Fatura com menos de 3 meses (NIF da empresa e CPE/CUI já constam)",
+    "Email da empresa, se diferente",
+    "Nome, email e contacto do responsável",
+    "IBAN/SEPA",
+    "Documento de identificação frente e verso de quem assina (tem de ter poder na CRC; pode ser mais do que um)",
+    "CRC (certidão permanente)"
+  ],
+  "comercializadores": [
+    {"nome":"Endesa","fluxo":"Ficha assinada e devolvida + chamada de validação.","limites":"Confirmar ficha em vigor antes de enviar ao cliente.","documentos":["Ficha de inscrição assinada","Fatura <3 meses","IBAN/SEPA","ID frente/verso + CRC (empresas)"]},
+    {"nome":"MEO Energia","fluxo":"Cliente responde SIM por SMS.","limites":"Avisar o cliente para estar atento ao SMS e responder SIM.","documentos":["Fatura <3 meses","IBAN/SEPA","ID frente/verso + CRC (empresas)"]},
+    {"nome":"Iberdrola","fluxo":"Até 20,7 kVA: link de consentimento + chamada de validação, ou contrato assinado e rubricado em papel sem chamada. Tri-horários BTE/MT: assinatura por link sem chamada de validação.","limites":"Escolher via com o cliente; papel dispensa chamada.","documentos":["Fatura <3 meses","IBAN/SEPA","ID frente/verso + CRC (empresas)"]},
+    {"nome":"Galp","fluxo":"Só chamada de validação. O cliente tem de dizer que fez contrato com um representante da Galp.","limites":"Preparar o cliente para a chamada e para essa frase.","documentos":["Fatura <3 meses","IBAN/SEPA","ID frente/verso + CRC (empresas)"]},
+    {"nome":"EDP Empresas","fluxo":"Contrato assinado por link via email + chamada de validação.","limites":"Confirmar email do responsável antes de enviar o link.","documentos":["Fatura <3 meses","IBAN/SEPA","ID frente/verso + CRC"]},
+    {"nome":"Repsol","fluxo":"Contrato assinado por link via email + chamada de validação.","limites":"Confirmar email do responsável antes de enviar o link.","documentos":["Fatura <3 meses","IBAN/SEPA","ID frente/verso + CRC (empresas)"]}
+  ]
+}
