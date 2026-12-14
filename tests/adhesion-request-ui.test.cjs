@@ -80,3 +80,19 @@ test("painel de adesão fora do #simulador (escondido em modo gás)", () => {
   assert.match(html, /panel\.closest\("#simulador"\)/);
   assert.match(html, /gasSection\.after\(panel\)/);
 });
+
+test("documentos explicados cedo e sem esconder o exigido", () => {
+  assert.ok(html.includes('id="wivolta-documentos-resumo"'));
+  assert.ok(html.includes('id="wivolta-documentos-adesao"'));
+  assert.match(html, /Para analisar, só precisamos da fatura/);
+  assert.match(html, /IBAN<\/strong> — para o débito direto/);
+  assert.match(html, /Foto da identificação de quem assina/);
+  assert.match(html, /enviar as fotos por WhatsApp/);
+  assert.match(html, /Sem isto a adesão não avança/);
+  assert.match(html, /IBAN para débito direto/);
+  assert.match(html, /Passo seguinte: vamos pedir-te só/);
+  assert.match(html, /Que documentos preciso\?/);
+  // Pré-preenchimento a partir da fatura mantém-se.
+  assert.match(html, /preencherAdesaoAPartirDaFatura/);
+  assert.match(html, /Preenchido a partir da tua fatura/);
+});
