@@ -60,3 +60,31 @@ test("gás com consumo anual confirmado permite comparação sem datas e sem pot
  assert.equal(result.results[0].custos.energia,96);
  assert.equal(result.results[0].custos.termoFixo,54.75);
 });
+
+test("tarifa social da fatura aplica-se a todas as ofertas (caso Bruna)",()=>{
+ const raw={periodoInicio:"2026-09-22",periodoFim:"2026-10-21",potencia:"6.9",tarifa:"Simples",simples:"371",ivaIncluido:"Não",precoSimples:"0.1172",termoEletricidade:"0.3803",tarifaSocial:"sim"};
+ const exposed=engine.exposeConfirmedInvoiceSnapshot(raw,true);
+ assert.equal(exposed.snapshot.tarifaSocial,"sim");
+ const endesa={tipo:"electricidade",plano:"Tarifa Digital",comercializador:"Endesa",ivaIncluido:false,eletricidade:{ciclo:"simples",potenciaMinKva:6.9,potenciaMaxKva:6.9,precoSimples:0.1399,termoFixoDia:0.35}};
+ const r=engine.compareConfirmedInvoice(exposed.snapshot,[endesa]);
+ assert.equal(r.results.length,1);
+ assert.ok(Math.abs(r.results[0].tarifa.eletricidade.precoSimples-0.0926)<0.0001,r.results[0].tarifa.eletricidade.precoSimples);
+ assert.equal(r.results[0].tarifaSocialAplicada,true);
+ assert.ok(r.results[0].compensa,"Endesa com tarifa social fica mais barata que Galp atual 0,1172");
+ assert.ok(r.warnings.some(w=>w.code==="SOCIAL_TARIFF_APPLIED"));
+ // custo atual não é descontado outra vez
+ assert.ok(Math.abs(r.results[0].custoAtual.total-(371*0.1172+30*0.3803))<0.01);
+});
+test("sem saber tarifa social: ofertas sem desconto e com nota",()=>{
+ const inv={periodo:{dias:30},ivaIncluido:false,tarifaSocial:"nao-sei",eletricidade:{potenciaKva:6.9,ciclo:"simples",simplesKwh:371},tarifaAtual:{tipo:"electricidade",ivaIncluido:false,eletricidade:{ciclo:"simples",precoSimples:0.1172,termoFixoDia:0.3803}}};
+ const offer={tipo:"electricidade",plano:"Digital",ivaIncluido:false,eletricidade:{ciclo:"simples",precoSimples:0.1399,termoFixoDia:0.35}};
+ const r=engine.compareConfirmedInvoice(inv,[offer]);
+ assert.equal(r.results[0].tarifa.eletricidade.precoSimples,0.1399);
+ assert.equal(r.results[0].tarifaSocialAplicada,false);
+ assert.ok(r.warnings.some(w=>w.code==="SOCIAL_TARIFF_UNKNOWN"));
+});
+test("tarifa social gás 31,2% em energia e termo fixo",()=>{
+ const t=engine.aplicarTarifaSocial({tipo:"gas",gas:{escalao:2,precoKwh:0.1,termoFixoDia:0.2}},"sim");
+ assert.ok(Math.abs(t.gas.precoKwh-0.0688)<1e-9);
+ assert.ok(Math.abs(t.gas.termoFixoDia-0.1376)<1e-9);
+});
