@@ -117,7 +117,19 @@
  function loadCommercialChannels(){
   const host=$("commercial-channels");if(!host)return;
   fetch("/data/canais-comerciais-dw.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Não foi possível carregar a referência comercial.");return r.json();}).then(registry=>{
-   host.innerHTML=(registry.comercializadores||[]).map(s=>'<article class="item"><div class="topline"><h3>'+esc(s.nome)+'</h3><span class="pill">Canal interno</span></div><p>'+esc(s.fluxo)+'</p><p class="muted"><b>Atenção:</b> '+esc(s.limites||"Confirmar procedimento em vigor.")+'</p><details><summary>Documentos de referência</summary><ul>'+((s.documentos||[]).map(d=>'<li>'+esc(d)+'</li>').join(""))+'</ul></details></article>').join("");
+   const residencial=[
+    ["Iberdrola",["Link de consentimento enviado","Chamada feita","SMS SIM recebido"]],
+    ["Endesa",["Tabela de preços assinada","Chamada feita"]],
+    ["Repsol",["Assinatura digital feita","Chamada feita"]],
+    ["Galp",["Chamada de validação feita"]],
+    ["MEO Energia",["SMS de confirmação recebido"]],
+    ["EDP",["Contrato assinado recebido e devolvido","Dados completos (modelo abaixo)"]]
+   ];
+   const modeloEDP=["Nome","NIF","CC","Data de nascimento","Número","Modo de envio da fatura","Pagamento","CPE","Morada","Código postal","Local postal","Tarifário"];
+   host.innerHTML=(registry.comercializadores||[]).map(s=>'<article class="item"><div class="topline"><h3>'+esc(s.nome)+'</h3><span class="pill">Canal interno</span></div><p>'+esc(s.fluxo)+'</p><p class="muted"><b>Atenção:</b> '+esc(s.limites||"Confirmar procedimento em vigor.")+'</p><details><summary>Documentos de referência</summary><ul>'+((s.documentos||[]).map(d=>'<li>'+esc(d)+'</li>').join(""))+'</ul></details></article>').join("")
+    +'<article class="item"><div class="topline"><h3>Processo residencial — checklist por cliente</h3><span class="pill">Só interno</span></div><p class="muted">Estado: pedido recebido → documentos pedidos → processo enviado → à espera de assinatura/validação → ativado. Só conta como ganho depois de ativado.</p>'
+    +residencial.map(([nome,passos])=>'<details><summary>'+esc(nome)+'</summary><ul>'+passos.map(p=>'<li><label><input type="checkbox"> '+esc(p)+'</label></li>').join("")+'</ul></details>').join("")
+    +'<details><summary>Modelo EDP (preencher por cliente, nunca guardar preenchido em ficheiro público)</summary><pre>'+modeloEDP.map(f=>esc(f)+":").join("\n")+'</pre></details></article>';
   }).catch(error=>{host.textContent=error.message||"Erro ao carregar procedimentos.";});
  }
 
