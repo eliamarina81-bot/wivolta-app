@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   }
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return json(res, 503, { saved: false, error: "O registo de pedidos não está configurado neste ambiente. O pedido NÃO foi guardado; fala connosco no WhatsApp 913 629 339." });
+  if (!url || !key) return json(res, 503, { saved: false, error: "O registo de pedidos não está configurado neste ambiente. O pedido NÃO foi guardado; fala connosco no WhatsApp 932 624 827." });
 
   const energias = Array.isArray(contrato.energiasAMudar) && contrato.energiasAMudar.length
     ? contrato.energiasAMudar
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
     const rows = await saved.json().catch(() => []);
     if (!saved.ok || !Array.isArray(rows) || !rows[0]?.id) {
       console.error("Wivolta adhesion persistence failed", saved.status);
-      return json(res, 502, { saved: false, error: "Não foi possível guardar o pedido. Tenta outra vez ou fala connosco no WhatsApp 913 629 339." });
+      return json(res, 502, { saved: false, error: "Não foi possível guardar o pedido. Tenta outra vez ou fala connosco no WhatsApp 932 624 827." });
     }
     const requestId = rows[0].id;
     const ofertasTxt = ofertas.map(o => `- ${clean(o.comercializador, 120)} — ${clean(o.plano, 160)} (${clean(o.tipo, 20)})`).join("\n");
@@ -76,7 +76,7 @@ export default async function handler(req, res) {
         to: email,
         subject: "Recebemos o teu pedido — Wivolta",
         text: "Olá " + nome + ",\n\nRecebemos o teu pedido de adesão (referência " + requestId + ").\nOferta(s) escolhida(s):\n" + ofertasTxt +
-          "\n\nVamos rever os dados e contactar-te antes de qualquer mudança. Nada muda sem a tua aprovação expressa.\n\nWivolta · WhatsApp 913 629 339"
+          "\n\nVamos rever os dados e contactar-te antes de qualquer mudança. Nada muda sem a tua aprovação expressa.\n\nWivolta · WhatsApp 932 624 827"
       });
       customerEmailSent = customer.ok;
     }
@@ -92,6 +92,6 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     console.error("Wivolta adhesion endpoint error", clean(error?.message, 160));
-    return json(res, 500, { saved: false, error: "Erro ao registar o pedido. Tenta outra vez ou fala connosco no WhatsApp 913 629 339." });
+    return json(res, 500, { saved: false, error: "Erro ao registar o pedido. Tenta outra vez ou fala connosco no WhatsApp 932 624 827." });
   }
 }

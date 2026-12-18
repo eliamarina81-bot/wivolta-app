@@ -166,7 +166,7 @@ test("gás só em m³ converte para kWh aproximado e compara", () => {
 });
 
 test("ideias espanholas: WhatsApp, frase de confiança e valores sem IVA", () => {
-  assert.match(html, /id="wivolta-whatsapp-fatura" href="https:\/\/wa\.me\/351913629339\?text=/);
+  assert.match(html, /id="wivolta-whatsapp-fatura" href="https:\/\/wa\.me\/351932624827\?text=/);
   assert.match(html, /Enviar fatura por WhatsApp/);
   assert.match(html, /Se já estiveres numa boa tarifa, dizemos-te para não mudares\. Sem registo, decisão sempre tua\./);
   assert.match(html, /valores sem IVA/);
@@ -177,7 +177,7 @@ test("assistente Wivolta guiado, sem custos nem dados para fora", () => {
   assert.match(html, /id="wivolta-assistente-botao"[^>]*>Precisas de ajuda\?</);
   assert.match(html, /Assistente Wivolta/);
   assert.match(html, /Falar com uma pessoa no WhatsApp/);
-  assert.match(html, /wa\.me\/351913629339\?text=Ol%C3%A1%2C%20preciso%20de%20ajuda/);
+  assert.match(html, /wa\.me\/351932624827\?text=Ol%C3%A1%2C%20preciso%20de%20ajuda/);
   for (const q of ["É grátis?", "Obriga-me a mudar?", "Quanto tempo demora?", "Que fatura envio?", "Painéis solares?"])
     assert.ok(html.includes(q), q);
   assert.match(html, /aria-expanded/);
