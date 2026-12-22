@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8")+"<script>"+require("node:fs").readFileSync(require("node:path").join(__dirname,"..","lib/app-main.js"),"utf8")+"</script>";
 const start = html.indexOf("async function verificarDisponibilidadeIA()");
 assert.notEqual(start, -1, "invoice AI availability check must exist");
 const end = html.indexOf("\nfunction getWivoltaLocalSummary", start);
@@ -31,7 +31,7 @@ const aiStart = html.indexOf("async function analisarComIA()");
 const aiEnd = html.indexOf("\nfunction ", aiStart + 10);
 const aiFn = html.slice(aiStart, aiEnd);
 assert.match(aiFn, /window\.wivoltaOcrImages/, "AI request uses locally masked page images, never the original file");
-assert.match(aiFn, /prepararImagensFatura\(window\.wivoltaInvoiceFile,visualPdf,12,900\)/, "text-based PDFs are rendered for visual AI review after consent");
+assert.match(aiFn, /prepararImagensFatura\(window\.wivoltaInvoiceFile,visualPdf,12,1600\)/, "text-based PDFs are rendered for visual AI review after consent");
 
 assert.match(html, /NIF\|NIPC\|CPE\|CUI/, "anonymizer includes labelled personal identifiers");
 console.log("Invoice AI UI availability and privacy tests: PASS (10 checks)");
