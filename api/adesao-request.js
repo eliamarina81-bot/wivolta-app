@@ -29,6 +29,9 @@ export default async function handler(req, res) {
   const destino = ofertas.map(o => clean(o.comercializador, 120)).filter(Boolean).join(" + ");
   const planoDestino = ofertas.map(o => clean(o.plano, 160)).filter(Boolean).join(" + ");
   const consentAt = clean(r.consentimento?.aceiteEm, 50) || new Date().toISOString();
+  const pendentes = (Array.isArray(r.pendentes) ? r.pendentes : [])
+    .filter(p => p && ["cpe", "cui"].includes(clean(p.campo, 10)))
+    .map(p => ({ campo: clean(p.campo, 10), estado: "por_confirmar", motivo: clean(p.motivo, 30) || "em_falta" }));
   const payload = {
     nome, telefone, email: email || null, energia, segmento_cliente: "residencial",
     comercializador_atual: clean(contrato.comercializadorAtual, 120) || null,
@@ -42,7 +45,7 @@ export default async function handler(req, res) {
       origem: clean(r.origem, 40) || "adesao-site", requerer_validacao_humana: true,
       energias_a_mudar: energias, ofertas_destino: ofertas,
       contrato: { tipo_fatura: contrato.tipo || null, cpe: clean(contrato.cpe, 30) || null, cui: clean(contrato.cui, 30) || null,
-        potencia_kva: num(contrato.potenciaKva), ciclo: clean(contrato.cicloHorario, 40) || null, escalao_gas: num(contrato.escalaoGas) },
+        potencia_kva: num(contrato.potenciaKva), ciclo: clean(contrato.cicloHorario, 40) || null, escalao_gas: num(contrato.escalaoGas), pendentes },
       titular: { nif: clean(titular.nif, 20) || null, morada_fornecimento: clean(titular.moradaFornecimento || titular.morada, 300) || null,
         morada_faturacao: clean(titular.moradaFaturacao, 300) || null }
     },
@@ -67,7 +70,8 @@ export default async function handler(req, res) {
       text: ["Novo pedido de adesão guardado — requer validação humana", "", "Referência: " + requestId,
         "Nome: " + nome, "Telefone: " + telefone, "Email: " + (email || "Não indicado"),
         "Energia(s) a mudar: " + energia, "Comercializador atual: " + (payload.comercializador_atual || "Não indicado"),
-        "Oferta(s) escolhida(s):", ofertasTxt, "",
+        "Oferta(s) escolhida(s):", ofertasTxt,
+        ...(pendentes.length ? ["", "PENDENTE: confirmar " + pendentes.map(p => p.campo.toUpperCase()).join(" e ") + " com o cliente antes de avançar a adesão."] : []), "",
         "IMPORTANTE: pedido de adesão com acompanhamento. Não mudar de comercializador sem aprovação expressa do cliente e validação do processo com a comercializadora."].join("\n")
     });
     let customerEmailSent = false;
