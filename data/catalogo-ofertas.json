@@ -8,7 +8,7 @@
     "Não tratar descontos condicionados como descontos garantidos.",
     "Não usar campanhas expiradas ou documentos sem validade confirmada.",
     "Manter a origem documental e a data de cada valor.",
-    "Só apresentar ofertas com ficha/tabela nos PDFs do canal Discrete Waves (Cristina Madalena); ofertas só do site público da comercializadora, sem ficha do canal, não entram (ex.: Endesa Digital/Simples/Tranquilidade removidas em 2026-12-15)."
+    "Só apresentar ofertas com ficha/tabela do canal parceiro; ofertas só do site público da comercializadora, sem ficha do canal, não entram."
   ],
   "offers": [
     {
@@ -72,7 +72,7 @@
       "sourceFiles": [
         "VIVA_Geral_E_20261203_HQ.pdf"
       ],
-      "notes": "Preços base da versão 03/12/2026 (compilação interna Wivolta Preçários e Comissões, 11/12/2026). Desconto até 15% só no termo de energia, válido no 1.º ano e sujeito a fatura eletrónica, débito direto e serviços adicionais; percentagem de cada condição por confirmar — discount15 é derivado (85% do base) e não deve ser assumido sem elegibilidade confirmada. Impostos e outros encargos acrescem.",
+      "notes": "Preços base da versão 03/12/2026. Desconto até 15% só no termo de energia, válido no 1.º ano e sujeito a fatura eletrónica, débito direto e serviços adicionais; percentagem de cada condição por confirmar — discount15 é derivado (85% do base) e não deve ser assumido sem elegibilidade confirmada. Impostos e outros encargos acrescem.",
       "validFrom": "2026-12-03"
     },
     {
@@ -429,7 +429,7 @@
       "calculationStatus": "ready_electricity_discount_conditions_to_confirm",
       "sourceFiles": [
         "Tarifário Residencial Descontos para Sempre 10_ (1)(1).pdf",
-        "Wivolta_Precarios_e_Comissoes (compilação interna 11/12/2026)"
+        "Tabela do canal parceiro (11/12/2026)"
       ],
       "notes": "Preços de referência em vigor desde 1 de janeiro (ano por confirmar no documento original). Termo fixo difere entre ciclo simples e bi-horário; bi-horário sem valores para 1,15/2,3 kVA na tabela. Confirmar vigência, condições do desconto e impostos/taxas acrescidos antes de qualquer proposta ao cliente. Fonte original confirmada em 2026-12-12: valores conferem; documento também traz tri-horário (10%: ponta 0,257/cheias 0,1255/vazio 0,1007 até 10,35 kVA; 27,6–41,4 kVA ponta 0,2729/cheias 0,1569/vazio 0,1147) e gás 5%/3% (entradas próprias)."
     },
@@ -530,7 +530,7 @@
       "calculationStatus": "ready_electricity_discount_conditions_to_confirm",
       "sourceFiles": [
         "Tarifário Residencial Descontos para Sempre 10_ (1)(1).pdf",
-        "Wivolta_Precarios_e_Comissoes (compilação interna 11/12/2026)"
+        "Tabela do canal parceiro (11/12/2026)"
       ],
       "notes": "Preços de referência em vigor desde 1 de janeiro (ano por confirmar no documento original). Termo fixo difere entre ciclo simples e bi-horário; bi-horário sem valores para 1,15/2,3 kVA na tabela. Confirmar vigência, condições do desconto e impostos/taxas acrescidos antes de qualquer proposta ao cliente. Fonte original confirmada em 2026-12-12: valores conferem; documento também traz tri-horário (10%: ponta 0,257/cheias 0,1255/vazio 0,1007 até 10,35 kVA; 27,6–41,4 kVA ponta 0,2729/cheias 0,1569/vazio 0,1147) e gás 5%/3% (entradas próprias)."
     },
@@ -2196,7 +2196,7 @@
       },
       "discountConditions": [
         "16% para sempre +1% fatura eletrónica +1% débito direto +2% Proteção Elétrica Lar/Lar Plus (5,95/6,95 €/mês s/IVA, 2 meses grátis) = até 20%.",
-        "Benefício campanha 40 € Energia Verde (4 €/fatura); variante 'corte comissional' indica 100 € (5 €/fatura) — confirmar qual se aplica."
+        "Benefício campanha 40 € Energia Verde (4 €/fatura), sujeito a confirmação de elegibilidade."
       ],
       "validFrom": null,
       "validUntil": "2026-12-31",
