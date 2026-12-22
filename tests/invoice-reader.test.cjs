@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const html = fs.readFileSync(require("node:path").join(__dirname, "..", "index.html"), "utf8");
+const html = fs.readFileSync(require("node:path").join(__dirname, "..", "index.html"), "utf8")+"<script>"+fs.readFileSync(require("node:path").join(__dirname,"..","lib/app-main.js"),"utf8")+"</script>";
 const fixtureFile = JSON.parse(fs.readFileSync(require("node:path").join(__dirname, "fixtures", "invoice-reader-fixtures.json"), "utf8"));
 const fixtures = Object.fromEntries(fixtureFile.fixtures.map(item => [item.id, item]));
 
@@ -245,9 +245,9 @@ test("PDF.js: recompõe texto pela posição x/y e mantém a ordem das colunas",
   assert.ok(output.indexOf("Total de consumos") < output.indexOf("Data"));
 });
 
-test("Inicialização do leitor: não chama integrações Gemini nem funções inexistentes", () => {
+test("Inicialização do leitor: apenas local, sem integrações externas nem funções inexistentes", () => {
   assert.ok(html.includes("function setupWivoltaConfirmationGate("));
-  assert.match(html,/DOMContentLoaded["\']\s*,\s*\(\)\s*=>\s*\{\s*setupWivoltaConfirmationGate\(\);\s*verificarDisponibilidadeIA\(\);/);
+  assert.match(html,/DOMContentLoaded["\']\s*,\s*\(\)\s*=>\s*\{\s*setupWivoltaConfirmationGate\(\);\s*selecionarEnergiaWivolta\("electricidade"\);/);
   assert.ok(!html.includes("setupWivoltaGeminiPanel("));
   assert.ok(!html.includes("initOptionalGeminiUi({localSummary:window.wivoltaLocalInvoiceSummary"));
 });
@@ -320,7 +320,7 @@ test("Goldenergy oficial: deteta Tarifa Social sem presumir ausência de fideliz
 });
 
 
-test("Isolamento entre faturas: limpa imagens, texto, campos e autorização OpenAI", () => {
+test("Isolamento entre faturas: limpa texto, campos e estado local", () => {
   const start = html.indexOf("function resetInvoiceSession(){");
   const end = html.indexOf("async function processarFatura", start);
   assert.ok(start >= 0 && end > start, "Reset de sessão de fatura encontrado");
@@ -329,8 +329,7 @@ test("Isolamento entre faturas: limpa imagens, texto, campos e autorização Ope
     "ocr-fornecedor","ocr-titular","ocr-morada","ocr-nif","ocr-cpe","ocr-cui",
     "ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias",
     "ocr-ponta","ocr-gas","ocr-periodo-inicio","ocr-periodo-fim","ocr-total-fatura","ocr-preco-simples","ocr-preco-fora","ocr-preco-vazio","ocr-preco-cheias","ocr-preco-ponta","ocr-preco-gas","ocr-termo-eletricidade","ocr-termo-gas","ocr-iva-incluido","ocr-fim-desconto","ocr-fim-fidelizacao","ocr-fidelizacao-condicoes","ocr-anual-simples","ocr-anual-fora","ocr-anual-vazio","ocr-anual-cheias","ocr-anual-ponta","ocr-anual-gas","ocr-texto","ocr-tarifa-social","ocr-fidelizacao",
-    "ocr-confirmar","ocr-openai-consent","ocr-openai-consent-record","ocr-openai-status",
-    "ocr-openai-button","ocr-resultados","ocr-validacao"
+    "ocr-confirmar","ocr-local-status","ocr-resultados","ocr-validacao"
   ];
   for (const id of ids) values.set(id, {
     value: "DADO_ANTERIOR",
@@ -340,12 +339,11 @@ test("Isolamento entre faturas: limpa imagens, texto, campos e autorização Ope
     classList: { add(name) { this.added = name; } }
   });
   const resetContext = vm.createContext({
-    window: { wivoltaOcrImages: ["imagem-antiga"], wivoltaOcrText: "texto antigo" },
+    window: { wivoltaOcrText: "texto antigo" },
     $: id => values.get(id) || null
   });
   vm.runInContext(html.slice(start, end), resetContext);
   resetContext.resetInvoiceSession();
-  assert.deepEqual(Array.from(resetContext.window.wivoltaOcrImages), []);
   assert.equal(resetContext.window.wivoltaOcrText, "");
   for (const id of ["ocr-fornecedor","ocr-titular","ocr-morada","ocr-nif","ocr-cpe","ocr-cui",
     "ocr-potencia","ocr-tarifa","ocr-simples","ocr-fora","ocr-vazio","ocr-cheias",
@@ -353,9 +351,7 @@ test("Isolamento entre faturas: limpa imagens, texto, campos e autorização Ope
   assert.equal(values.get("ocr-tarifa-social").value, "");
   assert.equal(values.get("ocr-fidelizacao").value, "");
   assert.equal(values.get("ocr-confirmar").checked, false);
-  assert.equal(values.get("ocr-openai-consent").checked, false);
-  assert.match(values.get("ocr-openai-consent-record").textContent, /nova autorização para cada fatura/);
-  assert.equal(values.get("ocr-openai-button").disabled, true, "mantém a IA bloqueada até nova autorização para a fatura seguinte");
+  assert.match(values.get("ocr-local-status").textContent, /dados lidos localmente/);
   assert.equal(values.get("ocr-resultados").classList.added, "hidden");
 });
 
@@ -471,7 +467,7 @@ test("Galp PDF real anonimizado: usa 371 kWh da Comercialização e ignora 280 k
   assert.equal(result.vazio, "");
 });
 
-test("Ligação OpenAI → AutoSwitch: só transfere consumos anuais explícitos e preços sem IVA", () => {
+test("Ligação da fatura confirmada → AutoSwitch: só transfere consumos anuais explícitos e preços sem IVA", () => {
   const start = html.indexOf("function usarDadosConfirmadosNoAutoSwitch()");
   const end = html.indexOf("function setupWivoltaConfirmationGate()", start);
   assert.ok(start >= 0 && end > start, "Ponte de dados para AutoSwitch encontrada");
@@ -512,7 +508,7 @@ test("Contrato Ibelectra: 'Sem Fidelização' não é classificado como fideliza
 });
 
 
-test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segunda via IA", () => {
+test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede revisão manual local", () => {
   const imageOcrText = [
     "Galp",
     "Eletricidade CPE [REMOVIDO] Tarifa 6.9 kVA Social Simples Sem Ciclo",
@@ -532,11 +528,11 @@ test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segun
   assert.ok(result.warnings.some(w => /Comercialização/.test(w) && /ISPE/.test(w)), JSON.stringify({warnings:result.warnings,commercial:context.extractCommercializationSimpleTotal(imageOcrText),ispe:context.extractGalpIspeTotal(imageOcrText),simple:result.simples,tariff:result.tarifa}));
   const aiStart = html.indexOf("function getWivoltaLocalSummary");
   const aiEnd = html.indexOf("function createWivoltaConfirmationGate", aiStart);
-  assert.ok(aiStart >= 0 && aiEnd > aiStart, "regras de fallback IA encontradas");
+  assert.ok(aiStart >= 0 && aiEnd > aiStart, "regras de revisão local encontradas");
   vm.runInContext(html.slice(aiStart, aiEnd), context);
-  assert.equal(context.shouldOfferSecondaryOpenRouterReading(context.getWivoltaLocalSummary(result)), true);
+  assert.equal(context.needsLocalInvoiceReview(context.getWivoltaLocalSummary(result)), true);
 });
-test("Ligação OpenAI → AutoSwitch: só transfere consumos anuais explícitos e preços sem IVA", () => {
+test("Ligação da fatura confirmada → AutoSwitch: só transfere consumos anuais explícitos e preços sem IVA", () => {
   const start = html.indexOf("function usarDadosConfirmadosNoAutoSwitch()");
   const end = html.indexOf("function setupWivoltaConfirmationGate()", start);
   assert.ok(start >= 0 && end > start, "Ponte de dados para AutoSwitch encontrada");
@@ -577,7 +573,7 @@ test("Contrato Ibelectra: 'Sem Fidelização' não é classificado como fideliza
 });
 
 
-test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segunda via IA", () => {
+test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede revisão manual local", () => {
   const imageOcrText = [
     "Galp",
     "Eletricidade CPE [REMOVIDO] Tarifa 6.9 kVA Social Simples Sem Ciclo",
@@ -597,9 +593,9 @@ test("Galp fotografada: OCR que lê 171 como 11 não aceita 211 kWh e pede segun
   assert.ok(result.warnings.some(w => /Comercialização/.test(w) && /ISPE/.test(w)), JSON.stringify({warnings:result.warnings,commercial:context.extractCommercializationSimpleTotal(imageOcrText),ispe:context.extractGalpIspeTotal(imageOcrText),simple:result.simples,tariff:result.tarifa}));
   const aiStart = html.indexOf("function getWivoltaLocalSummary");
   const aiEnd = html.indexOf("function createWivoltaConfirmationGate", aiStart);
-  assert.ok(aiStart >= 0 && aiEnd > aiStart, "regras de fallback IA encontradas");
+  assert.ok(aiStart >= 0 && aiEnd > aiStart, "regras de revisão local encontradas");
   vm.runInContext(html.slice(aiStart, aiEnd), context);
-  assert.equal(context.shouldOfferSecondaryOpenRouterReading(context.getWivoltaLocalSummary(result)), true);
+  assert.equal(context.needsLocalInvoiceReview(context.getWivoltaLocalSummary(result)), true);
 });
 test("Endesa dual: separa eletricidade e gás e reconcilia reais + estimados com IEC", () => {
   const text = [
@@ -738,14 +734,14 @@ test("EDP Dual real: usa energia faturada e não o consumo explicativo calculado
    ].join("\n");
   const edpBilled = context.extractEdpBilledConsumption(text);
   assert.equal(edpBilled.electricidade_kwh, 144);
-  assert.equal(edpBilled.gas_kwh, 963);
+  assert.equal(edpBilled.gas_kwh, 986, "963 da fatura + 23 da nota de débito");
   assert.equal(edpBilled.gas_escalao, 2);
   const result = context.parseFaturaText(text);
   assert.equal(result.fornecedor, "EDP");
   assert.equal(result.potencia, "6.9");
   assert.equal(result.simples, "144");
-  assert.equal(result.gas, "963");
-  assert.equal(result.gas_kwh, 963);
+  assert.equal(result.gas, "986");
+  assert.equal(result.gas_kwh, 986);
   assert.equal(result.gas_escalao, 2);
   assert.equal(result.total_fatura, "115.29");
   assert.equal(result.validacao.consumo_luz_por_validar, false);
@@ -754,7 +750,7 @@ test("EDP Dual real: usa energia faturada e não o consumo explicativo calculado
 
 test("PDF com camada de texto incompleta tenta OCR visual e conserva a leitura mais completa", () => {
   assert.match(html, /const leituraTextoPdf=textoPdfUtil\?parseFaturaText\(text\):null/);
-  assert.match(html, /const ocrVisualNecessario=!leituraTextoPdf\|\|shouldOfferSecondaryOpenRouterReading\(getWivoltaLocalSummary\(leituraTextoPdf\)\)/);
+  assert.match(html, /const ocrVisualNecessario=!leituraTextoPdf\|\|needsLocalInvoiceReview\(getWivoltaLocalSummary\(leituraTextoPdf\)\)/);
   assert.match(html, /if\(\(!textoPdfUtil\|\|ocrVisualNecessario\)&&window\.Tesseract\)/);
   assert.match(html, /const score=data=>/);
   assert.match(html, /const conflicts=fields\.filter/);
@@ -770,12 +766,13 @@ test("Nova fatura limpa a sessão antes de marcar o novo ficheiro como carregado
 });
 
 
-test("Plenitude: não converte potência expressa em kW para kVA sem confirmação", () => {
+test("Plenitude: potência em kW é o escalão contratado (não o teto do produto) e fica assinalada", () => {
   const f = fixtures["plenitude-simple-real-2023"];
   const result = context.parseFaturaText(f.text);
   assert.equal(result.tarifa, "simples");
   assert.equal(result.simples, "327");
-  assert.equal(result.potencia, "", "leaves contracted kVA blank when the invoice labels the value in kW");
+  assert.equal(result.potencia, "5.75", "reads the contracted step labelled in kW, never the product ceiling 20,7");
+  assert.ok(result.warnings.some(w => /kW/.test(w)), "flags kW power for confirmation");
   assert.equal(result.total_fatura, "67.32");
 });
 
