@@ -5,28 +5,28 @@ require("../lib/invoice-reconciliation.js");
 const api=globalThis.WivoltaInvoiceReconciliation;
 
 test("divergência de gás não bloqueia eletricidade, mas bloqueia gás e dual",()=>{
- const conflicts=[{campo:"gas",scope:"gas",valor_ocr:"1391.05",valor_ia:"963",status:"pending"}];
+ const conflicts=[{campo:"gas",scope:"gas",valor_ocr:"1391.05",valor_alternativo:"963",status:"pending"}];
  assert.equal(api.blockersForMode(conflicts,"electricidade").length,0);
  assert.equal(api.blockersForMode(conflicts,"gas").length,1);
  assert.equal(api.blockersForMode(conflicts,"dual").length,1);
 });
 test("divergência de eletricidade não bloqueia gás isolado",()=>{
- const conflicts=[{campo:"simples",scope:"electricidade",valor_ocr:"1391.05",valor_ia:"148",status:"pending"}];
+ const conflicts=[{campo:"simples",scope:"electricidade",valor_ocr:"1391.05",valor_alternativo:"148",status:"pending"}];
  assert.equal(api.blockersForMode(conflicts,"gas").length,0);
  assert.equal(api.blockersForMode(conflicts,"electricidade").length,1);
 });
 test("período e total são campos partilhados e bloqueiam todos os modos",()=>{
- const conflicts=[{campo:"periodo_inicio",valor_ocr:"2021-10-16",valor_ia:"",status:"pending"}];
+ const conflicts=[{campo:"periodo_inicio",valor_ocr:"2021-10-16",valor_alternativo:"",status:"pending"}];
  for(const mode of ["electricidade","gas","dual"]) assert.equal(api.blockersForMode(conflicts,mode).length,1);
 });
-test("confirmação manual preserva OCR e IA e acrescenta valor escolhido ao histórico",()=>{
- const original={campo:"gas",scope:"gas",valor_ocr:"1391.05",valor_ia:"963",estado:"divergencia_ocr_ia"};
+test("confirmação manual preserva leituras locais e acrescenta valor escolhido ao histórico",()=>{
+ const original={campo:"gas",scope:"gas",valor_ocr:"1391.05",valor_alternativo:"963",estado:"divergencia_leituras_locais"};
  const audit=api.recordManualResolution([],original,"963");
  assert.equal(audit[0].valor_ocr,"1391.05");
- assert.equal(audit[0].valor_ia,"963");
+ assert.equal(audit[0].valor_alternativo,"963");
  assert.equal(audit[0].valor_escolhido,"963");
  assert.equal(audit[0].estado,"confirmed_by_user");
- assert.equal(original.estado,"divergencia_ocr_ia","o registo original não é alterado");
+ assert.equal(original.estado,"divergencia_leituras_locais","o registo original não é alterado");
 });
 test("EDP dual: luz, gás, nota de débito e IEC permanecem em linhas independentes",()=>{
  const fixture=[
