@@ -75,3 +75,35 @@ test("manual sem fatura: só gás com dados do formulário avança; sem manual n
   const blocked = buildAdhesionRequest({ confirmedSnapshot: manual, selectedOffer: gasOffer, holder: validHolder, consentRGPD: true });
   assert.equal(blocked.status, "blocked");
 });
+
+// Regressão 2026-12-22 (Goldenergy dual, CPE/CUI mascarados): pedido segue
+// só com a fatura, códigos ficam pendentes e nunca são inventados.
+test("dual sem CPE/CUI avança com pendências, sem inventar códigos",()=>{
+  const snap={fornecedor:"Goldenergy",eletricidade:{potenciaKva:5.75,ciclo:"simples"},gas:{escalao:3}};
+  const r=buildAdhesionRequest({invoiceConfirmed:true,confirmedSnapshot:snap,selectedOffers:[electricOffer,{...electricOffer,id:"gas-1",tipo:"gas"}],holder:validHolder,consentRGPD:true});
+  assert.equal(r.status,"ready_to_submit");
+  assert.equal(r.request.contrato.cpe,null);
+  assert.equal(r.request.contrato.cui,null);
+  assert.deepEqual(r.request.pendentes.map(p=>p.campo),["cpe","cui"]);
+  assert.match(r.request.estado,/por confirmar/);
+});
+test("CPE com espaços/minúsculas normaliza sem pendência",()=>{
+  const snap={...dual,cpe:"pt 0002 0001 2345 6789 ab"};
+  const r=buildAdhesionRequest({invoiceConfirmed:true,confirmedSnapshot:snap,selectedOffer:dualOffer,holder:validHolder,consentRGPD:true});
+  assert.equal(r.status,"ready_to_submit");
+  assert.equal(r.request.contrato.cpe,"PT0002000123456789AB");
+  assert.equal(r.request.pendentes.length,0);
+});
+test("CPE inválido não é usado como CPE e fica pendente",()=>{
+  const snap={...dual,cpe:"PT1002000123456789AB"};
+  const r=buildAdhesionRequest({invoiceConfirmed:true,confirmedSnapshot:snap,selectedOffer:dualOffer,holder:validHolder,consentRGPD:true});
+  assert.equal(r.status,"ready_to_submit");
+  assert.equal(r.request.contrato.cpe,null);
+  assert.equal(r.request.pendentes[0].motivo,"formato_invalido");
+});
+test("só eletricidade sem CUI não gera pendência de gás",()=>{
+  const snap={fornecedor:"Goldenergy",potencia:"5.75",tarifa:"simples"};
+  const r=buildAdhesionRequest({invoiceConfirmed:true,confirmedSnapshot:snap,selectedOffer:electricOffer,holder:validHolder,consentRGPD:true});
+  assert.equal(r.status,"ready_to_submit");
+  assert.deepEqual(r.request.pendentes.map(p=>p.campo),["cpe"]);
+});
