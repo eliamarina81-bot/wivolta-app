@@ -1,0 +1,8 @@
+admin.html
+data/canais-comerciais-dw.json
+docs/
+tests/
+.github/
+supabase/
+data/observatorio-mercado-*.json
+data/tariffs/
