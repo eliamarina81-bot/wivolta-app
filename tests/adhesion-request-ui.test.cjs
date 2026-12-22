@@ -3,7 +3,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
-const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8")+"<script>"+require("node:fs").readFileSync(require("node:path").join(__dirname,"..","lib/app-main.js"),"utf8")+"</script>";
 const browser=fs.readFileSync(path.join(__dirname,"..","lib","adhesion-request-browser.js"),"utf8");
 test("Passo 3B: interface de adesão está ligada à validação do Passo 3A",()=>{
  assert.match(html,/<script src="\/lib\/adhesion-request-browser\.js"><\/script>/);
@@ -12,7 +12,7 @@ test("Passo 3B: interface de adesão está ligada à validação do Passo 3A",()
  assert.match(html,/data-offer-index/);
  assert.match(html,/selectedOffers\[chosen\.tipo\]=chosen/);
  assert.match(browser,/function buildAdhesionRequest/);
- assert.match(browser,/estado:"Pedido registado"/);
+ assert.match(browser,/Pedido registado — dados por confirmar/);
 });
 test("Passo 3B: apresenta os dados herdados do retrato confirmado e da oferta real",()=>{
  assert.ok(html.includes('id="wivolta-adhesion-contract-summary"'));
@@ -99,3 +99,17 @@ test("documentos explicados cedo e sem esconder o exigido", () => {
   assert.match(html, /preencherAdesaoAPartirDaFatura/);
   assert.match(html, /Preenchido a partir da tua fatura/);
 });
+
+// Regressão 2026-12-22: CPE/CUI mascarados na fatura não bloqueiam o pedido.
+assert.match(html,/opcional agora — podes enviar depois/,"labels CPE/CUI opcionais");
+assert.match(html,/enviar o pedido na mesma/,"hint diz que dá para enviar sem CPE/CUI");
+assert.match(html,/value\("wa-contract-cpe"\)\|\|value\("ocr-cpe"\)/,"submit usa fallback ocr-cpe");
+assert.match(html,/result\.request\.pendentes/,"sucesso menciona pendência CPE/CUI");
+const apiSrc=require("node:fs").readFileSync("api/adesao-request.js","utf8");
+assert.match(apiSrc,/pendentes/,"API persiste pendentes");
+assert.match(apiSrc,/PENDENTE: confirmar/,"email interno assinala pendência");
+const libA=require("node:fs").readFileSync("lib/adhesion-request.cjs","utf8");
+const libB=require("node:fs").readFileSync("lib/adhesion-request-browser.js","utf8");
+assert.equal(libA.replace(/module\.exports=.*$/s,"").trim(),libB.replace(/window\.WivoltaAdhesionRequest=.*$/s,"").trim(),"gémeos adhesion-request em paridade");
+assert.ok((html.match(/atualizarResumoWivoltaLocal\(\)/g)||[]).length>=3,"resumo atualizado na correção e confirmação");
+assert.match(html,/href="\/privacidade\.html" target="_blank"/,"privacidade abre em nova aba sem apagar leitura");
