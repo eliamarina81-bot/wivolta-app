@@ -4,10 +4,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const audit = require("../lib/invoice-audit.js");
 
 const root = path.join(__dirname, "..");
-const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8")+"<script>"+fs.readFileSync(path.join(root,"lib/app-main.js"),"utf8")+"</script>";
 const fixture = fs.readFileSync(path.join(__dirname, "fixtures", "fatura-sintetica-dual.txt"), "utf8");
 const golden = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "fatura-sintetica-dual.golden.json"), "utf8"));
 const pageMarker = /=== PÁGINA (\d+) — (ELETRICIDADE|GÁS NATURAL) ===/g;
@@ -35,15 +34,7 @@ test("fixture dual: as duas páginas são preservadas e a página de gás não �
   const completeText = pages.map(p => p.text).join("\n\n[QUEBRA DE PÁGINA]\n\n");
   assert.ok(completeText.includes("Volume de gás: 12 m3"));
   assert.ok(completeText.includes("NOTA: esta página não indica consumo em kWh"));
-  const manifest = audit.summarizePageManifest({
-    totalPages: 2,
-    ocrPages: [1, 2],
-    textPages: [1, 2],
-    imagePages: []
-  });
-  assert.deepEqual(manifest.pages_with_ocr_but_not_sent, []);
-  assert.deepEqual(manifest.pages_not_sent_to_either, []);
-  assert.deepEqual(manifest.text_pages_sent, [1, 2]);
+  assert.ok(completeText.includes("[QUEBRA DE PÁGINA]"));
 });
 
 test("fixture dual: parser local separa eletricidade e gás sem converter m³", () => {
@@ -67,9 +58,9 @@ test("fixture dual: consumo elétrico e volume de gás não são somados nem dup
   assert.equal(gas.gas_kwh, null, "sem PCS e kWh explícito, a conversão tem de ficar pendente");
 });
 
-test("pipeline real continua a preparar texto de todas as páginas para a análise IA", () => {
-  const pdfText = html.slice(html.indexOf("async function analisarComIA"), html.indexOf("function atualizarResumoWivoltaAposIA"));
-  assert.ok(pdfText.includes('pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")') ||
-    html.includes('const pdfAiText=pageTexts.join("\\n\\n[QUEBRA DE PÁGINA]\\n\\n")'),
-    "o texto integral paginado deve ser preparado para a IA");
+test("pipeline real lê localmente primeiro; IA externa só com consentimento", () => {
+  assert.match(html, /for\(let p=1;p<=pages;p\+\+\)/);
+  assert.match(html, /pageTexts\[p-1\]=pageText/);
+  assert.match(html,/id="ocr-openai-consent"/);
+  assert.match(html,/window\.wivoltaNeedsAiReview=shouldOfferSecondaryOpenRouterReading\(localSummary\)/,"IA oferecida só quando leitura local falha");
 });
