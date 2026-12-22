@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const html = fs.readFileSync("index.html", "utf8");
+const html = fs.readFileSync("index.html", "utf8")+"<script>"+require("node:fs").readFileSync(require("node:path").join(__dirname,"..","lib/app-main.js"),"utf8")+"</script>";
 const start = html.indexOf("function createWivoltaConfirmationGate(");
 const end = html.indexOf("\nlet wivoltaConfirmationGate=null;", start);
 assert.ok(start >= 0 && end > start, "confirmation gate must exist in index.html");
